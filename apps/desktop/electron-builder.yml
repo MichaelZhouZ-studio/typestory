@@ -55,6 +55,13 @@ win:
   icon: type-story.ico
   target:
     - nsis
+  # v0.1.3：注册 .typk 单文件文档双击打开（ launcher 参数解析见 window-lifecycle.ts）
+  fileAssociations:
+    - ext: typk
+      name: TypeStory Document
+      description: TypeStory 单文件文档
+      icon: type-story.ico
+      role: Editor
 
 nsis:
   oneClick: false

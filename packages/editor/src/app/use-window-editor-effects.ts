@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
 
 import type { TemplateGalleryApi } from '@tylina/editor-host/template-gallery'
@@ -23,9 +23,23 @@ export function useWindowEditorEffects({
   setTemplateGalleryInitialSelectedSpec: Dispatch<SetStateAction<string | null>>
   setIsTemplateGalleryOpen: Dispatch<SetStateAction<boolean>>
 }): void {
+  const [typkTitle, setTypkTitle] = useState<string | null>(null)
   useEffect(() => {
-    document.title = createWindowDocumentTitle(activeWorkspaceTitle)
-  }, [activeWorkspaceTitle])
+    const onTypkOpened = (event: Event) => {
+      const packagePath = (event as CustomEvent<{ packagePath?: string }>).detail?.packagePath
+      if (!packagePath) return
+      const segments = packagePath.split(/[\\/]/)
+      const name = segments[segments.length - 1]
+      setTypkTitle(name.replace(/\.typk$/i, ''))
+    }
+    window.addEventListener('typestory:typk-opened', onTypkOpened)
+    return () => window.removeEventListener('typestory:typk-opened', onTypkOpened)
+  }, [])
+
+  useEffect(() => {
+    // v0.1.3 普通用户单文件视图：标题栏显示文档名，不暴露 main.typ 源码文件名。
+    document.title = typkTitle ? `${typkTitle} - TypeStory` : createWindowDocumentTitle(activeWorkspaceTitle)
+  }, [activeWorkspaceTitle, typkTitle])
 
   useEffect(() => {
     if (!templateGallery) return

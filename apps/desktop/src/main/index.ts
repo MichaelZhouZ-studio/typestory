@@ -121,6 +121,9 @@ import { readWorkspaceHistoryRecovery } from './workspace-history/recovery'
 import { registerWorkspaceHistoryIpc } from './workspace-history/ipc'
 import { setupWorkspaceGit } from './workspace-git'
 import { registerCitationMetadataIpc } from './citation-metadata'
+import { registerTypestoryPackageIpc } from './typestory-package/ipc'
+import { createTypestoryPackageService } from './typestory-package/service'
+
 import { WORKSPACE_HISTORY_CHANNELS } from '@tylina/editor-host/workspace-history'
 import { CONTENT_IMPORT_CHANNELS } from '@tylina/editor-host/content-import'
 import {
@@ -488,6 +491,11 @@ const workspacePersistenceService = createWorkspacePersistenceService({
 const workspaceGitAccess = setupWorkspaceGit(ipcMain, workspacePersistenceService, getEditorWindow)
 registerCitationMetadataIpc(ipcMain, getEditorWindow)
 registerWorkspacePersistenceIpc(ipcMain, workspaceGitAccess.service)
+registerTypestoryPackageIpc(
+  ipcMain,
+  createTypestoryPackageService(app.getPath('temp')),
+  getEditorWindow
+)
 registerWorkspaceLinksIpc(ipcMain, workspaceGitAccess.service, getEditorWindow, () => resolveAppLocale(localePreference, app.getLocale()))
 registerWorkspaceHistoryIpc(ipcMain, workspaceHistoryService)
 registerWorkspaceTerminalIpc(ipcMain, workspaceTerminalService)

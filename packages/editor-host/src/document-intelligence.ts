@@ -452,6 +452,7 @@ export interface TylinaApi {
   contentImport: ContentImportApi
   editorCommands: EditorCommandsApi
   typestoryRibbon?: import('./typestory-ribbon').TypeStoryRibbonApi
+  typestoryPackage?: import('./typestory-package').TypeStoryPackageApi
   editorTools: EditorToolsApi
   documentIntelligence: {
     activateWorkspace?(workspace: Pick<WorkspaceState, 'rootPath' | 'mainFilePath'>): void

@@ -13,6 +13,7 @@ import './shell.css'
 import { LucideIcon } from './LucideIcon'
 import { RibbonHomeControls } from './RibbonHomeControls'
 import { RibbonStructuredControls, hasStructuredControls } from './RibbonStructuredControls'
+import { BackstageProperties, useTypkBackstage } from './BackstageControls'
 
 interface RibbonTab {
   id: string
@@ -115,6 +116,10 @@ export function ShellSkeleton({
   const [activeTab, setActiveTab] = useState('home')
   const [backstageOpen, setBackstageOpen] = useState(false)
   const appearance = useTypeStoryAppearance()
+  const typk = useTypkBackstage()
+  useEffect(() => {
+    if (backstageOpen) void typk.refresh()
+  }, [backstageOpen, typk.refresh])
 
   useEffect(() => {
     if (!backstageOpen) return
@@ -257,17 +262,43 @@ export function ShellSkeleton({
             </header>
             <div className="tsBackstageBody">
               <nav className="tsBackstageNav" aria-label="Backstage">
-                {BACKSTAGE_ITEMS.map((item) => (
-                  <span
-                    key={item}
-                    className="tsBackstageItem"
-                    aria-disabled="true"
-                    data-testid="ts-backstage-placeholder"
-                  >
-                    {item}
-                    <em>待接入</em>
-                  </span>
-                ))}
+                {BACKSTAGE_ITEMS.map((item) => {
+                  if (item === '打开') {
+                    return (
+                      <button key={item} type="button" className="tsBackstageItem tsBackstageActionNav"
+                        data-testid="ts-backstage-nav-open" data-owner="v0.1.3" onClick={() => void typk.openTypk()}>
+                        {item}<em>.typk</em>
+                      </button>
+                    )
+                  }
+                  if (item === '保存') {
+                    return (
+                      <button key={item} type="button" className="tsBackstageItem tsBackstageActionNav"
+                        data-testid="ts-backstage-nav-save" data-owner="v0.1.3" onClick={() => void typk.save()}>
+                        {item}<em>写回同一文件</em>
+                      </button>
+                    )
+                  }
+                  if (item === '另存为') {
+                    return (
+                      <button key={item} type="button" className="tsBackstageItem tsBackstageActionNav"
+                        data-testid="ts-backstage-nav-save-as" data-owner="v0.1.3" onClick={() => void typk.saveAs()}>
+                        {item}<em>.typk</em>
+                      </button>
+                    )
+                  }
+                  return (
+                    <span
+                      key={item}
+                      className="tsBackstageItem"
+                      aria-disabled="true"
+                      data-testid="ts-backstage-placeholder"
+                    >
+                      {item}
+                      <em>待接入</em>
+                    </span>
+                  )
+                })}
               </nav>
               <div className="tsBackstagePages" aria-label="Backstage 位置骨架">
                 {BACKSTAGE_PAGES.map((page) => (
@@ -282,28 +313,76 @@ export function ShellSkeleton({
                       <p>{page.lead}</p>
                     </header>
                     <div className="tsBackstageSlots">
-                      {page.slots.map((slot) => (
-                        <div
-                          key={`${page.id}-${slot.id}`}
-                          className="tsBackstageSlot"
-                          data-testid="ts-backstage-slot"
-                          data-slot={`${page.id}:${slot.id}`}
-                          data-owner={slot.owner}
-                          aria-disabled="true"
-                        >
-                          <span className="tsBackstageSlotLabel">{slot.label}</span>
-                          <span className="tsBackstageSlotOwner">{slot.owner}</span>
-                          <span className="tsBackstageSlotState">空态 · 待接入</span>
-                        </div>
-                      ))}
+                      {page.slots.map((slot) => {
+                        const key = `${page.id}:${slot.id}`
+                        if (slot.owner === 'v0.1.3') {
+                          const testId = `ts-backstage-action-${page.id}-${slot.id}`
+                          if (key === 'info:properties') {
+                            return <BackstageProperties key={key} active={typk.active} />
+                          }
+                          if (key === 'save-as:locations') {
+                            return (
+                              <button key={key} type="button" className="tsBackstageSlot tsBackstageAction"
+                                data-testid={testId} data-slot={key} data-owner="v0.1.3"
+                                onClick={() => void typk.openTypk()}>
+                                <span className="tsBackstageSlotLabel">{slot.label}</span>
+                                <em>选择 .typk 单文件</em>
+                              </button>
+                            )
+                          }
+                          if (key === 'save-as:file-name') {
+                            return (
+                              <div key={key} className="tsBackstageSlot tsBackstageAction"
+                                data-testid={testId} data-slot={key} data-owner="v0.1.3">
+                                <span className="tsBackstageSlotLabel">{slot.label}</span>
+                                <span className="tsBackstageSlotState">
+                                  {typk.active?.packagePath.split(/[\\/]/).pop() ?? '未命名.typk'}
+                                </span>
+                              </div>
+                            )
+                          }
+                          if (key === 'save-as:file-type') {
+                            return (
+                              <label key={key} className="tsBackstageSlot tsBackstageAction"
+                                data-testid={testId} data-slot={key} data-owner="v0.1.3">
+                                <span className="tsBackstageSlotLabel">{slot.label}</span>
+                                <select value=".typk" onChange={() => undefined} aria-label="文件类型">
+                                  <option value=".typk">TypeStory 单文件文档 (.typk)</option>
+                                </select>
+                              </label>
+                            )
+                          }
+                          return (
+                            <button key={key} type="button" className="tsBackstageSlot tsBackstageAction"
+                              data-testid={testId} data-slot={key} data-owner="v0.1.3"
+                              onClick={() => void (page.id === 'save-as' ? typk.save() : typk.saveAs())}>
+                              <span className="tsBackstageSlotLabel">{slot.label}</span>
+                              <em>{page.id === 'save-as' ? '原子写回同一文件' : '另存为 .typk'}</em>
+                            </button>
+                          )
+                        }
+                        return (
+                          <div
+                            key={`${page.id}-${slot.id}`}
+                            className="tsBackstageSlot"
+                            data-testid="ts-backstage-slot"
+                            data-slot={`${page.id}:${slot.id}`}
+                            data-owner={slot.owner}
+                            aria-disabled="true"
+                          >
+                            <span className="tsBackstageSlotLabel">{slot.label}</span>
+                            <span className="tsBackstageSlotOwner">{slot.owner}</span>
+                            <span className="tsBackstageSlotState">空态 · 待接入</span>
+                          </div>
+                        )
+                      })}
                     </div>
                   </section>
                 ))}
               </div>
             </div>
-            <p className="tsBackstageHint">
-              普通用户打开与保存始终面向一个单文件文档（.typk，v0.1.3 落地）：
-              内部工作目录对用户不可见，这里不提供目录型工作区作为默认打开方式，也不放置任何可点击的占位按钮。
+            <p className="tsBackstageHint" data-testid="ts-backstage-status">
+              {typk.status || '普通用户打开与保存始终面向一个 .typk 单文件文档；内部工作目录对用户不可见，这里不提供目录型工作区作为默认打开方式，也不放置任何可点击的占位按钮。'}
             </p>
             <button
               type="button"

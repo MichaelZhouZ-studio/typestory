@@ -504,6 +504,42 @@ html[data-skin='classic'] .tsRibbonInput {
   color: var(--ts-muted-foreground);
 }
 
+/* v0.1.3 点亮的 .typk 文档生命周期位置（与占位明确区分） */
+.tsBackstageAction,
+.tsBackstageActionNav {
+  border-style: solid;
+  color: var(--ts-foreground);
+  cursor: pointer;
+}
+
+.tsBackstageAction:hover,
+.tsBackstageActionNav:hover {
+  background: var(--ts-accent);
+  color: var(--ts-accent-foreground, var(--ts-foreground));
+}
+
+.tsBackstageProperties {
+  display: grid;
+  gap: var(--ts-space-1);
+  margin: var(--ts-space-1) 0 0;
+  font-size: var(--ts-text-xs);
+}
+
+.tsBackstageProperties div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--ts-space-2);
+}
+
+.tsBackstageProperties dt {
+  color: var(--ts-muted-foreground);
+}
+
+.tsBackstageProperties dd {
+  margin: 0;
+  color: var(--ts-foreground);
+}
+
 /* ---- classic 硬朗边缘：无玻璃感、1px 实描边、实色块状态（只改呈现，不改结构） ---- */
 html[data-skin='classic'] .tsBackstage {
   backdrop-filter: none;

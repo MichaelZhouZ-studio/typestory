@@ -5,7 +5,8 @@ import { APPLICATION_LIFECYCLE_CHANNELS } from '@tylina/editor-host/application-
 
 export function collectTypstPathsFromArgv(argv: string[], workingDirectory: string): string[] {
   return argv.flatMap((value) => {
-    if (value.startsWith('-') || extname(value).toLowerCase() !== '.typ') return []
+    const ext = extname(value).toLowerCase()
+    if (value.startsWith('-') || (ext !== '.typ' && ext !== '.typk')) return []
     return [resolve(workingDirectory, value)]
   })
 }

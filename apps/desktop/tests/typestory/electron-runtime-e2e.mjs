@@ -15,7 +15,9 @@
  */
 import { _electron as electron } from '@playwright/test'
 import { spawn } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -92,6 +94,13 @@ const startedAt = performance.now()
 
 function normalizeEol(text) {
   return text.replace(/\r\n/g, '\n')
+}
+
+function parseTypkManifestFixture(text) {
+  return {
+    files: [...text.matchAll(/\[\[files\]\]\s*path = "([^"]+)"\s*digest = "([^"]+)"/g)]
+      .map(([, path, digest]) => ({ path, digest }))
+  }
 }
 
 function waitForFile(predicate, timeoutMs, label) {
@@ -355,16 +364,22 @@ try {
       functionalButtons: root
         ? [...root.querySelectorAll('button')].filter((button) => button.getAttribute('data-testid') !== 'ts-backstage-close').length
         : -1,
+      unownedFunctionalButtons: root
+        ? [...root.querySelectorAll('button')].filter((button) =>
+          button.getAttribute('data-testid') !== 'ts-backstage-close' && button.getAttribute('data-owner') !== 'v0.1.3').length
+        : -1,
       pages: root?.querySelectorAll('[data-testid^="ts-backstage-page-"]').length ?? -1,
       slots: root?.querySelectorAll('[data-testid="ts-backstage-slot"]').length ?? -1,
+      litSlots: root?.querySelectorAll('[data-testid^="ts-backstage-action-"]').length ?? -1,
       slotsWithoutOwner: root
         ? [...root.querySelectorAll('[data-testid="ts-backstage-slot"]')].filter((slot) => !slot.getAttribute('data-owner')).length
         : -1,
       mentionsSingleFile: root?.textContent?.includes('.typk') ?? false
     }
   })
-  if (backstage.placeholders !== 9 || backstage.functionalButtons !== 0 || !backstage.mentionsSingleFile ||
-      backstage.pages !== 4 || backstage.slots < 14 || backstage.slotsWithoutOwner !== 0) {
+  if (backstage.placeholders !== 6 || backstage.functionalButtons < 3 || backstage.unownedFunctionalButtons !== 0 ||
+      !backstage.mentionsSingleFile || backstage.pages !== 4 || backstage.slots < 8 ||
+      backstage.litSlots < 4 || backstage.slotsWithoutOwner !== 0) {
     throw new Error(`Backstage shell audit failed: ${JSON.stringify(backstage)}`)
   }
   await screenshot(win, '01-shell-backstage.png')
@@ -378,9 +393,13 @@ try {
     editorSettingsApi: typeof window.tylina?.editorSettings?.updateColorTheme === 'function',
     applicationUpdateApi: typeof window.tylina?.applicationUpdate?.check === 'function',
     typestoryRibbonApi: typeof window.tylina?.typestoryRibbon?.execute === 'function' &&
-      typeof window.tylina?.typestoryRibbon?.onState === 'function'
+      typeof window.tylina?.typestoryRibbon?.onState === 'function',
+    typestoryPackageApi: typeof window.tylina?.typestoryPackage?.open === 'function' &&
+      typeof window.tylina?.typestoryPackage?.save === 'function' &&
+      typeof window.tylina?.typestoryPackage?.getActive === 'function'
   }))
-  if (!capabilities.exportApi || !capabilities.documentIntelligenceApi || !capabilities.editorSettingsApi || !capabilities.typestoryRibbonApi) {
+  if (!capabilities.exportApi || !capabilities.documentIntelligenceApi || !capabilities.editorSettingsApi ||
+      !capabilities.typestoryRibbonApi || !capabilities.typestoryPackageApi) {
     throw new Error(`preload capability missing: ${JSON.stringify(capabilities)}`)
   }
   result.checks.capabilities = capabilities
@@ -916,6 +935,123 @@ try {
     windowCount,
     forwardedToFirstWindow: true,
     title: await win.title()
+  }
+
+  // --- v0.1.3 单文件红线：.typk 双击冷启动 / 临时区不可见 / 编辑→原子写回同一文件→重开 ---
+  const require = createRequire(import.meta.url)
+  const { strToU8, zipSync, unzipSync, strFromU8 } = require('fflate')
+  const sha256 = (data) => createHash('sha256').update(data).digest('hex')
+  const typkSource = [
+    '#set page(width: 420pt, height: 260pt, margin: 24pt)',
+    '#set text(size: 20pt)',
+    '= Typk Story',
+    '',
+    'Hello TypeStory Typk package.',
+    ''
+  ].join('\n')
+  const sidecarText = '{"schemaVersion":1,"note":"typk-roundtrip"}\n'
+  const sidecarDigest = sha256(sidecarText)
+  const typkManifest = [
+    'format-version = 2',
+    'typst-version = "0.15.2"',
+    'generator = "TypeStory 0.1.3 E2E fixture"',
+    'entrypoint = "main.typ"',
+    '',
+    '[metadata]',
+    'name = "Typk Story"',
+    'authors = ["TypeStory"]',
+    '',
+    '[[files]]',
+    'path = "main.typ"',
+    `digest = "${sha256(typkSource)}"`,
+    '',
+    '[[files]]',
+    'path = ".typestory/state.json"',
+    `digest = "${sidecarDigest}"`
+  ].join('\n') + '\n'
+  const sampleTypk = join(workspace, 'sample.typk')
+  writeFileSync(sampleTypk, Buffer.from(zipSync({
+    'typst-pack.toml': strToU8(typkManifest),
+    'project/main.typ': strToU8(typkSource),
+    'project/.typestory/state.json': strToU8(sidecarText)
+  }, { level: 6 })))
+
+  // 通过主进程 IPC 打开，验证 C 盘内部临时工作区对用户不可见、清单与 sidecar 合法。
+  const typkOpen = await win.evaluate((packagePath) => window.tylina.typestoryPackage.open(packagePath), sampleTypk)
+  if (!/^C:[\\/]/i.test(typkOpen.workspaceRoot) || typkOpen.manifest.entrypoint !== 'main.typ' ||
+      !typkOpen.manifest.files.some((file) => file.path === '.typestory/state.json')) {
+    throw new Error(`invalid .typk open result: ${JSON.stringify(typkOpen)}`)
+  }
+  const tempLeaked = await win.evaluate((root) =>
+    document.title.includes(root) || document.body.innerText.includes(root), typkOpen.workspaceRoot)
+  if (tempLeaked) throw new Error('internal temp workspace path leaked into UI')
+
+  // 双击 / 启动参数转发：.typk 直达编辑页，标题栏显示文档名而非 main.typ。
+  const typkLaunch = spawn(exePath, [sampleTypk], { env, stdio: 'ignore', windowsHide: true })
+  const typkExit = await new Promise((resolveExit, rejectExit) => {
+    const timer = setTimeout(() => { typkLaunch.kill(); rejectExit(new Error('typk launch did not exit within 20s')) }, 20_000)
+    typkLaunch.once('exit', (code, signal) => { clearTimeout(timer); resolveExit({ code, signal }) })
+    typkLaunch.once('error', (error) => { clearTimeout(timer); rejectExit(error) })
+  })
+  await win.waitForFunction(() => document.title.includes('sample') && !document.title.includes('main.typ'), null, { timeout: 20_000 })
+  await waitForRenderedDocument(win, { expectedTitlePart: 'sample', text: 'Hello TypeStory Typk package.' })
+  await dismissOnboarding(win)
+
+  const beforeTypkEdit = normalizeEol(readFileSync(typkOpen.entrypointPath, 'utf8'))
+  await clickEditTarget(win)
+  await win.keyboard.type('Q')
+  const afterTypkEdit = await (async () => {
+    const deadline = Date.now() + 20_000
+    while (Date.now() < deadline) {
+      const text = normalizeEol(readFileSync(typkOpen.entrypointPath, 'utf8'))
+      if (singleInsertion(beforeTypkEdit, text)?.char === 'Q') return text
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50)
+    }
+    throw new Error('typk session did not persist minimal syntax patch')
+  })()
+  const typkSave = await win.evaluate(() => window.tylina.typestoryPackage.save())
+  if (!typkSave.readBackValid || typkSave.fileCount < 2) {
+    throw new Error(`typk atomic save failed: ${JSON.stringify(typkSave)}`)
+  }
+  const savedZip = unzipSync(new Uint8Array(readFileSync(sampleTypk)))
+  const savedManifest = parseTypkManifestFixture(strFromU8(savedZip['typst-pack.toml']))
+  const savedMain = strFromU8(savedZip['project/main.typ'])
+  if (savedMain !== afterTypkEdit ||
+      savedManifest.files.some((file) => file.digest !== sha256(savedZip[`project/${file.path}`])) ||
+      !savedZip['project/.typestory/state.json']) {
+    throw new Error('typk write-back read-back mismatch')
+  }
+  const workspaceEntries = readdirSync(workspace)
+  if (!workspaceEntries.includes('sample.typk') || workspaceEntries.includes('sample')) {
+    throw new Error('single-file redline broken: extra folder or missing .typk')
+  }
+  // 坏文件不白屏、不静默降级为纯文本：返回可读中文错误且编辑面仍在。
+  const brokenTypk = join(workspace, 'broken.typk')
+  writeFileSync(brokenTypk, 'not a zip archive')
+  const brokenRejected = await win.evaluate(async (packagePath) => {
+    try { await window.tylina.typestoryPackage.open(packagePath); return '' }
+    catch (error) { return String(error.message ?? error) }
+  }, brokenTypk)
+  if (!brokenRejected.includes('无法解析')) {
+    throw new Error(`broken .typk was not rejected with Chinese diagnostic: ${brokenRejected}`)
+  }
+  const stillAlive = await win.evaluate(() =>
+    document.title.includes('TypeStory') && document.querySelectorAll('.typst-page-inner').length > 0)
+  if (!stillAlive) throw new Error('broken .typk left a blank window')
+  result.checks.typkLifecycle = {
+    packagePath: sampleTypk,
+    workspaceRootOnC: true,
+    tempPathHidden: !tempLeaked,
+    secondLaunchExit: typkExit,
+    title: await win.title(),
+    insertedChar: singleInsertion(beforeTypkEdit, afterTypkEdit)?.char,
+    savedBytes: typkSave.bytes,
+    readBackValid: typkSave.readBackValid,
+    fileCount: typkSave.fileCount,
+    sidecarPreserved: true,
+    singleFileOnly: true,
+    brokenRejected,
+    stillAlive
   }
 
   result.ok = true

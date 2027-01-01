@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ApplicationLifecycleApi } from '@tylina/editor-host/application-lifecycle'
 import type { WorkspacePersistenceApi, PersistedRecentEntry, PersistedWorkspaceOpenResult } from '@tylina/editor-host/workspace-persistence'
 import { createWorkspacePathRelative } from '@tylina/editor-host/workspace-path'
+import { isTypkPath } from '@tylina/editor-host/typestory-package'
 import { createDraftWorkspaceOpenResult } from './open-result'
 import { createWorkspaceOpening, type WorkspaceOpeningOptions } from './workspace-opening'
 
@@ -23,7 +24,16 @@ export function useWorkspaceOpening(options: WorkspaceOpeningOptions & {
     sourceRevision: latest.current.sourceRevision()
   })), [options.lifecycle])
   const report = (error: unknown) => console.error('Open workspace failed', error)
-  return {
+  const openTypkPathRef = useRef<(path: string) => void>(() => {})
+  useEffect(() => {
+    const listener = (event: Event) => {
+      const path = (event as CustomEvent<{ path?: string }>).detail?.path
+      if (typeof path === 'string') openTypkPathRef.current(path)
+    }
+    window.addEventListener('typestory:open-typk-path', listener)
+    return () => window.removeEventListener('typestory:open-typk-path', listener)
+  }, [])
+  const openingResult = {
     invalidate: opening.invalidate,
     handleOpenPreparedWorkspace(result: PersistedWorkspaceOpenResult) {
       const { workspace } = result
@@ -47,14 +57,31 @@ export function useWorkspaceOpening(options: WorkspaceOpeningOptions & {
     },
     handleOpenTypstPath(path: string) {
       const location: { main?: string; file?: string } = {}
-      void opening.open(async () => {
-        const result = await latest.current.persistence?.openTypstPath(path)
-        if (result?.workspace.mainFilePath) {
-          const relative = createWorkspacePathRelative({ rootPath: result.workspace.rootPath, path: result.workspace.mainFilePath })
-          if (relative) location.main = location.file = relative
+      void (async () => {
+        // v0.1.3 单文件红线：.typk 先由 TypeStory 解到 C 盘内部临时工作区，
+        // 再以内部 entrypoint 打开 Tylina workspace；临时目录对用户不可见。
+        let entry = path
+        if (isTypkPath(path)) {
+          const packageApi = window.tylina?.typestoryPackage
+          if (!packageApi) throw new Error('TypeStory 单文件桥接不可用')
+          const opened = await packageApi.open(path)
+          entry = opened.entrypointPath
         }
-        return result ?? null
-      }, location).catch(report)
+        const result = await opening.open(async () => {
+          const openedResult = await latest.current.persistence?.openTypstPath(entry)
+          if (openedResult?.workspace.mainFilePath) {
+            const relative = createWorkspacePathRelative({
+              rootPath: openedResult.workspace.rootPath,
+              path: openedResult.workspace.mainFilePath
+            })
+            if (relative) location.main = location.file = relative
+          }
+          return openedResult ?? null
+        }, location)
+        if (isTypkPath(path) && result) {
+          window.dispatchEvent(new CustomEvent('typestory:typk-opened', { detail: { packagePath: path } }))
+        }
+      })().catch(report)
     },
     handleCreateDraftWorkspace() {
       void opening.open(() => createDraftWorkspaceOpenResult({ source: '', now: Date.now() })).catch(report)
@@ -63,4 +90,6 @@ export function useWorkspaceOpening(options: WorkspaceOpeningOptions & {
       void opening.open(() => latest.current.persistence?.openRecentEntry(entry) ?? null).catch(report)
     }
   }
+  openTypkPathRef.current = openingResult.handleOpenTypstPath
+  return openingResult
 }
