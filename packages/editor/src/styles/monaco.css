@@ -1,0 +1,70 @@
+.monacoSourceEditor .monaco-scrollable-element > .scrollbar,
+.sourceLensMonacoEditor .monaco-scrollable-element > .scrollbar,
+.documentPreambleMonaco .monaco-scrollable-element > .scrollbar {
+  background: transparent;
+}
+
+.monacoSourceEditor .monaco-scrollable-element > .scrollbar > .slider,
+.sourceLensMonacoEditor .monaco-scrollable-element > .scrollbar > .slider,
+.documentPreambleMonaco .monaco-scrollable-element > .scrollbar > .slider {
+  border-radius: 999px;
+  background: var(--tylina-scrollbar);
+}
+
+.monacoSourceEditor .monaco-scrollable-element > .scrollbar:hover > .slider,
+.monacoSourceEditor .monaco-scrollable-element > .scrollbar > .slider.active,
+.sourceLensMonacoEditor .monaco-scrollable-element > .scrollbar:hover > .slider,
+.sourceLensMonacoEditor .monaco-scrollable-element > .scrollbar > .slider.active,
+.documentPreambleMonaco .monaco-scrollable-element > .scrollbar:hover > .slider,
+.documentPreambleMonaco .monaco-scrollable-element > .scrollbar > .slider.active {
+  background: var(--tylina-scrollbar-active);
+}
+
+.monaco-editor .suggest-widget,
+.monaco-editor .monaco-hover,
+.monaco-editor .parameter-hints-widget {
+  overflow: hidden;
+  border: 1px solid var(--tylina-border) !important;
+  border-radius: 8px;
+  box-shadow: var(--tylina-shadow-raised) !important;
+}
+
+.monaco-editor .suggest-widget .monaco-list-row,
+.monaco-editor .parameter-hints-widget .body {
+  border-radius: 4px;
+}
+
+.monaco-editor .suggest-widget .monaco-list-row.focused {
+  outline: 0;
+}
+
+.monaco-editor .monaco-hover .hover-row:not(:first-child) {
+  border-top-color: var(--tylina-border);
+}
+
+.tylinaMonacoOverflowWidgets {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  background-color: transparent !important;
+  pointer-events: none;
+}
+
+.tylinaMonacoOverflowWidgets .suggest-widget,
+.tylinaMonacoOverflowWidgets .monaco-hover,
+.tylinaMonacoOverflowWidgets .parameter-hints-widget,
+.tylinaMonacoOverflowWidgets .rename-box {
+  pointer-events: auto;
+}
+
+.tylinaMonacoOverflowWidgets .rename-box[widgetid='__renameInputWidget'] {
+  overflow: hidden;
+  border: 0.5px solid var(--tylina-border) !important;
+  border-radius: 7px;
+  box-shadow: var(--tylina-shadow-raised) !important;
+}
+
+.tylinaMonacoOverflowWidgets .rename-box .rename-input-with-button {
+  padding: 4px 6px;
+  outline: 0 !important;
+}

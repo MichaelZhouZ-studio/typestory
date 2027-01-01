@@ -1,0 +1,30 @@
+packages:
+  - integrations/npm-sdk
+  - integrations/typ2pptx
+  - apps/*
+  - packages/*
+
+overrides:
+  '@types/hast': 3.0.4
+
+onlyBuiltDependencies:
+  - electron
+  - electron-winstaller
+  - esbuild
+  - node-pty
+allowBuilds:
+  # The published SDK preinstall only prints a no-op message.
+  '@google/genai': false
+  electron-winstaller: true
+  esbuild: true
+  koffi: false
+  node-pty: true
+  protobufjs: false
+  # Its postinstall only prints the OpenCollective message; the runtime is prebuilt.
+  tesseract.js: false
+minimumReleaseAgeExclude:
+  - '@playwright/test@1.63.0'
+  - playwright-core@1.63.0
+  - playwright@1.63.0
+patchedDependencies:
+  monaco-editor@0.55.1: patches/monaco-editor@0.55.1.patch

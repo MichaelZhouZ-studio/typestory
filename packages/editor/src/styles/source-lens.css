@@ -1,0 +1,261 @@
+.sourceCaret {
+  position: absolute;
+  width: 0;
+  pointer-events: none;
+  will-change: left, top, height;
+}
+
+.app[data-smooth-caret-animation='true'] .sourceCaret {
+  transition:
+    left 90ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    top 90ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 90ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sourceCaretPulse,
+.sourceCaretContinuity {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  height: 100%;
+  transform: translateX(-50%) scaleY(1.12);
+  transform-origin: center;
+  animation: sourceCaretBlink 1.05s linear infinite;
+}
+
+.sourceCaretPulse {
+  z-index: 2;
+  width: 2px;
+  background: #ffffff;
+  mix-blend-mode: difference;
+}
+
+.sourceCaretContinuity {
+  z-index: 3;
+  width: 0.5px;
+  background: rgba(127, 127, 127, 0.78);
+}
+
+.sourceWhitespaceHint {
+  position: absolute;
+  z-index: 3;
+  min-width: 16px;
+  padding: 1px 4px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: calc(10px * var(--tylina-ui-scale, 1));
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0.9;
+  transform: translate(calc(-100% - 7px), -45%);
+  white-space: nowrap;
+}
+
+.sourceWhitespaceHintColor.sourceWhitespaceHintSpaces {
+  background: rgba(15, 23, 42, 0.72);
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.sourceWhitespaceHintColor.sourceWhitespaceHintBlankLines {
+  background: rgba(30, 64, 175, 0.76);
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.sourceSelectionBox {
+  position: absolute;
+  z-index: 1;
+  background: rgba(37, 99, 235, 0.18);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.sourceLensPageHost {
+  position: absolute;
+  z-index: 4;
+  margin: 0;
+  line-height: 0;
+  pointer-events: none;
+}
+
+.sourceLensPageHost > .sourceLens {
+  pointer-events: auto;
+}
+
+.sourceLens {
+  position: absolute;
+  z-index: 5;
+  display: grid;
+  box-sizing: border-box;
+  width: min(calc(var(--source-lens-width-ch, 24ch) + 42px), var(--source-lens-max-width, calc(100% - 16px)));
+  min-width: min(180px, var(--source-lens-max-width, calc(100% - 16px)));
+  max-width: var(--source-lens-max-width, calc(100% - 16px));
+  gap: 4px;
+  padding: 4px 6px;
+  border: 0.5px solid var(--tylina-border);
+  border-radius: 7px;
+  background: var(--tylina-surface-raised);
+  box-shadow: var(--tylina-shadow-raised);
+  line-height: normal;
+}
+
+.sourceLensMonacoEditor {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 26px;
+  max-height: var(--source-lens-max-height, 360px);
+  overflow: hidden;
+  border: 0;
+  border-radius: 5px;
+  outline: 0;
+  color: var(--tylina-text);
+  background: transparent;
+}
+
+.sourceLensMonacoEditor .monaco-editor,
+.sourceLensMonacoEditor .monaco-editor-background,
+.sourceLensMonacoEditor .margin {
+  background: transparent;
+}
+
+/* Native EditContext sits behind Monaco's view. A transparent Lens background
+   otherwise exposes Chromium's own host caret in addition to Monaco's caret. */
+.sourceLensMonacoEditor .native-edit-context {
+  caret-color: transparent;
+}
+
+.sourceLensResizeHandle {
+  position: absolute;
+  z-index: 110;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  touch-action: none;
+}
+
+.sourceLensResizeHandle[data-source-lens-resize-edge='north'],
+.sourceLensResizeHandle[data-source-lens-resize-edge='south'] {
+  right: 10px;
+  left: 10px;
+  height: 10px;
+  cursor: ns-resize;
+}
+
+.sourceLensResizeHandle[data-source-lens-resize-edge='north'] {
+  top: -2px;
+}
+
+.sourceLensResizeHandle[data-source-lens-resize-edge='south'] {
+  bottom: -2px;
+}
+
+.sourceLensResizeHandle[data-source-lens-resize-edge='east'],
+.sourceLensResizeHandle[data-source-lens-resize-edge='west'] {
+  top: 10px;
+  bottom: 10px;
+  width: 10px;
+  cursor: ew-resize;
+}
+
+.sourceLensResizeHandle[data-source-lens-resize-edge='east'] {
+  right: -2px;
+}
+
+.sourceLensResizeHandle[data-source-lens-resize-edge='west'] {
+  left: -2px;
+}
+
+.sourceLensIssue {
+  max-width: 44ch;
+  color: var(--tylina-danger);
+  font-size: calc(10px * var(--tylina-ui-scale, 1));
+  line-height: 1.35;
+}
+
+.sourceLens[data-source-lens-owned-tool-active='true']
+  .sourceLensMonacoEditor
+  .cursors-layer
+  > .cursor {
+  visibility: visible !important;
+  animation: sourceCaretBlink 1.05s linear infinite;
+}
+
+.sourceLensActions {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 6px);
+  display: grid;
+  gap: 5px;
+}
+
+.sourceLensAction {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  padding: 0;
+  border: 0.5px solid var(--tylina-border);
+  border-radius: 999px;
+  color: var(--tylina-text);
+  background: var(--tylina-surface-raised);
+  box-shadow: var(--tylina-shadow-raised);
+  font-family:
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Monaco,
+    Consolas,
+    'Liberation Mono',
+    monospace;
+  font-size: calc(12px * var(--tylina-ui-scale, 1));
+  line-height: 1;
+  cursor: default;
+}
+
+.sourceLensActionIcon {
+  display: block;
+  transform: translateY(-0.5px);
+}
+
+.sourceLensAction:hover {
+  border-color: var(--tylina-border-focus);
+  background: var(--tylina-surface-hover);
+}
+
+.sourceLensAction:disabled {
+  color: var(--tylina-text-faint);
+  background: var(--tylina-surface-subtle);
+  border-color: var(--tylina-border-subtle);
+  box-shadow: none;
+}
+
+@keyframes sourceCaretBlink {
+  0%,
+  35% {
+    opacity: 1;
+  }
+
+  85%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sourceCaret {
+    transition: none;
+  }
+
+  .sourceCaretPulse,
+  .sourceCaretContinuity {
+    opacity: 1;
+    animation: none;
+  }
+}

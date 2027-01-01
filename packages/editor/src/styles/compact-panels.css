@@ -1,0 +1,116 @@
+.workspaceSidebarDrawer { display: contents; }
+
+@media (max-width: 600px), (max-width: 960px) and (pointer: coarse) {
+  button, a, select { -webkit-tap-highlight-color: transparent; }
+  .app[data-workspace-sidebar-collapsed='false'] { grid-template-columns: minmax(0, 1fr); }
+  .workspaceSidebarDrawer[data-open='true'] {
+    display: block;
+    position: absolute;
+    inset: 0;
+    bottom: var(--tylina-visual-bottom, 0px);
+    z-index: 30;
+    pointer-events: none;
+  }
+  .workspaceSidebarDrawerBackdrop {
+    position: absolute;
+    inset: 0;
+    pointer-events: auto;
+    background: rgb(0 0 0 / 18%);
+  }
+  .workspaceSidebarDrawer .workspaceSidebar {
+    width: min(340px, calc(100% - 40px));
+    pointer-events: auto;
+    box-shadow: var(--tylina-shadow-raised);
+  }
+  .workspaceSidebarDrawerClose {
+    display: grid;
+    place-self: center;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--tylina-text-muted);
+    pointer-events: auto;
+  }
+  .workspaceSidebarDrawerClose:hover { background: var(--tylina-surface-hover); }
+  .workspaceSidebarDrawerClose:focus-visible { outline: 2px solid var(--tylina-border-focus); }
+  .workspaceSidebarDrawer .workspaceSidebarHeader {
+    grid-template-columns: 48px minmax(0, 1fr) 40px 44px;
+  }
+  .workspaceSidebarDrawer input { font-size: calc(16px * var(--tylina-ui-scale, 1)); }
+  .workspaceSidebarDrawer .workspaceSidebarChromeIcon,
+  .workspaceSidebarDrawer .workspaceSidebarViewToggle { opacity: 1; }
+  .workspaceSidebarDrawer .workspaceSidebarResizeHandle { display: none; }
+  .workspaceSidebarDrawer .workspaceSidebarToolDock { opacity: 1; pointer-events: auto; }
+  .workspaceTerminalLayout[data-agent-open='true'] { grid-template-columns: minmax(0, 1fr) 0 0 0; }
+  .workspaceAgentDockFrame[data-visible='true'] {
+    position: fixed;
+    z-index: 20;
+    left: 0;
+    right: 0;
+    bottom: var(--tylina-visual-bottom, 0px);
+    width: auto;
+    height: min(70dvh, calc(var(--tylina-visual-height, 100dvh) - 48px));
+    grid-template-columns: minmax(0, 1fr);
+    border: 1px solid var(--tylina-border-subtle);
+    border-bottom: 0;
+    border-radius: 14px 14px 0 0;
+    box-shadow: 0 -8px 28px rgb(0 0 0 / 12%);
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--tylina-surface);
+  }
+  .workspaceAgentDockResizeHandle { display: none; }
+  .workspaceAgentDock { grid-column: 1; }
+  .workspaceAgentDockAction { width: 36px; height: 36px; }
+  .workspaceAgentSessionConfigSummary { min-height: 36px; font-size: calc(11px * var(--tylina-ui-scale, 1)); }
+  .workspaceAgentSurface textarea,
+  .appSettingsSearch input,
+  .appSettingsOverlay .modelConnectionForm input:not([type='checkbox']), .appSettingsOverlay .modelConnectionForm select,
+  .workspaceAgentSessionConfigPopover select { font-size: calc(16px * var(--tylina-ui-scale, 1)); }
+  .workspaceAgentSessionConfigBackdrop {
+    position: fixed;
+    z-index: 220;
+    inset: 0;
+    background: rgb(0 0 0 / 18%);
+  }
+  .workspaceAgentSessionConfigPopover[data-compact='true'] {
+    position: fixed;
+    z-index: 230;
+    left: 8px;
+    right: 8px;
+    bottom: calc(var(--tylina-visual-bottom, 0px) + 8px);
+    max-height: calc(var(--tylina-visual-height, 100dvh) - 56px);
+    background: var(--tylina-surface-raised);
+  }
+  .workspaceAgentSessionConfigPopover[data-compact='true'] .workspaceAgentSessionConfigItem {
+    grid-template-columns: 27px minmax(0, 1fr);
+    padding-block: 8px;
+  }
+  .workspaceAgentSessionConfigPopover[data-compact='true'] .workspaceAgentSessionConfigText strong { font-size: calc(12px * var(--tylina-ui-scale, 1)); }
+  .workspaceAgentSessionConfigPopover[data-compact='true'] .workspaceAgentSessionConfigText small { font-size: calc(10px * var(--tylina-ui-scale, 1)); }
+  .workspaceAgentSessionConfigPopover[data-compact='true'] > header > button { width: 36px; height: 36px; }
+  .workspaceAgentSessionConfigPopover[data-compact='true'] select {
+    grid-column: 2;
+    width: 100%;
+    max-width: none;
+    height: 36px;
+  }
+  .appSettingsOverlay {
+    top: var(--tylina-visual-top, 0px);
+    bottom: var(--tylina-visual-bottom, 0px);
+    padding: 12px;
+  }
+  .appSettingsWindow {
+    height: calc(var(--tylina-visual-height, 100dvh) - 24px);
+    min-height: 0;
+  }
+  .appSettingsClose { width: 36px; height: 36px; }
+  .modelConnections > header { flex-wrap: wrap; gap: 10px; }
+  .modelConnections > header > div { flex-basis: 160px; }
+  .modelConnections button { min-width: 36px; min-height: 36px; }
+  .modelConnectionRow label { min-height: 36px; }
+  .modelConnectionRow strong { overflow-wrap: anywhere; }
+}

@@ -1,0 +1,193 @@
+[
+  {
+    "id": "small",
+    "name": "Small document",
+    "path": "tests/fixtures/performance/small.typ",
+    "editMarker": "Small document edit target",
+    "minimumPages": 1,
+    "mappingKind": "unique"
+  },
+  {
+    "id": "inline-markup",
+    "name": "Inline markup editing",
+    "path": "tests/fixtures/performance/inline-markup.typ",
+    "editMarker": "Strong editable target",
+    "selectionLadder": {
+      "marker": " 简洁",
+      "ranges": [
+        {
+          "startMarker": "\n  *Block 关键词：",
+          "endMarker": "\n\n  每天推进一点点"
+        },
+        {
+          "startMarker": "\n  *Block 关键词：",
+          "endMarker": "]\n\nNested *strong"
+        },
+        {
+          "startMarker": "#block(\n  width: 100%",
+          "endMarker": "\n\nNested *strong"
+        },
+        {
+          "file": true
+        }
+      ]
+    },
+    "expectedCompileInputVariant": "inline-markup-source",
+    "minimumPages": 1,
+    "mappingKind": "unique"
+  },
+  {
+    "id": "multipage",
+    "name": "Compact multipage document",
+    "path": "tests/fixtures/performance/multipage.typ",
+    "editMarker": "Multipage edit target",
+    "minimumPages": 12,
+    "mappingKind": "unique"
+  },
+  {
+    "id": "paper",
+    "name": "Linear paper document",
+    "path": "tests/fixtures/performance/paper.typ",
+    "editMarker": "per performance fixture",
+    "selectionStressMarker": "#lorem(91)",
+    "minimumPages": 15,
+    "mappingKind": "unique"
+  },
+  {
+    "id": "paper-generated",
+    "name": "Generated source-mapping stress document",
+    "path": "tests/fixtures/performance/paper-generated.typ",
+    "editMarker": "Performance paper edit target",
+    "minimumPages": 15,
+    "mappingKind": "repeated-generated-content"
+  },
+  {
+    "id": "touying",
+    "name": "Touying deck",
+    "path": "tests/fixtures/performance/touying.typ",
+    "editMarker": "Touying deck edit target",
+    "minimumPages": 12,
+    "mappingKind": "repeated-generated-content"
+  },
+  {
+    "id": "lilaq",
+    "name": "Lilaq chart document",
+    "path": "tests/fixtures/performance/lilaq.typ",
+    "editMarker": "Lilaq edit target",
+    "minimumPages": 4,
+    "mappingKind": "unique"
+  },
+  {
+    "id": "generated-semantics",
+    "name": "Generated semantic interaction",
+    "path": "tests/fixtures/performance/generated-semantics.typ",
+    "editMarker": "Generated semantics edit target",
+    "semanticHitStartMarker": "#mitex(",
+    "semanticHitEndMarker": "\n\n  #v(0.25em)",
+    "semanticInteractionTargets": [
+      {
+        "id": "generated-content-warm",
+        "startMarker": "#mitex(",
+        "endMarker": "\n\n  #v(0.25em)",
+        "repeatCount": 5,
+        "memoryCheckpoint": "afterGeneratedLensWarmCycles"
+      },
+      {
+        "id": "generated-content-steady",
+        "startMarker": "#mitex(",
+        "endMarker": "\n\n  #v(0.25em)",
+        "repeatCount": 5,
+        "memoryCheckpoint": "afterGeneratedLensSteadyCycles"
+      },
+      {
+        "id": "generated-content-long-run",
+        "startMarker": "#mitex(",
+        "endMarker": "\n\n  #v(0.25em)",
+        "repeatCount": 10,
+        "memoryCheckpoint": "afterGeneratedLensLongRun"
+      },
+      {
+        "id": "theorem-frame",
+        "startMarker": "#theorem(",
+        "endMarker": "\n\n#diagram("
+      },
+      {
+        "id": "diagram-surface",
+        "startMarker": "#diagram(",
+        "endMarker": "\n\n```mermaid"
+      },
+      {
+        "id": "show-transformed-raw",
+        "startMarker": "```mermaid",
+        "endMarker": "\n\n#rect("
+      }
+    ],
+    "standaloneCopyMarker": "rgb(\"#E8EAF6\")",
+    "documentCopyTargets": [
+      {
+        "id": "cross-table-cells",
+        "startMarker": "copy-test",
+        "endMarker": "copy-text"
+      },
+      {
+        "id": "heading-partial-quote",
+        "startMarker": "Copy heading",
+        "endMarker": "Copy quote comp"
+      }
+    ],
+    "customTableCellMarker": "75%",
+    "customTableCellReplacement": "80%",
+    "customTableExpandedColumnsMarker": "columns: (2fr, 1fr, 1fr, auto, 1.5fr)",
+    "customTablePreservedMarkers": [
+      "align: (left, center, center, left)",
+      "inset: 7pt",
+      "stroke: rgb(\"#e5e7eb\")",
+      "fill: (x, y) => if y == 0 { rgb(\"#eef2ff\") }",
+      "caption: [Custom source-style table interaction]"
+    ],
+    "minimumPages": 1,
+    "mappingKind": "package-generated-content"
+  },
+  {
+    "id": "custom-table-wrapper",
+    "name": "Custom table wrapper",
+    "path": "tests/fixtures/performance/custom-table-wrapper.typ",
+    "editMarker": "Custom table wrapper edit target",
+    "customTableCellMarker": "75%",
+    "customTableCellReplacement": "80%",
+    "customTableExpandedColumnsMarker": "columns: (2fr, 1fr, 1fr, auto, 1.5fr)",
+    "customTablePreservedMarkers": [
+      "project-table(",
+      "caption: [Custom wrapper table interaction]"
+    ],
+    "minimumPages": 1,
+    "mappingKind": "unique"
+  },
+  {
+    "id": "jacow-table",
+    "name": "JACoW package table",
+    "path": "tests/fixtures/performance/jacow-table.typ",
+    "editMarker": "JACoW table edit target",
+    "customTableCellMarker": "2.5",
+    "customTableCellReplacement": "2.75",
+    "customTableExpandedColumnsMarker": "jacow-table(\"lccrl\"",
+    "customTableReplacementStartMarker": "jacow-table(\"lcrl\"",
+    "customTableReplacementEndMarker": ",\n  caption: [JACoW source-preserving table interaction]",
+    "customTableCaptionEditable": false,
+    "customTablePreservedMarkers": [
+      "qty(70, \"cm\")",
+      "qty(3, \"dm\")",
+      "qty(1.5, \"m\")"
+    ],
+    "minimumPages": 1,
+    "mappingKind": "package-generated-content"
+  },
+  {
+    "id": "fletcher",
+    "name": "Fletcher diagram document",
+    "path": "tests/fixtures/performance/fletcher.typ",
+    "editMarker": "Fletcher edit target",
+    "minimumPages": 4,
+    "mappingKind": "unique"
+  }
+]

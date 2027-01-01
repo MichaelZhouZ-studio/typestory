@@ -1,0 +1,20 @@
+{
+  "name": "@tylina/templates",
+  "version": "0.15.2",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@tylina/editor-host": "workspace:*",
+    "vscode-uri": "3.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.0",
+    "typescript": "^6.0.3"
+  }
+}

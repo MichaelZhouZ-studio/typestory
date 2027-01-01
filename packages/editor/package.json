@@ -1,0 +1,61 @@
+{
+  "name": "@tylina/editor",
+  "version": "0.15.2",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.tsx",
+    "./theme-bootstrap": "./src/theme-bootstrap.ts",
+    "./presenter": "./src/presenter/index.tsx"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run tests",
+    "test:document-stress": "vitest run tests/document/document-deletion-queue.test.tsx tests/document/use-document-target-resolution.test.tsx tests/source-lens/use-source-lens-controller.test.tsx tests/compile/use-compile-queue.test.tsx tests/preview/incremental-svg-dom-renderer-empty-document.test.ts tests/preview/incremental-svg-dom-renderer-lifecycle.test.ts tests/preview/incremental-svg-dom-renderer-stress.test.ts tests/preview/incremental-svg-dom-renderer.test.ts"
+  },
+  "dependencies": {
+    "@myriaddreamin/typst-ts-renderer": "0.8.0-rc3",
+    "@myriaddreamin/typst.ts": "0.8.0-rc3",
+    "@tabler/icons-react": "^3.44.0",
+    "@tylina/document-intelligence": "workspace:*",
+    "@tylina/document-formats": "workspace:*",
+    "@tylina/editor-host": "workspace:*",
+    "@tylina/templates": "workspace:*",
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/xterm": "6.0.0",
+    "@xyflow/react": "12.11.2",
+    "detypify-service": "0.2.4",
+    "diff": "9.0.0",
+    "elkjs": "0.11.0",
+    "hast-util-from-html": "2.0.3",
+    "hast-util-to-html": "9.0.5",
+    "hast-util-to-mdast": "10.1.2",
+    "mathlive": "0.110.0",
+    "mathml-to-latex": "1.8.0",
+    "mdast-util-gfm": "3.1.0",
+    "mdast-util-math": "3.0.0",
+    "mdast-util-to-markdown": "2.1.2",
+    "micromark": "4.0.2",
+    "micromark-extension-gfm": "3.0.0",
+    "monaco-editor": "0.55.1",
+    "onnxruntime-web": "1.17.1",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "vscode-oniguruma": "1.7.0",
+    "vscode-textmate": "9.2.0",
+    "vscode-uri": "3.1.0",
+    "@tylina/agent-tools": "workspace:*",
+    "yaml": "2.9.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.0",
+    "@types/hast": "3.0.4",
+    "@types/mdast": "4.0.4",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "happy-dom": "^20.0.11",
+    "typescript": "^6.0.3",
+    "vite": "^7.3.6",
+    "vitest": "4.1.9"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "@tylina/embed",
+  "version": "0.15.2",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./types": "./src/types.ts",
+    "./websocket-runtime": "./src/websocket-runtime.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@tylina/agent-tools": "workspace:*",
+    "@tylina/editor-host": "workspace:*",
+    "@tylina/document-intelligence": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3"
+  }
+}

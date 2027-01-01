@@ -1,0 +1,24 @@
+{
+  "name": "@tylina/repository",
+  "version": "0.15.2",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./merge": "./src/merge.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run tests"
+  },
+  "dependencies": {
+    "@tylina/editor-host": "workspace:*",
+    "ignore": "^7.0.8",
+    "node-diff3": "^3.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.0",
+    "typescript": "^6.0.3",
+    "vitest": "4.1.9"
+  }
+}

@@ -1,0 +1,73 @@
+# Move this file back to .github/workflows/ci.yml to restore automatic CI.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - dev
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install CJK test font
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends --yes fonts-wqy-zenhei
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Cache Electron downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/electron
+            ${{ runner.temp }}/electron-builder
+          key: ${{ runner.os }}-${{ runner.arch }}-desktop-downloads-${{ hashFiles('pnpm-lock.yaml', 'apps/desktop/electron-builder.yml') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-desktop-downloads-
+
+      - name: Cache Rust dependencies and build output
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-cargo-
+
+      - name: Cache Typst packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/typst/packages
+          key: ${{ runner.os }}-${{ runner.arch }}-typst-packages-${{ hashFiles('crates/tylina-tinymist/tests/**/*.rs', 'packages/document-intelligence/src/**/*.test.ts') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-typst-packages-
+
+      - run: pnpm install --frozen-lockfile
+        env:
+          ELECTRON_CACHE: ${{ runner.temp }}/electron
+          ELECTRON_BUILDER_CACHE: ${{ runner.temp }}/electron-builder
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: cargo test --locked -p tylina-tinymist
+      - run: pnpm test:lsp-smoke

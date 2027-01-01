@@ -1,0 +1,695 @@
+.workspaceSidebar {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  width: 100%;
+  min-height: 0;
+  height: 100%;
+  flex-direction: column;
+  overflow: visible;
+  border-right: 1px solid var(--tylina-border-subtle);
+  color: var(--tylina-text);
+  background: var(--tylina-surface-subtle);
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+}
+
+.workspaceSidebarResizeHandle {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  bottom: 0;
+  z-index: 9;
+  width: 6px;
+  outline: none;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.workspaceSidebarResizeHandle::before {
+  position: absolute;
+  top: 0;
+  right: 2px;
+  bottom: 0;
+  width: 1px;
+  background: transparent;
+  content: '';
+  transition: background 120ms ease;
+}
+
+.workspaceSidebarResizeHandle:hover::before,
+.workspaceSidebarResizeHandle:focus-visible::before,
+.workspaceSidebarResizeHandle[data-resizing='true']::before {
+  background: color-mix(in srgb, var(--tylina-accent) 72%, transparent);
+}
+
+.workspaceSidebar[data-collapsed='true'] {
+  display: none;
+}
+
+.workspaceSidebarBody {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 0 40px;
+}
+
+.workspaceSidebarHeader {
+  display: grid;
+  flex: 0 0 52px;
+  grid-template-columns: 48px minmax(0, 1fr) 40px;
+  align-items: center;
+  height: 52px;
+  border-bottom: 1px solid #ededed;
+}
+
+.workspaceSidebarViewToggle {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-self: center;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  color: #777777;
+  background: transparent;
+  cursor: default;
+  opacity: 0;
+  transition:
+    opacity 150ms ease,
+    color 120ms ease,
+    background 120ms ease;
+}
+
+.workspaceSidebar[data-chrome-revealed='true'] .workspaceSidebarViewToggle,
+.workspaceSidebar:focus-within .workspaceSidebarViewToggle {
+  opacity: 1;
+}
+
+.workspaceSidebarViewToggle:hover {
+  color: #333333;
+  background: transparent;
+}
+
+.workspaceSidebarTitle {
+  min-width: 0;
+  overflow: hidden;
+  color: #404040;
+  font-size: calc(14px * var(--tylina-ui-scale, 1));
+  font-weight: 650;
+  line-height: 1.3;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspaceSidebarChromeIcon {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-self: center;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  color: #666666;
+  background: transparent;
+  cursor: default;
+  opacity: 0;
+  transition:
+    opacity 150ms ease,
+    background 120ms ease;
+}
+
+.workspaceSidebarChromeIcon:hover {
+  background: #eeeeef;
+}
+
+.workspaceSidebarChromeIcon[data-search-open='true'] {
+  color: #333333;
+  background: #eeeeef;
+}
+
+.workspaceSidebar[data-chrome-revealed='true'] .workspaceSidebarChromeIcon,
+.workspaceSidebar:focus-within .workspaceSidebarChromeIcon {
+  opacity: 1;
+}
+
+.workspaceSidebarRecent {
+  padding: 0;
+}
+
+.workspaceRecentList {
+  display: grid;
+  gap: 0;
+}
+
+.workspaceRecentItem {
+  position: relative;
+  min-height: 72px;
+  border-bottom: 1px solid #ededed;
+}
+
+.workspaceRecentButton {
+  display: grid;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  padding: 13px 42px 12px 20px;
+  border: 0;
+  border-radius: 0;
+  color: #333333;
+  background: transparent;
+  text-align: left;
+  cursor: default;
+}
+
+.workspaceRecentButton:hover {
+  background: #f2f2f2;
+}
+
+.workspaceRecentButton:disabled {
+  opacity: 1;
+}
+
+.workspaceRecentItem[data-active='true'] .workspaceRecentButton {
+  background: #e9e9e9;
+}
+
+.workspaceRecentDeleteButton {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  color: #9a9a9a;
+  background: transparent;
+  cursor: default;
+  opacity: 0;
+  transform: translateY(-50%);
+  transition:
+    opacity 120ms ease,
+    background 120ms ease,
+    color 120ms ease;
+}
+
+.workspaceRecentItem:hover .workspaceRecentDeleteButton,
+.workspaceRecentItem:focus-within .workspaceRecentDeleteButton {
+  opacity: 1;
+}
+
+.workspaceRecentDeleteButton:hover {
+  color: #3f3f3f;
+  background: transparent;
+}
+
+.workspaceRecentDeleteConfirm {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 14px 12px 20px;
+  color: #333333;
+  background: rgba(250, 250, 250, 0.96);
+  backdrop-filter: blur(8px);
+}
+
+.workspaceRecentDeleteConfirmText {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.workspaceRecentDeleteConfirmText strong {
+  overflow: hidden;
+  font-size: calc(12px * var(--tylina-ui-scale, 1));
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspaceRecentDeleteConfirmText span {
+  overflow: hidden;
+  color: #8e8e8e;
+  font-size: calc(10px * var(--tylina-ui-scale, 1));
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspaceRecentDeleteConfirmActions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.workspaceRecentDeleteConfirmButton {
+  padding: 0;
+  border: 0;
+  color: #6f6f6f;
+  background: transparent;
+  font-size: calc(11px * var(--tylina-ui-scale, 1));
+  font-weight: 600;
+  cursor: default;
+}
+
+.workspaceRecentDeleteConfirmButton:hover {
+  color: #333333;
+}
+
+.workspaceRecentDeleteConfirmButton[data-destructive='true'] {
+  color: #d23f31;
+}
+
+.workspaceRecentDeleteConfirmButton[data-destructive='true']:hover {
+  color: #ad2f25;
+}
+
+.workspaceRecentCreateSlot {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  background: transparent;
+}
+
+.workspaceRecentCreateIconButton {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  color: #8a8a8a;
+  background: transparent;
+  cursor: default;
+  opacity: 1;
+  transition:
+    opacity 120ms ease,
+    background 120ms ease,
+    color 120ms ease;
+}
+
+.workspaceRecentCreateSlot:hover .workspaceRecentCreateIconButton,
+.workspaceRecentCreateSlot:focus-within .workspaceRecentCreateIconButton {
+  opacity: 1;
+}
+
+.workspaceRecentCreateIconButton:hover {
+  color: #3f3f3f;
+  background: transparent;
+}
+
+.workspaceRecentText {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.workspaceRecentHeading {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.workspaceRecentKind {
+  flex: 0 0 auto;
+  color: #bebebe;
+  font-size: calc(11px * var(--tylina-ui-scale, 1));
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.workspaceRecentTitle,
+.workspaceRecentPath,
+.workspaceRecentSummary {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspaceRecentTitle {
+  color: #3b3b3b;
+  font-size: calc(14px * var(--tylina-ui-scale, 1));
+  font-weight: 650;
+}
+
+.workspaceRecentPath {
+  color: #a1a1a1;
+  font-size: calc(11px * var(--tylina-ui-scale, 1));
+}
+
+.workspaceRecentSummary {
+  color: #777777;
+  font-size: calc(12px * var(--tylina-ui-scale, 1));
+}
+
+.workspaceGroup {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  padding: 12px 12px 12px;
+}
+
+.workspaceGroup + .workspaceGroup {
+  border-top: 1px solid #eeeeef;
+}
+
+.workspaceGroupHeader {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 5px;
+}
+
+.workspaceCurrentHeader {
+  min-height: 26px;
+}
+
+.workspaceGroupTitle {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+}
+
+.workspaceCurrentTitle {
+  color: #252525;
+  font-size: calc(12px * var(--tylina-ui-scale, 1));
+  font-weight: 650;
+}
+
+.workspaceGroupLabel {
+  min-width: 0;
+  overflow: hidden;
+  color: #8a8a8a;
+  font-size: calc(11px * var(--tylina-ui-scale, 1));
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspaceGroupKind {
+  color: #9a9a9a;
+  font-size: calc(9px * var(--tylina-ui-scale, 1));
+  text-transform: uppercase;
+}
+
+.workspaceUnsavedDot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: #4c82d8;
+}
+
+.workspaceGroupMeta {
+  display: flex;
+  gap: 8px;
+  padding: 0 4px 9px;
+  color: #949494;
+  font-size: calc(10px * var(--tylina-ui-scale, 1));
+  line-height: 1.3;
+}
+
+.workspaceGroupMetaDivider {
+  color: #b8b8b8;
+}
+
+.workspaceFileTree {
+  display: grid;
+  gap: 2px;
+}
+
+.workspaceFolderItem,
+.workspaceFileButton {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  gap: 5px;
+  align-items: center;
+  width: 100%;
+  min-height: 26px;
+  padding: 3px 6px 3px calc(7px + var(--workspace-file-indent, 0px));
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: #333333;
+  background: transparent;
+  text-align: left;
+  cursor: default;
+}
+
+.workspaceFolderItem {
+  grid-template-columns: 14px 18px minmax(0, 1fr);
+  color: #727272;
+  font-weight: 600;
+}
+
+.workspaceFolderItem[data-expanded='false'] .workspaceTreeIcon:first-child {
+  transform: rotate(-90deg);
+}
+
+.workspaceTreeIcon {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  align-items: center;
+  justify-content: center;
+  color: #9a9a9a;
+}
+
+.workspaceTreeIconFolder {
+  color: #888888;
+}
+
+.workspaceTreeIconFile {
+  color: #8f8f8f;
+}
+
+.workspaceFileButton[data-main='true'] .workspaceTreeIconFile {
+  color: #5d6f9f;
+}
+
+.workspaceFileButton[data-active='true'],
+.workspaceFolderItem[data-active='true'] {
+  background: #eeeeef;
+}
+
+.workspaceFolderItem[data-active='true'] {
+  color: #333333;
+}
+
+.workspaceFileButton[data-main='true'] {
+  color: #222222;
+  font-weight: 600;
+}
+
+.workspaceFileButton[data-can-open-source='false'] {
+  color: #858585;
+}
+
+.workspaceFileButton:hover {
+  border-color: #e8e8e8;
+  background: #ffffff;
+}
+
+.workspaceFolderItem:hover {
+  border-color: #e8e8e8;
+  background: #ffffff;
+}
+
+.workspaceFileName {
+  min-width: 0;
+  overflow: hidden;
+  font-size: calc(12px * var(--tylina-ui-scale, 1));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspaceFileBadges {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.workspaceFileBadge {
+  color: #777777;
+  font-size: calc(9px * var(--tylina-ui-scale, 1));
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.workspaceFileBadge[data-kind='focus'] {
+  color: #5d6f9f;
+}
+
+.workspaceFileBadge[data-kind='ignore'] {
+  color: #929292;
+}
+
+.workspaceContextMenu {
+  position: fixed;
+  z-index: 20;
+  display: grid;
+  min-width: 176px;
+  padding: 6px;
+  border: 1px solid #dedfe4;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.98);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+}
+
+.workspaceContextMenuButton {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 7px;
+  align-items: center;
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 5px;
+  color: #343840;
+  background: transparent;
+  font-size: calc(12px * var(--tylina-ui-scale, 1));
+  text-align: left;
+  cursor: default;
+}
+
+.workspaceContextMenuButton:hover {
+  background: #f0f2f6;
+}
+
+.workspaceContextMenuButton[data-destructive='true'] {
+  color: #bd332a;
+}
+
+.workspaceContextMenuIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: currentColor;
+}
+
+.workspaceContextMenuSeparator {
+  height: 1px;
+  margin: 5px 4px;
+  background: #eceef2;
+}
+
+.workspaceNameDialogBackdrop {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(25, 29, 36, 0.12);
+}
+
+.workspaceNameDialog {
+  display: grid;
+  width: min(320px, calc(100vw - 32px));
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid #dedfe4;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 16px 38px rgba(15, 23, 42, 0.16);
+}
+
+.workspaceNameDialogLabel {
+  display: grid;
+  gap: 8px;
+  color: #343840;
+  font-size: calc(13px * var(--tylina-ui-scale, 1));
+  font-weight: 600;
+}
+
+.workspaceNameDialogInput {
+  width: 100%;
+  min-height: 32px;
+  height: auto;
+  padding: 5px 8px;
+  border: 1px solid #c9ced8;
+  border-radius: 5px;
+  color: #282d35;
+  background: #ffffff;
+  font: inherit;
+  font-weight: 400;
+  outline: none;
+}
+
+.workspaceNameDialogInput:focus {
+  border-color: #6594cf;
+  box-shadow: 0 0 0 2px rgba(101, 148, 207, 0.18);
+}
+
+.workspaceNameDialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.workspaceNameDialogButton {
+  min-width: 68px;
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 1px solid #d3d7de;
+  border-radius: 5px;
+  color: #343840;
+  background: #ffffff;
+  font-size: calc(12px * var(--tylina-ui-scale, 1));
+  cursor: default;
+}
+
+.workspaceNameDialogButton:hover:not(:disabled) {
+  background: #f2f4f7;
+}
+
+.workspaceNameDialogButton[data-primary='true'] {
+  border-color: #4f7fb3;
+  color: #ffffff;
+  background: #4f7fb3;
+}
+
+.workspaceNameDialogButton[data-primary='true']:hover:not(:disabled) {
+  background: #426f9f;
+}
+
+.workspaceNameDialogButton[data-destructive='true'] {
+  border-color: #c5423b;
+  color: #ffffff;
+  background: #c5423b;
+}
+
+.workspaceNameDialogButton[data-destructive='true']:hover:not(:disabled) {
+  background: #af362f;
+}
+
+.workspaceNameDialogButton:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+@container sidebar-dock (max-width: 240px) {
+  .workspaceSidebarToolDock button { flex-direction: column; gap: 1px; padding: 1px 2px; }
+  .workspaceSidebarToolDock button span { white-space: nowrap; }
+}

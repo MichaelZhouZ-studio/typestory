@@ -1,0 +1,154 @@
+:root {
+  --tylina-font-ui:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  --tylina-font-mono:
+    ui-monospace,
+    'SFMono-Regular',
+    Menlo,
+    Consolas,
+    monospace;
+  --tylina-surface: #ffffff;
+  --tylina-surface-subtle: #f8fafc;
+  --tylina-surface-raised: #ffffff;
+  --tylina-surface-hover: #f0f2f6;
+  --tylina-surface-active: #e8ebf0;
+  --tylina-document-canvas: #fafafa;
+  --tylina-document-paper: #ffffff;
+  --tylina-border: rgba(117, 131, 155, 0.38);
+  --tylina-border-subtle: #eceef2;
+  --tylina-border-focus: rgba(76, 91, 121, 0.62);
+  --tylina-text: #191919;
+  --tylina-text-muted: #667085;
+  --tylina-text-faint: #9aa2af;
+  --tylina-accent: #4f7fb3;
+  --tylina-success: #278148;
+  --tylina-warning: #a66a16;
+  --tylina-danger: #bd332a;
+  --tylina-scrollbar: rgba(15, 23, 42, 0.16);
+  --tylina-scrollbar-active: rgba(15, 23, 42, 0.28);
+  --tylina-shadow-raised: 0 10px 28px rgba(20, 35, 65, 0.15);
+  color: var(--tylina-text);
+  background: var(--tylina-surface);
+  font-family: var(--tylina-font-ui);
+  font-size: calc(16px * var(--tylina-ui-scale, 1));
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html[data-theme='dark'] {
+  --tylina-surface: #17191d;
+  --tylina-surface-subtle: #1d2025;
+  --tylina-surface-raised: #23262c;
+  --tylina-surface-hover: #2c3037;
+  --tylina-surface-active: #353a43;
+  --tylina-document-canvas: #111318;
+  --tylina-document-paper: #ffffff;
+  --tylina-border: rgba(163, 174, 194, 0.34);
+  --tylina-border-subtle: #30343c;
+  --tylina-border-focus: rgba(151, 181, 229, 0.72);
+  --tylina-text: #e5e7eb;
+  --tylina-text-muted: #a2a9b5;
+  --tylina-text-faint: #777f8c;
+  --tylina-accent: #7aa8e2;
+  --tylina-success: #73c991;
+  --tylina-warning: #e7b65b;
+  --tylina-danger: #ff8179;
+  --tylina-scrollbar: rgba(255, 255, 255, 0.14);
+  --tylina-scrollbar-active: rgba(255, 255, 255, 0.25);
+  --tylina-shadow-raised: 0 12px 30px rgba(0, 0, 0, 0.44);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Standard scrollbar properties override the custom thumb in Chromium/WebKit. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-color: var(--tylina-scrollbar) transparent;
+    scrollbar-width: thin;
+  }
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--tylina-scrollbar);
+}
+
+*::-webkit-scrollbar-thumb:hover,
+*::-webkit-scrollbar-thumb:active {
+  background: var(--tylina-scrollbar-active);
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  color: var(--tylina-text);
+  background: var(--tylina-surface);
+}
+
+button,
+textarea {
+  font: inherit;
+}
+
+input:not([type]):not(:disabled):not([readonly]),
+input[type='text']:not(:disabled):not([readonly]),
+input[type='search']:not(:disabled):not([readonly]),
+input[type='email']:not(:disabled):not([readonly]),
+input[type='url']:not(:disabled):not([readonly]),
+input[type='tel']:not(:disabled):not([readonly]),
+input[type='password']:not(:disabled):not([readonly]),
+input[type='number']:not(:disabled):not([readonly]),
+textarea:not(:disabled):not([readonly]),
+[contenteditable=''],
+[contenteditable='true'],
+[contenteditable='plaintext-only'] {
+  cursor: text;
+}
+
+.app {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--tylina-surface);
+}
+
+.app[data-workspace-sidebar-collapsed='false'] {
+  grid-template-columns: var(--workspace-sidebar-width, 280px) minmax(0, 1fr);
+}
+
+.editorShell {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}

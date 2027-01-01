@@ -1,0 +1,48 @@
+{
+  "name": "@tylina/document-formats",
+  "version": "0.15.2",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./ingestion": "./src/ingestion/index.ts",
+    "./ocr-contracts": "./src/ingestion/pdf-ocr-contracts.ts",
+    "./ingestion-worker": "./src/ingestion/worker-client.ts",
+    "./node-ocr": "./src/ingestion/pdf-ocr-node.ts",
+    "./presentation": {
+      "browser": "./src/presentation/index.ts",
+      "default": "./src/presentation/node.ts"
+    },
+    "./presentation-model": "./src/presentation/model.ts",
+    "./presentation-pages": "./src/presentation/png-page.ts",
+    "./presentation-worker": "./src/presentation/worker-client.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run tests",
+    "test:presentation-acceptance": "vitest run acceptance/presentation-fixtures.test.ts",
+    "test:template-presentation-acceptance": "vitest run acceptance/bundled-template-exports.test.ts"
+  },
+  "dependencies": {
+    "@tesseract.js-data/chi_sim": "1.0.0",
+    "@tesseract.js-data/chi_tra": "1.0.0",
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/jpn": "1.0.0",
+    "@typ2pptx/core": "workspace:*",
+    "@resvg/resvg-wasm": "2.6.2",
+    "@tylina/document-intelligence": "workspace:*",
+    "@xmldom/xmldom": "0.9.12",
+    "fflate": "0.8.3",
+    "pdfjs-dist": "6.3.289",
+    "tesseract.js": "7.0.0",
+    "tesseract.js-core": "7.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.0",
+    "typescript": "^6.0.3",
+    "vitest": "4.1.9"
+  },
+  "optionalDependencies": {
+    "@napi-rs/canvas": "1.0.9"
+  }
+}

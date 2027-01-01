@@ -1,0 +1,815 @@
+import type {
+  MonacoCompletionRange,
+  MonacoHover,
+  MonacoSignatureHelpResult,
+  MonacoSignatureHelp,
+  MonacoSignatureInformation,
+  MonacoParameterInformation,
+  MonacoDefinitionLink,
+  MonacoReferenceLocation,
+  MonacoDocumentLinkList,
+  MonacoDocumentLink,
+  MonacoColor,
+  MonacoColorInformation,
+  MonacoColorPresentation,
+  MonacoFoldingRangeKinds,
+  MonacoFoldingRange,
+  MonacoPosition,
+  MonacoDocumentSymbol,
+  MonacoDocumentHighlightKinds,
+  MonacoDocumentHighlight,
+  MonacoSelectionRange,
+  MonacoTextEdit,
+  MonacoPrepareRename,
+  MonacoCodeActionCommand,
+  MonacoWorkspaceEdit,
+  MonacoWorkspaceTextEdit,
+  MonacoMarkdownString
+} from './language-feature-types'
+import {
+  createMarkdownString,
+  createMonacoPositionFromLspPosition,
+  createMonacoRangeFromLspRange,
+  isRecord
+} from './language-feature-utils'
+
+export type {
+  MonacoCompletionRange,
+  MonacoHover,
+  MonacoSignatureHelpResult,
+  MonacoSignatureHelp,
+  MonacoSignatureInformation,
+  MonacoParameterInformation,
+  MonacoDefinitionLink,
+  MonacoReferenceLocation,
+  MonacoDocumentLinkList,
+  MonacoDocumentLink,
+  MonacoColor,
+  MonacoColorInformation,
+  MonacoColorPresentation,
+  MonacoFoldingRangeKinds,
+  MonacoFoldingRange,
+  MonacoPosition,
+  MonacoDocumentSymbol,
+  MonacoDocumentHighlightKinds,
+  MonacoDocumentHighlight,
+  MonacoSelectionRange,
+  MonacoTextEdit,
+  MonacoPrepareRename,
+  MonacoCodeActionCommand,
+  MonacoWorkspaceEdit,
+  MonacoWorkspaceTextEdit,
+  MonacoMarkdownString
+} from './language-feature-types'
+export {
+  createMarkdownString,
+  createMonacoPositionFromLspPosition,
+  createMonacoRangeFromLspRange,
+  isRecord
+} from './language-feature-utils'
+
+export function createMonacoHover({
+  response,
+  range
+}: {
+  response: unknown
+  range: MonacoCompletionRange | undefined
+}): MonacoHover | null {
+  const contents = parseHoverContents(response)
+  if (contents.length === 0) {
+    return null
+  }
+
+  return {
+    contents,
+    ...(range ? { range } : {})
+  }
+}
+
+export function createMonacoSignatureHelp({
+  response
+}: {
+  response: unknown
+}): MonacoSignatureHelpResult | null {
+  if (!isRecord(response) || !Array.isArray(response.signatures)) {
+    return null
+  }
+
+  const signatures = response.signatures.flatMap((signature) => {
+    const monacoSignature = createMonacoSignatureInformation(signature)
+    return monacoSignature ? [monacoSignature] : []
+  })
+  if (signatures.length === 0) {
+    return null
+  }
+
+  return {
+    value: {
+      signatures,
+      activeSignature: createNonNegativeInteger(response.activeSignature, 0),
+      activeParameter: createNonNegativeInteger(response.activeParameter, 0)
+    },
+    dispose() {}
+  }
+}
+
+export function createMonacoDefinitionLinks<Resource = string>({
+  response,
+  createResource
+}: {
+  response: unknown
+  createResource: (uri: string) => Resource
+}): MonacoDefinitionLink<Resource>[] {
+  return parseLspDefinitionTargets(response).flatMap((target) => {
+    const definitionLink = createMonacoDefinitionLink({ target, createResource })
+    return definitionLink ? [definitionLink] : []
+  })
+}
+
+export function createMonacoReferenceLocations<Resource = string>({
+  response,
+  createResource
+}: {
+  response: unknown
+  createResource: (uri: string) => Resource
+}): MonacoReferenceLocation<Resource>[] {
+  return parseLspReferenceLocations(response).flatMap((location) => {
+    const referenceLocation = createMonacoReferenceLocation({ location, createResource })
+    return referenceLocation ? [referenceLocation] : []
+  })
+}
+
+export function createMonacoDocumentLinks<Resource = string>({
+  response,
+  createResource
+}: {
+  response: unknown
+  createResource: (uri: string) => Resource
+}): MonacoDocumentLinkList<Resource> {
+  const links = parseLspDocumentLinks(response).flatMap((link) => {
+    const monacoLink = createMonacoDocumentLink({ link, createResource })
+    return monacoLink ? [monacoLink] : []
+  })
+
+  return { links }
+}
+
+export function createMonacoDocumentColors({
+  response
+}: {
+  response: unknown
+}): MonacoColorInformation[] {
+  if (!Array.isArray(response)) {
+    return []
+  }
+
+  return response.flatMap((info) => {
+    const monacoColor = createMonacoDocumentColor({ info })
+    return monacoColor ? [monacoColor] : []
+  })
+}
+
+export function createMonacoColorPresentations({
+  response
+}: {
+  response: unknown
+}): MonacoColorPresentation[] {
+  if (!Array.isArray(response)) {
+    return []
+  }
+
+  return response.flatMap((presentation) => {
+    const monacoPresentation = createMonacoColorPresentation({ presentation })
+    return monacoPresentation ? [monacoPresentation] : []
+  })
+}
+
+export function createMonacoFoldingRanges<Kind>({
+  response,
+  foldingRangeKinds
+}: {
+  response: unknown
+  foldingRangeKinds: MonacoFoldingRangeKinds<Kind>
+}): MonacoFoldingRange<Kind>[] {
+  if (!Array.isArray(response)) {
+    return []
+  }
+
+  return response.flatMap((range) => {
+    const monacoRange = createMonacoFoldingRange({ range, foldingRangeKinds })
+    return monacoRange ? [monacoRange] : []
+  })
+}
+
+export function createMonacoDocumentSymbols({
+  response
+}: {
+  response: unknown
+}): MonacoDocumentSymbol[] {
+  return parseLspDocumentSymbols(response).flatMap((symbol) => {
+    const documentSymbol = createMonacoDocumentSymbol(symbol)
+    return documentSymbol ? [documentSymbol] : []
+  })
+}
+
+export function createMonacoDocumentHighlights({
+  response,
+  documentHighlightKinds
+}: {
+  response: unknown
+  documentHighlightKinds: MonacoDocumentHighlightKinds
+}): MonacoDocumentHighlight[] {
+  if (!Array.isArray(response)) {
+    return []
+  }
+
+  return response.flatMap((highlight) => {
+    const monacoHighlight = createMonacoDocumentHighlight({
+      highlight,
+      documentHighlightKinds
+    })
+    return monacoHighlight ? [monacoHighlight] : []
+  })
+}
+
+export function createMonacoSelectionRanges({
+  response
+}: {
+  response: unknown
+}): MonacoSelectionRange[][] {
+  if (!Array.isArray(response)) {
+    return []
+  }
+
+  return response.map(createMonacoSelectionRangeChain)
+}
+
+export function createMonacoPrepareRename({
+  response
+}: {
+  response: unknown
+}): MonacoPrepareRename | null {
+  const responseRecord = isRecord(response) ? response : null
+  const range = createMonacoRangeFromLspRange(responseRecord?.range ?? response)
+  if (!range) {
+    return null
+  }
+
+  return {
+    range,
+    ...(typeof responseRecord?.placeholder === 'string'
+      ? { placeholder: responseRecord.placeholder }
+      : {})
+  }
+}
+
+export function createMonacoTextEdits({ response }: { response: unknown }): MonacoTextEdit[] {
+  if (!Array.isArray(response)) {
+    return []
+  }
+
+  return response.flatMap((textEdit) => {
+    const monacoTextEdit = createMonacoTextEdit({ textEdit })
+    return monacoTextEdit ? [monacoTextEdit] : []
+  })
+}
+
+export function createMonacoWorkspaceEdit<Resource>({
+  edit,
+  createResource
+}: {
+  edit: unknown
+  createResource: (uri: string) => Resource
+}): MonacoWorkspaceEdit<Resource> | null {
+  if (!isRecord(edit)) {
+    return null
+  }
+
+  const edits = [
+    ...createMonacoWorkspaceTextEditsFromChanges({
+      changes: edit.changes,
+      createResource
+    }),
+    ...createMonacoWorkspaceTextEditsFromDocumentChanges({
+      documentChanges: edit.documentChanges,
+      createResource
+    })
+  ]
+
+  return edits.length > 0 ? { edits } : null
+}
+
+function parseLspDefinitionTargets(response: unknown): Record<string, unknown>[] {
+  if (Array.isArray(response)) {
+    return response.filter(isRecord)
+  }
+
+  return isRecord(response) ? [response] : []
+}
+
+function parseLspReferenceLocations(response: unknown): Record<string, unknown>[] {
+  return Array.isArray(response) ? response.filter(isRecord) : []
+}
+
+function parseLspDocumentLinks(response: unknown): Record<string, unknown>[] {
+  return Array.isArray(response) ? response.filter(isRecord) : []
+}
+
+function parseLspDocumentSymbols(response: unknown): Record<string, unknown>[] {
+  return Array.isArray(response) ? response.filter(isRecord) : []
+}
+
+function createMonacoDefinitionLink<Resource>({
+  target,
+  createResource
+}: {
+  target: Record<string, unknown>
+  createResource: (uri: string) => Resource
+}): MonacoDefinitionLink<Resource> | null {
+  if (typeof target.targetUri === 'string') {
+    const range = createMonacoRangeFromLspRange(target.targetRange)
+    if (!range) {
+      return null
+    }
+
+    const targetSelectionRange = createMonacoRangeFromLspRange(target.targetSelectionRange)
+    const originSelectionRange = createMonacoRangeFromLspRange(target.originSelectionRange)
+    return {
+      uri: createResource(target.targetUri),
+      range,
+      ...(targetSelectionRange ? { targetSelectionRange } : {}),
+      ...(originSelectionRange ? { originSelectionRange } : {})
+    }
+  }
+
+  if (typeof target.uri !== 'string') {
+    return null
+  }
+
+  const range = createMonacoRangeFromLspRange(target.range)
+  return range
+    ? {
+        uri: createResource(target.uri),
+        range
+      }
+    : null
+}
+
+function createMonacoDocumentSymbol(symbol: Record<string, unknown>): MonacoDocumentSymbol | null {
+  if (typeof symbol.name !== 'string') {
+    return null
+  }
+
+  const range = createMonacoRangeFromLspRange(symbol.range)
+  const selectionRange = createMonacoRangeFromLspRange(symbol.selectionRange)
+  if (!range || !selectionRange) {
+    return null
+  }
+
+  const children = Array.isArray(symbol.children)
+    ? symbol.children
+        .filter(isRecord)
+        .flatMap((child) => {
+          const documentSymbol = createMonacoDocumentSymbol(child)
+          return documentSymbol ? [documentSymbol] : []
+        })
+    : []
+
+  return {
+    name: symbol.name,
+    detail: typeof symbol.detail === 'string' ? symbol.detail : '',
+    kind: createMonacoDocumentSymbolKind(symbol.kind),
+    tags: Array.isArray(symbol.tags)
+      ? symbol.tags.filter((tag): tag is number => Number.isInteger(tag))
+      : [],
+    range,
+    selectionRange,
+    ...(children.length > 0 ? { children } : {})
+  }
+}
+
+function createMonacoDocumentSymbolKind(lspKind: unknown): number {
+  if (Number.isInteger(lspKind) && typeof lspKind === 'number' && lspKind >= 1 && lspKind <= 26) {
+    return lspKind - 1
+  }
+
+  return 12
+}
+
+function createMonacoDocumentHighlight({
+  highlight,
+  documentHighlightKinds
+}: {
+  highlight: unknown
+  documentHighlightKinds: MonacoDocumentHighlightKinds
+}): MonacoDocumentHighlight | null {
+  if (!isRecord(highlight)) {
+    return null
+  }
+
+  const range = createMonacoRangeFromLspRange(highlight.range)
+  if (!range) {
+    return null
+  }
+
+  return {
+    range,
+    kind: createMonacoDocumentHighlightKind(highlight.kind, documentHighlightKinds)
+  }
+}
+
+function createMonacoDocumentHighlightKind(
+  lspKind: unknown,
+  documentHighlightKinds: MonacoDocumentHighlightKinds
+): number {
+  switch (lspKind) {
+    case 2:
+      return documentHighlightKinds.read
+    case 3:
+      return documentHighlightKinds.write
+    default:
+      return documentHighlightKinds.text
+  }
+}
+
+function createMonacoSelectionRangeChain(selectionRange: unknown): MonacoSelectionRange[] {
+  if (!isRecord(selectionRange)) {
+    return []
+  }
+
+  const firstRange = createMonacoRangeFromLspRange(selectionRange.range)
+  if (!firstRange) {
+    return []
+  }
+
+  const chain: MonacoSelectionRange[] = [{ range: firstRange }]
+  let current = selectionRange.parent
+  while (isRecord(current)) {
+    const range = createMonacoRangeFromLspRange(current.range)
+    if (!range) {
+      break
+    }
+
+    chain.push({ range })
+    current = current.parent
+  }
+
+  return chain
+}
+
+function createMonacoReferenceLocation<Resource>({
+  location,
+  createResource
+}: {
+  location: Record<string, unknown>
+  createResource: (uri: string) => Resource
+}): MonacoReferenceLocation<Resource> | null {
+  if (typeof location.uri !== 'string') {
+    return null
+  }
+
+  const range = createMonacoRangeFromLspRange(location.range)
+  return range
+    ? {
+        uri: createResource(location.uri),
+        range
+      }
+    : null
+}
+
+function createMonacoDocumentLink<Resource>({
+  link,
+  createResource
+}: {
+  link: Record<string, unknown>
+  createResource: (uri: string) => Resource
+}): MonacoDocumentLink<Resource> | null {
+  if (typeof link.target !== 'string') {
+    return null
+  }
+
+  const range = createMonacoRangeFromLspRange(link.range)
+  if (!range) {
+    return null
+  }
+
+  return {
+    range,
+    url: createResource(link.target),
+    ...(typeof link.tooltip === 'string' ? { tooltip: link.tooltip } : {})
+  }
+}
+
+function createMonacoDocumentColor({
+  info
+}: {
+  info: unknown
+}): MonacoColorInformation | null {
+  if (!isRecord(info)) {
+    return null
+  }
+
+  const range = createMonacoRangeFromLspRange(info.range)
+  const color = createMonacoColor(info.color)
+  if (!range || !color) {
+    return null
+  }
+
+  return { range, color }
+}
+
+function createMonacoColor(color: unknown): MonacoColor | null {
+  if (!isRecord(color)) {
+    return null
+  }
+
+  if (
+    !isUnitIntervalNumber(color.red) ||
+    !isUnitIntervalNumber(color.green) ||
+    !isUnitIntervalNumber(color.blue) ||
+    !isUnitIntervalNumber(color.alpha)
+  ) {
+    return null
+  }
+
+  return {
+    red: color.red,
+    green: color.green,
+    blue: color.blue,
+    alpha: color.alpha
+  }
+}
+
+function createMonacoColorPresentation({
+  presentation
+}: {
+  presentation: unknown
+}): MonacoColorPresentation | null {
+  if (!isRecord(presentation) || typeof presentation.label !== 'string') {
+    return null
+  }
+
+  const textEdit = createMonacoTextEdit({ textEdit: presentation.textEdit })
+  const additionalTextEdits = createMonacoTextEdits({
+    response: presentation.additionalTextEdits
+  })
+  return {
+    label: presentation.label,
+    ...(textEdit ? { textEdit } : {}),
+    ...(additionalTextEdits.length > 0 ? { additionalTextEdits } : {})
+  }
+}
+
+function createMonacoFoldingRange<Kind>({
+  range,
+  foldingRangeKinds
+}: {
+  range: unknown
+  foldingRangeKinds: MonacoFoldingRangeKinds<Kind>
+}): MonacoFoldingRange<Kind> | null {
+  if (!isRecord(range)) {
+    return null
+  }
+
+  if (
+    typeof range.startLine !== 'number' ||
+    !Number.isInteger(range.startLine) ||
+    range.startLine < 0 ||
+    typeof range.endLine !== 'number' ||
+    !Number.isInteger(range.endLine) ||
+    range.endLine < range.startLine
+  ) {
+    return null
+  }
+
+  const monacoRange: MonacoFoldingRange<Kind> = {
+    start: range.startLine + 1,
+    end: range.endLine + 1
+  }
+  const kind = createMonacoFoldingRangeKind(range.kind, foldingRangeKinds)
+  if (kind !== null) {
+    monacoRange.kind = kind
+  }
+  return monacoRange
+}
+
+function createMonacoFoldingRangeKind<Kind>(
+  kind: unknown,
+  foldingRangeKinds: MonacoFoldingRangeKinds<Kind>
+): Kind | null {
+  switch (kind) {
+    case 'comment':
+      return foldingRangeKinds.comment
+    case 'imports':
+      return foldingRangeKinds.imports
+    case 'region':
+      return foldingRangeKinds.region
+    default:
+      return null
+  }
+}
+
+export function createMonacoCommand(command: unknown): MonacoCodeActionCommand | null {
+  if (!isRecord(command) || typeof command.command !== 'string') {
+    return null
+  }
+
+  return {
+    id: command.command,
+    title: typeof command.title === 'string' ? command.title : command.command,
+    ...(Array.isArray(command.arguments) ? { arguments: command.arguments } : {})
+  }
+}
+
+function createMonacoWorkspaceTextEditsFromChanges<Resource>({
+  changes,
+  createResource
+}: {
+  changes: unknown
+  createResource: (uri: string) => Resource
+}): MonacoWorkspaceTextEdit<Resource>[] {
+  if (!isRecord(changes)) {
+    return []
+  }
+
+  return Object.entries(changes).flatMap(([uri, textEdits]) => {
+    if (!Array.isArray(textEdits)) {
+      return []
+    }
+
+    return textEdits.flatMap((textEdit) => {
+      const monacoTextEdit = createMonacoWorkspaceTextEdit({
+        resource: createResource(uri),
+        textEdit
+      })
+      return monacoTextEdit ? [monacoTextEdit] : []
+    })
+  })
+}
+
+function createMonacoWorkspaceTextEditsFromDocumentChanges<Resource>({
+  documentChanges,
+  createResource
+}: {
+  documentChanges: unknown
+  createResource: (uri: string) => Resource
+}): MonacoWorkspaceTextEdit<Resource>[] {
+  if (!Array.isArray(documentChanges)) {
+    return []
+  }
+
+  return documentChanges.flatMap((documentChange) => {
+    if (!isRecord(documentChange) || !isRecord(documentChange.textDocument)) {
+      return []
+    }
+
+    const uri = documentChange.textDocument.uri
+    if (typeof uri !== 'string' || !Array.isArray(documentChange.edits)) {
+      return []
+    }
+
+    return documentChange.edits.flatMap((textEdit) => {
+      const monacoTextEdit = createMonacoWorkspaceTextEdit({
+        resource: createResource(uri),
+        textEdit
+      })
+      return monacoTextEdit ? [monacoTextEdit] : []
+    })
+  })
+}
+
+function createMonacoWorkspaceTextEdit<Resource>({
+  resource,
+  textEdit
+}: {
+  resource: Resource
+  textEdit: unknown
+}): MonacoWorkspaceTextEdit<Resource> | null {
+  if (!isRecord(textEdit) || typeof textEdit.newText !== 'string') {
+    return null
+  }
+
+  const range = createMonacoRangeFromLspRange(textEdit.range)
+  if (!range) {
+    return null
+  }
+
+  return {
+    resource,
+    textEdit: createMonacoTextEditFromRange({ range, text: textEdit.newText }),
+    versionId: undefined
+  }
+}
+
+function createMonacoTextEdit({
+  textEdit
+}: {
+  textEdit: unknown
+}): MonacoTextEdit | null {
+  if (!isRecord(textEdit) || typeof textEdit.newText !== 'string') {
+    return null
+  }
+
+  const range = createMonacoRangeFromLspRange(textEdit.range)
+  return range ? createMonacoTextEditFromRange({ range, text: textEdit.newText }) : null
+}
+
+function createMonacoSignatureInformation(
+  signature: unknown
+): MonacoSignatureInformation | null {
+  if (!isRecord(signature) || typeof signature.label !== 'string') {
+    return null
+  }
+
+  const parameters = Array.isArray(signature.parameters)
+    ? signature.parameters.flatMap((parameter) => {
+        const monacoParameter = createMonacoParameterInformation(parameter)
+        return monacoParameter ? [monacoParameter] : []
+      })
+    : []
+  const documentation = createMarkdownString(signature.documentation)
+  const activeParameter =
+    typeof signature.activeParameter === 'number' &&
+    Number.isInteger(signature.activeParameter) &&
+    signature.activeParameter >= 0
+      ? signature.activeParameter
+      : undefined
+
+  return {
+    label: signature.label,
+    ...(documentation ? { documentation } : {}),
+    parameters,
+    ...(activeParameter !== undefined ? { activeParameter } : {})
+  }
+}
+
+function createMonacoParameterInformation(
+  parameter: unknown
+): MonacoParameterInformation | null {
+  if (!isRecord(parameter)) {
+    return null
+  }
+
+  const label = createMonacoParameterLabel(parameter.label)
+  if (!label) {
+    return null
+  }
+
+  const documentation = createMarkdownString(parameter.documentation)
+  return {
+    label,
+    ...(documentation ? { documentation } : {})
+  }
+}
+
+function createMonacoParameterLabel(label: unknown): MonacoParameterInformation['label'] | null {
+  if (typeof label === 'string') {
+    return label
+  }
+
+  if (
+    Array.isArray(label) &&
+    label.length === 2 &&
+    label.every((value): value is number => Number.isInteger(value) && value >= 0)
+  ) {
+    return [label[0], label[1]]
+  }
+
+  return null
+}
+
+function createMonacoTextEditFromRange({
+  range,
+  text
+}: {
+  range: MonacoCompletionRange
+  text: string
+}): MonacoTextEdit {
+  return {
+    range,
+    text
+  }
+}
+
+function createNonNegativeInteger(value: unknown, fallback: number): number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : fallback
+}
+
+function parseHoverContents(response: unknown): MonacoMarkdownString[] {
+  if (!isRecord(response) || response.contents === undefined || response.contents === null) {
+    return []
+  }
+
+  const rawContents = Array.isArray(response.contents)
+    ? response.contents
+    : [response.contents]
+
+  return rawContents.flatMap((content) => {
+    const markdown = createMarkdownString(content)
+    return markdown ? [markdown] : []
+  })
+}
+
+function isUnitIntervalNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1
+}

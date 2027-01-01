@@ -1,0 +1,496 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+      - "!v*-*"
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Platform for a manual verification build (tags always build all)
+        required: false
+        default: all
+        type: choice
+        options:
+          - all
+          - macOS-arm64
+          - macOS-x64
+          - Windows-arm64
+          - Windows-x64
+          - Linux-arm64
+          - Linux-x64
+      native_only:
+        description: Build and verify npm native runtimes only
+        required: false
+        default: false
+        type: boolean
+      ref:
+        description: Branch, tag, or commit to build without publishing
+        required: false
+        default: main
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}-${{ inputs.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-runtimes:
+    if: inputs.native_only == true
+    uses: ./.github/workflows/native-npm.yml
+
+  validate:
+    if: inputs.native_only != true
+    name: Validate release input
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+      sha: ${{ steps.release.outputs.sha }}
+      publish: ${{ steps.release.outputs.publish }}
+      matrix: ${{ steps.matrix.outputs.matrix }}
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Select build platforms
+        id: matrix
+        env:
+          REQUESTED_PLATFORM: ${{ inputs.platform }}
+        run: node scripts/release-platforms.mjs
+
+      - name: Resolve release commit
+        id: release
+        shell: bash
+        env:
+          REQUESTED_REF: ${{ inputs.ref }}
+        run: |
+          git fetch --force origin main:refs/remotes/origin/main --tags
+
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            requested="${REQUESTED_REF:-main}"
+            [[ "$requested" =~ ^[A-Za-z0-9._/-]+$ ]] || {
+              echo "Invalid rehearsal ref: $requested" >&2
+              exit 1
+            }
+            git fetch --force origin "+refs/heads/*:refs/remotes/origin/*"
+            if git rev-parse --verify --quiet "refs/remotes/origin/$requested^{commit}" > /dev/null; then
+              sha="$(git rev-parse "refs/remotes/origin/$requested^{commit}")"
+            elif git rev-parse --verify --quiet "refs/tags/$requested^{commit}" > /dev/null; then
+              sha="$(git rev-parse "refs/tags/$requested^{commit}")"
+            elif git rev-parse --verify --quiet "$requested^{commit}" > /dev/null; then
+              sha="$(git rev-parse "$requested^{commit}")"
+            else
+              git fetch --force origin "$requested"
+              sha="$(git rev-parse FETCH_HEAD^{commit})"
+            fi
+            git checkout --detach "$sha"
+            git submodule update --init --recursive
+            tag="$(node scripts/verify-release-version.mjs --print-tag)"
+            publish=false
+          else
+            tag="$GITHUB_REF_NAME"
+            git show-ref --verify --quiet "refs/tags/$tag" || {
+              echo "Release tag $tag does not exist." >&2
+              exit 1
+            }
+            sha="$(git rev-parse "refs/tags/$tag^{commit}")"
+            git merge-base --is-ancestor "$sha" refs/remotes/origin/main || {
+              echo "Release tag $tag does not point to a commit on main." >&2
+              exit 1
+            }
+            git checkout --detach "$sha"
+            git submodule update --init --recursive
+            node scripts/verify-release-version.mjs "$tag" --stable
+            publish=true
+          fi
+
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+
+      - name: Check public release credentials
+        if: steps.release.outputs.publish == 'true'
+        shell: bash
+        env:
+          PUBLIC_RELEASE_TOKEN: ${{ secrets.TYLINA_ISSUES_RELEASE_TOKEN }}
+        run: |
+          if [[ -z "$PUBLIC_RELEASE_TOKEN" ]]; then
+            echo "Missing TYLINA_ISSUES_RELEASE_TOKEN." >&2
+            echo "Create a fine-grained token with Contents write access to tylina/tylina-issues." >&2
+            exit 1
+          fi
+
+  release-contracts:
+    if: inputs.native_only != true
+    name: Verify release and Skill contracts
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.validate.outputs.sha }}
+          submodules: recursive
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - uses: typst-community/setup-typst@v4
+        with:
+          typst-version: '0.15.0'
+
+      - run: pnpm install --frozen-lockfile
+      - run: npm ci --prefix integrations/tylina-skill
+      - name: Verify lockstep versions and compile the complete core Skill collection
+        run: node scripts/verify-release-contracts.mjs "${{ needs.validate.outputs.tag }}"
+
+  build:
+    name: Build ${{ matrix.name }}
+    needs:
+      - validate
+      - release-contracts
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env:
+      MAC_RELEASE_CREDENTIALS: ${{ secrets.MAC_CSC_LINK != '' && secrets.APPLE_ID != '' && secrets.APPLE_APP_SPECIFIC_PASSWORD != '' && secrets.APPLE_TEAM_ID != '' }}
+      WINDOWS_RELEASE_CREDENTIALS: ${{ secrets.WIN_CSC_LINK != '' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.validate.outputs.matrix) }}
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.validate.outputs.sha }}
+          submodules: recursive
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Restore Electron and packaging downloads
+        id: desktop-downloads
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ${{ runner.temp }}/electron
+            ${{ runner.temp }}/electron-builder
+          key: ${{ runner.os }}-${{ runner.arch }}-desktop-downloads-${{ hashFiles('pnpm-lock.yaml', 'apps/desktop/electron-builder.yml') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-desktop-downloads-
+
+      - name: Restore native runtime build cache
+        id: native-runtime
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target/release
+            target/tinymist-lsp
+          key: ${{ runner.os }}-${{ runner.arch }}-native-runtime-${{ hashFiles('Cargo.lock') }}-${{ hashFiles('crates/tylina-tinymist/**/*.rs', 'crates/tylina-tinymist/Cargo.toml', 'scripts/prepare-tinymist-lsp.mjs', 'scripts/prepare-native-runtime.mjs') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-native-runtime-${{ hashFiles('Cargo.lock') }}-
+            npm-native-${{ runner.os }}-${{ runner.arch }}-
+            ${{ runner.os }}-${{ runner.arch }}-native-runtime-
+
+      - run: pnpm install --frozen-lockfile
+        env:
+          ELECTRON_CACHE: ${{ runner.temp }}/electron
+          ELECTRON_BUILDER_CACHE: ${{ runner.temp }}/electron-builder
+      - run: node scripts/verify-release-version.mjs "${{ needs.validate.outputs.tag }}"
+      # Fail on application type errors before compiling the native runtime.
+      # Browser tests have their own WASM build prerequisites.
+      - name: Check desktop application types
+        run: pnpm --filter @tylina/desktop exec tsc --noEmit -p tsconfig.build.json
+      - name: Verify file watching after atomic saves
+        run: pnpm --filter @tylina/desktop exec vitest run tests/main/workspace-persistence/watcher-replacement.test.ts
+      - name: Build desktop application
+        run: pnpm --filter @tylina/desktop exec electron-vite build
+      - name: Build and stage native runtime
+        run: pnpm prepare:desktop-runtime
+
+      - name: Package matching npm runtime
+        run: node integrations/npm-sdk/native.mjs
+
+      - name: Verify npm runtime compilation and LSP startup
+        run: node integrations/npm-sdk/smoke-native.mjs
+
+      - name: Pack npm runtime
+        run: pnpm --dir release/npm/native-${{ matrix.runtime }} pack --pack-destination ..
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tylina-native-${{ matrix.runtime }}
+          path: release/npm/*.tgz
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Save native runtime build cache
+        if: steps.native-runtime.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target/release
+            target/tinymist-lsp
+          key: ${{ steps.native-runtime.outputs.cache-primary-key }}
+
+      - name: Build signed macOS installers
+        if: matrix.platform == 'macOS' && env.MAC_RELEASE_CREDENTIALS == 'true'
+        run: pnpm --filter @tylina/desktop exec electron-builder --config electron-builder.yml ${{ matrix.builderArgs }} --publish never
+        env:
+          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ELECTRON_CACHE: ${{ runner.temp }}/electron
+          ELECTRON_BUILDER_CACHE: ${{ runner.temp }}/electron-builder
+
+      - name: Build ad-hoc signed macOS installers
+        if: matrix.platform == 'macOS' && env.MAC_RELEASE_CREDENTIALS != 'true'
+        run: >-
+          pnpm --filter @tylina/desktop exec electron-builder
+          --config electron-builder.yml
+          ${{ matrix.builderArgs }}
+          --publish never
+          -c.mac.identity=-
+          -c.mac.entitlements=resources/entitlements.mac.adhoc.plist
+          -c.mac.entitlementsInherit=resources/entitlements.mac.adhoc.plist
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          ELECTRON_CACHE: ${{ runner.temp }}/electron
+          ELECTRON_BUILDER_CACHE: ${{ runner.temp }}/electron-builder
+
+      - name: Build signed Windows installer
+        if: matrix.platform == 'Windows' && env.WINDOWS_RELEASE_CREDENTIALS == 'true'
+        run: pnpm --filter @tylina/desktop exec electron-builder --config electron-builder.yml ${{ matrix.builderArgs }} --publish never
+        env:
+          CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+          ELECTRON_CACHE: ${{ runner.temp }}/electron
+          ELECTRON_BUILDER_CACHE: ${{ runner.temp }}/electron-builder
+
+      - name: Build unsigned Windows installer
+        if: matrix.platform == 'Windows' && env.WINDOWS_RELEASE_CREDENTIALS != 'true'
+        run: pnpm --filter @tylina/desktop exec electron-builder --config electron-builder.yml ${{ matrix.builderArgs }} --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          ELECTRON_CACHE: ${{ runner.temp }}/electron
+          ELECTRON_BUILDER_CACHE: ${{ runner.temp }}/electron-builder
+
+      - name: Build Linux packages
+        if: matrix.platform == 'Linux'
+        run: pnpm --filter @tylina/desktop exec electron-builder --config electron-builder.yml ${{ matrix.builderArgs }} --publish never
+        env:
+          ELECTRON_CACHE: ${{ runner.temp }}/electron
+          ELECTRON_BUILDER_CACHE: ${{ runner.temp }}/electron-builder
+
+      - name: Audit packaged size
+        run: pnpm audit:desktop-package -- --require-artifact
+
+      - name: Verify packaged terminal runtime
+        run: node benchmarks/electron/packaged-terminal-smoke.mjs
+
+      - name: Verify packaged MCP and bundled sidecar
+        if: matrix.platform != 'Linux'
+        run: node benchmarks/electron/packaged-mcp-smoke.mjs
+
+      - name: Verify packaged MCP and bundled sidecar on Linux
+        if: matrix.platform == 'Linux'
+        run: xvfb-run -a node benchmarks/electron/packaged-mcp-smoke.mjs
+
+      - name: Verify macOS application signature
+        if: matrix.platform == 'macOS'
+        shell: bash
+        run: |
+          app_path="$(find release -maxdepth 3 -type d -name Tylina.app -print -quit)"
+          if [[ -z "$app_path" ]]; then
+            echo "Packaged Tylina.app was not found." >&2
+            exit 1
+          fi
+
+          codesign --verify --deep --strict --verbose=4 "$app_path"
+          codesign -d --verbose=4 "$app_path" 2>&1 \
+            | grep -q '^Identifier=orangex4.tylina$'
+          hdiutil verify "$(find release -maxdepth 1 -type f -name '*.dmg' -print -quit)"
+
+      - name: Save Electron and packaging downloads
+        if: always() && steps.desktop-downloads.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ${{ runner.temp }}/electron
+            ${{ runner.temp }}/electron-builder
+          key: ${{ steps.desktop-downloads.outputs.cache-primary-key }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tylina-${{ matrix.name }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            release/*.dmg
+            release/*.zip
+            release/*.exe
+            release/*.AppImage
+            release/*.deb
+            release/*.blockmap
+
+  checksums:
+    name: Create checksums
+    needs:
+      - validate
+      - build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Tylina-*
+          path: release
+          merge-multiple: true
+
+      - name: Create SHA256SUMS.txt
+        shell: bash
+        run: |
+          find release -maxdepth 1 -type f ! -name SHA256SUMS.txt -print0 \
+            | sort -z \
+            | xargs -0 sha256sum \
+            | sed 's#release/##' > release/SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tylina-checksums
+          if-no-files-found: error
+          retention-days: 14
+          path: release/SHA256SUMS.txt
+
+  publish:
+    name: Publish GitHub release
+    if: needs.validate.outputs.publish == 'true'
+    needs:
+      - validate
+      - build
+      - checksums
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Tylina-*
+          path: release
+          merge-multiple: true
+
+      - name: Publish release assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.validate.outputs.tag }}
+          SOURCE_REPOSITORY: ${{ github.repository }}
+        run: |
+          if gh release view "$RELEASE_TAG" --repo "$SOURCE_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" release/* \
+              --repo "$SOURCE_REPOSITORY" \
+              --clobber
+          else
+            gh release create "$RELEASE_TAG" release/* \
+              --repo "$SOURCE_REPOSITORY" \
+              --verify-tag \
+              --generate-notes \
+              --title "Tylina $RELEASE_TAG"
+          fi
+
+  publish-public:
+    name: Publish public downloads
+    if: needs.validate.outputs.publish == 'true'
+    needs:
+      - validate
+      - build
+      - checksums
+      - publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Tylina-*
+          path: release
+          merge-multiple: true
+
+      - name: Publish release to tylina/tylina-issues
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.TYLINA_ISSUES_RELEASE_TOKEN }}
+          RELEASE_TAG: ${{ needs.validate.outputs.tag }}
+          PUBLIC_REPOSITORY: tylina/tylina-issues
+          MAC_RELEASE_CREDENTIALS: ${{ secrets.MAC_CSC_LINK != '' && secrets.APPLE_ID != '' && secrets.APPLE_APP_SPECIFIC_PASSWORD != '' && secrets.APPLE_TEAM_ID != '' }}
+          WINDOWS_RELEASE_CREDENTIALS: ${{ secrets.WIN_CSC_LINK != '' }}
+        run: |
+          if [[ "$MAC_RELEASE_CREDENTIALS" == "true" ]]; then
+            mac_status="signed and notarized"
+          else
+            mac_status="ad-hoc signed, not notarized"
+          fi
+
+          if [[ "$WINDOWS_RELEASE_CREDENTIALS" == "true" ]]; then
+            windows_status="signed"
+          else
+            windows_status="unsigned"
+          fi
+
+          notes="$(printf '%s\n\n%s\n\n%s\n%s\n%s\n\n%s\n\n%s\n%s' \
+            "Installers for Tylina $RELEASE_TAG." \
+            "Supported downloads:" \
+            "- macOS arm64 and x64 ($mac_status)" \
+            "- Windows arm64 and x64 ($windows_status)" \
+            "- Linux arm64 and x64 (AppImage and DEB)" \
+            "Verify downloads with SHA256SUMS.txt." \
+            "Website: https://tylina.github.io/" \
+            "Feedback: https://github.com/tylina/tylina-issues/issues/new/choose")"
+
+          notes="$notes"$'\n\n'"Tylina is proprietary software. GitHub's automatically attached Source code archives contain only"$'\n'"this public feedback repository, not the Tylina desktop application source code."
+
+          if gh release view "$RELEASE_TAG" --repo "$PUBLIC_REPOSITORY" > /dev/null 2>&1; then
+            gh release edit "$RELEASE_TAG" \
+              --repo "$PUBLIC_REPOSITORY" \
+              --title "Tylina $RELEASE_TAG" \
+              --notes "$notes"
+            gh release upload "$RELEASE_TAG" release/* \
+              --repo "$PUBLIC_REPOSITORY" \
+              --clobber
+          else
+            gh release create "$RELEASE_TAG" release/* \
+              --repo "$PUBLIC_REPOSITORY" \
+              --target main \
+              --title "Tylina $RELEASE_TAG" \
+              --notes "$notes"
+          fi

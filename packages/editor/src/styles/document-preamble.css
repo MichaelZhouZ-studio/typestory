@@ -1,0 +1,40 @@
+.documentPreambleArea {
+  position: relative;
+  z-index: 4;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 36px;
+  overflow: hidden;
+  border-bottom: 0.5px solid var(--tylina-border-subtle);
+  background: var(--tylina-surface);
+  line-height: normal;
+}
+
+.documentPreambleArea[data-active='true'] {
+  border-bottom-color: var(--tylina-border);
+}
+
+.documentPreambleMonaco {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.documentPreambleMonaco .monaco-editor,
+.documentPreambleMonaco .monaco-editor-background,
+.documentPreambleMonaco .margin {
+  background: var(--tylina-surface);
+}
+
+.documentSurface:not([data-slides-mode='true'])
+  .documentPreambleMonaco
+  .monaco-scrollable-element
+  > .scrollbar {
+  display: none !important;
+}
+
+.documentPreambleMonaco .documentPreambleHiddenSuffix {
+  display: none !important;
+}

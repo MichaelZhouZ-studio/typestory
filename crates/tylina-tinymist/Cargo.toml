@@ -1,0 +1,51 @@
+[package]
+name = "tylina-tinymist"
+version = "0.15.2"
+edition = "2024"
+
+[lib]
+name = "tylina_tinymist"
+path = "src/lib.rs"
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+base64 = "0.22"
+biblatex = "0.12"
+flate2 = "1.1"
+tar = { version = "0.4", default-features = false }
+cmarker-typst = { git = "https://github.com/SabrinaJewson/cmarker.typ.git", rev = "9a977a59aa02f142deaa85bf71afc51009e9287c" }
+markdown-it = { version = "=0.6.1", default-features = false }
+mitex-parser = "=0.2.4"
+pulldown-cmark = { git = "https://github.com/SabrinaJewson/pulldown-cmark.rs", rev = "4203ce5bd8ef79f67357717d2b728579f3dec294", default-features = false, features = ["hashbrown"] }
+reflexo-vec2svg = { version = "0.8.0-rc3", features = ["no-content-hint"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_bytes = "0.11"
+toml = "0.8"
+tinymist-project = { path = "../../vendor/tinymist/crates/tinymist-project", features = ["no-content-hint"] }
+tinymist-query = { path = "../../vendor/tinymist/crates/tinymist-query", features = ["lsp"] }
+tinymist-std = { path = "../../vendor/tinymist/crates/tinymist-std", features = ["typst"] }
+tinymist-world = { path = "../../vendor/tinymist/crates/tinymist-world" }
+tinymist-vfs = { path = "../../vendor/tinymist/crates/tinymist-vfs", features = ["mock"] }
+typst = "0.15.1"
+typst-eval = "0.15.1"
+typst-layout = "0.15.1"
+typst-render = "0.15.1"
+typst-svg = "0.15.1"
+typstyle-core = { git = "https://github.com/Myriad-Dreamin/typstyle.git", rev = "992f36112200bc0ea61df8a7c2af6d9ae56781dd", default-features = false }
+tylax = { version = "=0.3.6", default-features = false }
+unicode-bidi = "0.3"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+tinymist-world = { path = "../../vendor/tinymist/crates/tinymist-world", features = ["system", "fonts"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+tinymist = { path = "../../vendor/tinymist/crates/tinymist", default-features = false, features = ["web", "export", "no-content-hint"] }
+wasm-bindgen = "=0.2.126"
+serde-wasm-bindgen = "0.6"
+console_error_panic_hook = "0.1"
+tinymist-project = { path = "../../vendor/tinymist/crates/tinymist-project", features = ["web"] }
+getrandom = { version = "0.3", features = ["wasm_js"] }
+
+[dev-dependencies]
+typst-assets = { version = "0.15.1", features = ["fonts"] }

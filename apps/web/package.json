@@ -1,0 +1,39 @@
+{
+  "name": "@tylina/web",
+  "version": "0.15.2",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "predev": "pnpm --dir ../.. prepare:web-runtime",
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run tests",
+    "preview": "vite preview --host 127.0.0.1"
+  },
+  "dependencies": {
+    "@tabler/icons-react": "^3.44.0",
+    "@tylina/browser-host": "workspace:*",
+    "@tylina/document-intelligence": "workspace:*",
+    "@tylina/document-formats": "workspace:*",
+    "@tylina/editor": "workspace:*",
+    "@tylina/editor-host": "workspace:*",
+    "@tylina/embed": "workspace:*",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "@tylina/templates": "workspace:*",
+    "@tylina/agent-tools": "workspace:*"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "^26.1.0",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.2.0",
+    "vitest": "4.1.9",
+    "typescript": "^6.0.3",
+    "vite": "^7.3.6",
+    "fflate": "0.8.3",
+    "zod": "4.4.3"
+  }
+}

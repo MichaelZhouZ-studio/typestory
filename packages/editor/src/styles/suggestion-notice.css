@@ -1,0 +1,86 @@
+.suggestionNoticeStack {
+  position: fixed;
+  z-index: 38;
+  top: 48px;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: min(620px, calc(100vw - 40px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.suggestionNoticeStack > * { pointer-events: auto; }
+
+.suggestionNotice {
+  display: flex;
+  max-width: 100%;
+  min-height: 38px;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 8px 7px 11px;
+  border: 1px solid color-mix(in srgb, #5c82b5 34%, var(--tylina-border));
+  border-radius: 9px;
+  color: var(--tylina-text);
+  background: color-mix(in srgb, var(--tylina-surface-raised) 97%, transparent);
+  box-shadow: 0 9px 28px rgba(29, 42, 64, 0.13);
+  font: calc(12px * var(--tylina-ui-scale, 1)) ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.suggestionNotice > svg {
+  flex: 0 0 auto;
+  color: #527baa;
+}
+
+.suggestionNotice > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.suggestionNoticeActions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 5px;
+}
+
+.suggestionNotice button {
+  min-height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--tylina-border);
+  border-radius: 6px;
+  color: var(--tylina-text);
+  background: var(--tylina-surface-raised);
+  font: inherit;
+}
+
+.suggestionNotice button[data-primary] {
+  border-color: color-mix(in srgb, #5c82b5 46%, var(--tylina-border));
+  color: #315f91;
+  background: color-mix(in srgb, #dceafd 46%, var(--tylina-surface-raised));
+}
+
+.suggestionNotice button:hover {
+  background: var(--tylina-surface-subtle);
+}
+
+[data-color-theme="dark"] .suggestionNotice button[data-primary] {
+  color: var(--tylina-accent);
+  background: color-mix(in srgb, var(--tylina-accent) 14%, var(--tylina-surface-raised));
+}
+
+@media (max-width: 620px) {
+  .suggestionNotice {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .suggestionNoticeActions {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}

@@ -1,0 +1,72 @@
+appId: orangex4.tylina
+productName: Tylina
+asar: true
+compression: maximum
+electronLanguages:
+  - en
+  - zh_CN
+  - zh_TW
+
+directories:
+  output: ../../release
+  buildResources: ../../packages/editor/assets/brand
+
+files:
+  - out/**/*
+  - package.json
+  - "!**/*.map"
+
+extraResources:
+  - from: node_modules/@agentclientprotocol/codex-acp
+    to: agents/codex-acp
+    filter:
+      - dist/index.js
+      - LICENSE
+      - package.json
+  - from: ../../artifacts/native
+    to: runtime
+    filter:
+      - "**/*"
+  - from: ../../resources/help
+    to: help
+    filter:
+      - "**/*"
+  - from: ../../integrations/tylina-skill/skills
+    to: skills
+    filter:
+      - "**/*"
+asarUnpack:
+  - out/renderer/ocr/tesseract/**/*
+  - node_modules/@napi-rs/canvas/**/*
+  - node_modules/@napi-rs/canvas-*/**/*
+  - node_modules/node-pty/**/*
+
+artifactName: ${productName}-${version}-${os}-${arch}.${ext}
+
+mac:
+  icon: app.svg
+  category: public.app-category.productivity
+  target:
+    - dmg
+    - zip
+
+win:
+  icon: app.svg
+  target:
+    - nsis
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+
+linux:
+  icon: app.svg
+  category: Office
+  executableName: tylina
+  syncDesktopName: true
+  target:
+    - AppImage
+    - deb

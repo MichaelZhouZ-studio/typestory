@@ -1,0 +1,41 @@
+@media (max-width: 980px) {
+  .templateGalleryWindow {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .templateGalleryBody {
+    grid-template-columns: 160px minmax(0, 1fr);
+  }
+
+  .templateGalleryDetail {
+    display: none;
+  }
+
+  .templateGalleryFilters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .templateGalleryFilterTools {
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 640px) {
+  .templateGalleryBody { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .templateGalleryLibrary { padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--tylina-border-subtle); }
+  .templateGalleryLibraryTitle, .templateGalleryLibrarySectionLabel { display: none; }
+  .templateGalleryCategoryList { display: flex; overflow-x: auto; gap: 4px; }
+  .templateGalleryCategoryList button { width: auto; white-space: nowrap; flex-shrink: 0; }
+  .templateGalleryFilters { padding-inline: 12px; }
+  .templateGalleryResultsHeader, .templateGalleryList { padding-inline: 12px; }
+  .templateGalleryHeader { padding-inline: 16px 8px; }
+  .templateGalleryHeader h1 { font-size: calc(16px * var(--tylina-ui-scale, 1)); }
+  .templateGalleryHeader p { font-size: calc(11px * var(--tylina-ui-scale, 1)); }
+  .templateGalleryFooter { display: grid; padding: 10px 12px; gap: 8px; }
+  .templateGalleryActions { display: flex; justify-content: flex-end; flex-wrap: wrap; }
+  .templateGalleryActions button { flex: 1; }
+  .templateGalleryActions [data-template-action="insert"] { flex-basis: 100%; }
+}

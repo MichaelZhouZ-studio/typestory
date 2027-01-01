@@ -1,0 +1,751 @@
+.quickInsertOverlay {
+  position: fixed;
+  z-index: 55;
+  inset: 0;
+  color: var(--tylina-text);
+  pointer-events: none;
+  font-family: var(--tylina-font-ui);
+}
+
+.quickInsertPalette {
+  position: absolute;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: max-content;
+  min-width: min(196px, calc(100vw - 24px));
+  max-width: min(216px, calc(100vw - 24px));
+  overflow: hidden;
+  pointer-events: auto;
+  border: 0.5px solid var(--tylina-border);
+  border-radius: 9px;
+  background: var(--tylina-surface-raised);
+  box-shadow: var(--tylina-shadow-raised);
+}
+
+.quickInsertVisuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.quickInsertSearch {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  gap: 7px;
+  align-items: center;
+  margin: 9px 9px 5px;
+  padding: 7px 8px;
+  border: 0.5px solid var(--tylina-border);
+  border-radius: 6px;
+  color: var(--tylina-text-muted);
+  background: var(--tylina-surface);
+}
+
+.quickInsertSearch:focus-within {
+  border-color: var(--tylina-border-focus);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--tylina-border-focus) 16%, transparent);
+}
+
+.quickInsertBack {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  color: var(--tylina-text-muted);
+  background: transparent;
+  place-items: center;
+}
+
+.quickInsertBack:hover,
+.quickInsertBack:focus-visible {
+  color: var(--tylina-text);
+  background: var(--tylina-surface-active);
+  outline: 0;
+}
+
+.quickInsertSearch input {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  color: var(--tylina-text);
+  background: transparent;
+  font: inherit;
+  font-size: calc(12px * var(--tylina-ui-scale, 1));
+}
+
+.quickInsertSearch kbd {
+  min-width: 20px;
+  padding: 1px 5px;
+  border: 0.5px solid var(--tylina-border);
+  border-radius: 4px;
+  color: var(--tylina-text-faint);
+  background: var(--tylina-surface-subtle);
+  font: inherit;
+  font-size: calc(9px * var(--tylina-ui-scale, 1));
+  text-align: center;
+}
+
+.quickInsertResults {
+  min-height: 92px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 0 7px 7px;
+}
+
+.quickInsertGroup {
+  padding: 5px 0 6px;
+  border-bottom: 0.5px solid var(--tylina-border-subtle);
+}
+
+.quickInsertGroup:last-child {
+  border-bottom: 0;
+}
+
+.quickInsertGroup h3,
+.quickInsertEmpty {
+  margin: 0;
+}
+
+.quickInsertGroup h3 {
+  padding: 2px 6px 4px;
+  color: var(--tylina-text-muted);
+  font-size: calc(11px * var(--tylina-ui-scale, 1));
+  font-weight: 520;
+}
+
+.quickInsertItems {
+  display: grid;
+  gap: 1px;
+}
+
+.quickInsertGroup button {
+  display: grid;
+  grid-template-columns: 21px minmax(0, 1fr);
+  gap: 4px;
+  align-items: center;
+  width: 100%;
+  min-height: 29px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--tylina-text);
+  background: transparent;
+  text-align: left;
+  cursor: default;
+}
+
+.quickInsertGroup button[data-directory='true'] {
+  grid-template-columns: 21px minmax(0, 1fr) auto;
+}
+
+.quickInsertItemAccessory {
+  color: var(--tylina-text-faint);
+}
+
+.quickInsertGroup button[data-active='true'] {
+  background: var(--tylina-surface-active);
+}
+
+.quickInsertItemIcon {
+  display: grid;
+  width: 21px;
+  height: 22px;
+  color: var(--tylina-text);
+  font-size: calc(16px * var(--tylina-ui-scale, 1));
+  line-height: 1;
+  text-align: center;
+  justify-self: center;
+  place-items: center;
+}
+
+.quickInsertItemIcon svg {
+  display: block;
+  margin: auto;
+}
+
+.quickInsertGroup button strong {
+  overflow: hidden;
+  font-size: calc(12px * var(--tylina-ui-scale, 1));
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quickInsertGroup button:disabled {
+  opacity: 0.58;
+}
+
+.quickInsertPalette[data-invocation='reuse'] {
+  grid-template-rows: auto auto minmax(0, 1fr);
+  width: min(680px, calc(100vw - 24px));
+  min-width: min(520px, calc(100vw - 24px));
+  max-width: none;
+  height: min(460px, calc(100vh - 24px));
+}
+
+.quickInsertPalette[data-invocation='blank-line'] {
+  min-width: min(286px, calc(100vw - 24px));
+  max-width: min(306px, calc(100vw - 24px));
+}
+
+.quickInsertPalette[data-invocation='agent'] {
+  min-width: min(286px, calc(100vw - 24px));
+  max-width: min(306px, calc(100vw - 24px));
+}
+
+.quickInsertPalette[data-invocation='blank-line']
+  .quickInsertGroup[data-category='ai'] {
+  padding-top: 7px;
+}
+
+.quickInsertPalette[data-invocation='blank-line']
+  .quickInsertGroup[data-category='ai'] h3 {
+  display: none;
+}
+
+.quickInsertGroup[data-category='ai'] .quickInsertItemIcon {
+  color: var(--tylina-accent);
+}
+
+.quickInsertPalette[data-invocation='agent']
+  .quickInsertGroup[data-category='ai'] button {
+  min-height: 38px;
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+
+.quickInsertItemText {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+}
+
+.quickInsertGroup button .quickInsertItemText small {
+  overflow: hidden;
+  color: var(--tylina-text-muted);
+  font-size: calc(10px * var(--tylina-ui-scale, 1));
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.documentReuseHeader {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 28px;
+  gap: 9px;
+  align-items: center;
+  padding: 11px 13px 8px;
+}
+
+.documentReuseHeaderIcon {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  color: var(--tylina-text-muted);
+  background: var(--tylina-surface-subtle);
+  place-items: center;
+}
+
+.documentReuseHeader h2,
+.documentReuseHeader p {
+  margin: 0;
+}
+
+.documentReuseHeader h2 {
+  font-size: calc(13px * var(--tylina-ui-scale, 1));
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.documentReuseHeader p {
+  margin-top: 1px;
+  overflow: hidden;
+  color: var(--tylina-text-muted);
+  font-size: calc(10px * var(--tylina-ui-scale, 1));
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.documentReuseClose {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  color: var(--tylina-text-muted);
+  background: transparent;
+  place-items: center;
+}
+
+.documentReuseClose:hover,
+.documentReuseClose:focus-visible {
+  color: var(--tylina-text);
+  background: var(--tylina-surface-active);
+}
+
+.documentReuseSearch {
+  display: grid;
+  grid-template-columns: 19px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  min-height: 36px;
+  margin: 0 13px 10px;
+  padding: 0 9px;
+  border: 0.5px solid var(--tylina-border);
+  border-radius: 7px;
+  color: var(--tylina-text-muted);
+  background: var(--tylina-surface);
+}
+
+.documentReuseSearch:focus-within {
+  border-color: var(--tylina-border-focus);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--tylina-border-focus) 14%, transparent);
+}
+
+.documentReuseSearch input {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  color: var(--tylina-text);
+  background: transparent;
+  font: inherit;
+  font-size: calc(12px * var(--tylina-ui-scale, 1));
+}
+
+.documentReuseSearch kbd {
+  min-width: 24px;
+  padding: 1px 5px;
+  border: 0.5px solid var(--tylina-border);
+  border-radius: 4px;
+  color: var(--tylina-text-faint);
+  background: var(--tylina-surface-subtle);
+  font: inherit;
+  font-size: calc(9px * var(--tylina-ui-scale, 1));
+  text-align: center;
+}
+
+.documentReuseBrowser {
+  display: grid;
+  grid-template-columns: 172px minmax(0, 1fr);
+  min-height: 0;
+  border-top: 0.5px solid var(--tylina-border-subtle);
+}
+
+.documentReuseFamilies,
+.documentReuseExamplesPane,
+.documentReuseSearchResults {
+  min-width: 0;
+  min-height: 0;
+}
+
+.documentReuseFamilies {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  border-right: 0.5px solid var(--tylina-border-subtle);
+  background: var(--tylina-surface-subtle);
+}
+
+.documentReuseSectionHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  padding: 0 11px;
+  color: var(--tylina-text-muted);
+  font-size: calc(10px * var(--tylina-ui-scale, 1));
+}
+
+.documentReuseSectionHeading strong {
+  font-weight: 560;
+}
+
+.documentReuseSectionHeading span {
+  color: var(--tylina-text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.documentReuseFamilyList {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 1px 6px 8px;
+}
+
+.documentReuseFamilyList button {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  gap: 4px;
+  align-items: center;
+  width: 100%;
+  min-height: 31px;
+  padding: 3px 7px 3px 5px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--tylina-text-muted);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+}
+
+.documentReuseFamilyList button:hover,
+.documentReuseFamilyList button:focus-visible {
+  color: var(--tylina-text);
+  background: color-mix(in srgb, var(--tylina-surface-active) 72%, transparent);
+}
+
+.documentReuseFamilyList button[data-active='true'] {
+  color: var(--tylina-text);
+  background: var(--tylina-surface-active);
+}
+
+.documentReuseFamilyGlyph {
+  color: var(--tylina-text-faint);
+  font-size: calc(13px * var(--tylina-ui-scale, 1));
+  font-weight: 600;
+  text-align: center;
+}
+
+.documentReuseFamilyName {
+  overflow: hidden;
+  font-size: calc(11px * var(--tylina-ui-scale, 1));
+  font-weight: 520;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.documentReuseFamilyCount {
+  min-width: 18px;
+  color: var(--tylina-text-faint);
+  font-size: calc(9px * var(--tylina-ui-scale, 1));
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.documentReuseExamplesPane {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.documentReuseExamplesHeader {
+  min-height: 48px;
+  padding: 8px 13px 7px;
+  border-bottom: 0.5px solid var(--tylina-border-subtle);
+}
+
+.documentReuseExamplesHeader > span {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  min-width: 0;
+}
+
+.documentReuseExamplesHeader strong {
+  overflow: hidden;
+  font-size: calc(12px * var(--tylina-ui-scale, 1));
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.documentReuseExamplesHeader p {
+  margin: 2px 0 0 22px;
+  color: var(--tylina-text-muted);
+  font-size: calc(9px * var(--tylina-ui-scale, 1));
+  line-height: 1.3;
+}
+
+.documentReuseExamples {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 4px 7px 8px;
+}
+
+.documentReuseExamples button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 7px;
+  align-items: center;
+  width: 100%;
+  min-height: 54px;
+  padding: 7px 7px 7px 9px;
+  border: 0;
+  border-bottom: 0.5px solid var(--tylina-border-subtle);
+  border-radius: 0;
+  color: var(--tylina-text);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+}
+
+.documentReuseExamples button:last-child {
+  border-bottom-color: transparent;
+}
+
+.documentReuseExamples button:hover,
+.documentReuseExamples button:focus-visible,
+.documentReuseExamples button[data-active='true'] {
+  border-bottom-color: transparent;
+  border-radius: 7px;
+  background: var(--tylina-surface-active);
+}
+
+.documentReuseExamples button:disabled {
+  opacity: 0.62;
+}
+
+.documentReuseExampleAction {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  color: var(--tylina-text-faint);
+  font-size: calc(9px * var(--tylina-ui-scale, 1));
+  white-space: nowrap;
+}
+
+.documentReuseExamples button:hover .documentReuseExampleAction,
+.documentReuseExamples button:focus-visible .documentReuseExampleAction,
+.documentReuseExamples button[data-active='true'] .documentReuseExampleAction {
+  color: var(--tylina-text-muted);
+}
+
+.documentReuseExampleMain {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.documentReuseExampleFamily {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  overflow: hidden;
+  color: var(--tylina-text-muted);
+  font-size: calc(9px * var(--tylina-ui-scale, 1));
+  font-weight: 560;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.documentReuseExampleFamily > span {
+  color: var(--tylina-text-faint);
+  font-size: calc(11px * var(--tylina-ui-scale, 1));
+}
+
+.documentReuseExampleSummary {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: calc(11px * var(--tylina-ui-scale, 1));
+  font-weight: 500;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.documentReuseExampleMeta {
+  display: flex;
+  flex-wrap: wrap;
+  overflow: hidden;
+  color: var(--tylina-text-faint);
+  font-size: calc(9px * var(--tylina-ui-scale, 1));
+  line-height: 1.3;
+}
+
+.documentReuseExampleMeta span + span::before {
+  margin: 0 5px;
+  content: '·';
+}
+
+.documentReuseSearchResults {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  border-top: 0.5px solid var(--tylina-border-subtle);
+}
+
+.documentReuseSearchResults .documentReuseExamples {
+  padding-right: 10px;
+  padding-left: 10px;
+}
+
+.documentReuseNoMatches {
+  margin: 0;
+  padding: 34px 16px;
+  color: var(--tylina-text-muted);
+  font-size: calc(11px * var(--tylina-ui-scale, 1));
+  text-align: center;
+}
+
+.documentReuseMessage {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 0;
+  padding: 28px;
+  border-top: 0.5px solid var(--tylina-border-subtle);
+  color: var(--tylina-text-muted);
+  text-align: center;
+}
+
+.documentReuseMessage > svg {
+  margin-bottom: 8px;
+  color: var(--tylina-text-faint);
+}
+
+.documentReuseMessage strong {
+  color: var(--tylina-text);
+  font-size: calc(11px * var(--tylina-ui-scale, 1));
+  font-weight: 560;
+}
+
+.documentReuseMessage span {
+  max-width: 320px;
+  margin-top: 4px;
+  font-size: calc(9px * var(--tylina-ui-scale, 1));
+  line-height: 1.45;
+}
+
+.documentReuseSpinner {
+  animation: document-reuse-spin 700ms linear infinite;
+}
+
+@keyframes document-reuse-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 620px) {
+  .quickInsertPalette[data-invocation='reuse'] {
+    min-width: calc(100vw - 24px);
+  }
+
+  .documentReuseBrowser {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .documentReuseFamilies {
+    grid-template-rows: auto auto;
+    border-right: 0;
+    border-bottom: 0.5px solid var(--tylina-border-subtle);
+  }
+
+  .documentReuseFamilyList {
+    display: flex;
+    gap: 3px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 1px 7px 7px;
+  }
+
+  .documentReuseFamilyList button {
+    flex: none;
+    width: auto;
+    min-width: 108px;
+  }
+}
+
+.quickInsertGroup[data-category='structure'] .quickInsertItems {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1px 2px;
+}
+
+.quickInsertGroup[data-category='structure'] button {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 32px;
+  padding: 1px;
+  place-items: center;
+}
+
+.quickInsertGroup[data-category='structure'] button:hover,
+.quickInsertGroup[data-category='structure'] button:focus-visible {
+  z-index: 2;
+}
+
+.quickInsertGroup[data-category='structure'] button::after {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 3px);
+  left: 50%;
+  padding: 3px 6px;
+  border: 0.5px solid var(--tylina-border);
+  border-radius: 4px;
+  color: var(--tylina-text);
+  background: var(--tylina-surface-raised);
+  box-shadow: var(--tylina-shadow-raised);
+  content: attr(data-tooltip);
+  font-size: calc(10px * var(--tylina-ui-scale, 1));
+  font-weight: 500;
+  line-height: 1.25;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(-2px);
+  transition: opacity 80ms ease 120ms, transform 80ms ease 120ms;
+  white-space: nowrap;
+}
+
+.quickInsertGroup[data-category='structure'] button:hover::after,
+.quickInsertGroup[data-category='structure'] button:focus-visible::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.quickInsertGroup[data-category='structure'] button:nth-child(5n + 1)::after {
+  left: 0;
+  transform: translateY(-2px);
+}
+
+.quickInsertGroup[data-category='structure'] button:nth-child(5n + 1):hover::after,
+.quickInsertGroup[data-category='structure'] button:nth-child(5n + 1):focus-visible::after {
+  transform: translateY(0);
+}
+
+.quickInsertGroup[data-category='structure'] button:nth-child(5n)::after {
+  right: 0;
+  left: auto;
+  transform: translateY(-2px);
+}
+
+.quickInsertGroup[data-category='structure'] button:nth-child(5n):hover::after,
+.quickInsertGroup[data-category='structure'] button:nth-child(5n):focus-visible::after {
+  transform: translateY(0);
+}
+
+.quickInsertGroup[data-category='structure'] .quickInsertItemIcon {
+  width: 100%;
+  height: 28px;
+  font-size: calc(15px * var(--tylina-ui-scale, 1));
+  justify-self: stretch;
+}
+
+.quickInsertGroup[data-category='structure'] button strong {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+}
+
+.quickInsertEmpty {
+  padding: 38px 16px;
+  color: var(--tylina-text-muted);
+  font-size: calc(11px * var(--tylina-ui-scale, 1));
+  text-align: center;
+}

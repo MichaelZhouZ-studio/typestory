@@ -1,0 +1,77 @@
+.templateGalleryLibrary {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr);
+  border-right: 1px solid #eceef2;
+  background: #fafbfc;
+}
+
+.templateGalleryLibraryTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 18px 12px;
+  color: #686f7c;
+  font-size: calc(12px * var(--tylina-ui-scale, 1));
+  font-weight: 680;
+  letter-spacing: 0;
+}
+
+.templateGalleryCategoryList {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 10px 18px;
+}
+
+.templateGalleryCategoryList button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  min-height: 31px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 6px;
+  color: #4b515e;
+  background: transparent;
+  font: inherit;
+  font-size: calc(12px * var(--tylina-ui-scale, 1));
+  text-align: left;
+  cursor: default;
+}
+
+.templateGalleryCategoryList button span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.templateGalleryCategoryList button span:last-child {
+  color: #9aa1ac;
+  font-size: calc(11px * var(--tylina-ui-scale, 1));
+}
+
+.templateGalleryCategoryList button:hover {
+  background: #f0f2f5;
+}
+
+.templateGalleryCategoryList button[data-active='true'] {
+  color: #1d2430;
+  background: #e8edf5;
+}
+
+.templateGalleryLibrarySectionLabel {
+  margin: 8px 9px 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--tylina-border-subtle);
+  color: #8c94a0;
+  font-size: calc(10px * var(--tylina-ui-scale, 1));
+  font-weight: 680;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
