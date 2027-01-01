@@ -25,5 +25,8 @@ integrations/deepseek-harness/bundle-native/runtime/
 # TypeStory 构建产出与一次性留证产物
 /release-e2e/
 /e2e-artifacts/
+# 更新清单只作为 GitHub Release 资产发布，不提交为分支文件
+/updates/latest.json
+/updates/*.sig
 *.tsbuildinfo
 .DS_Store

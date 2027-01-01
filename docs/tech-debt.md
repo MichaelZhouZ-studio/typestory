@@ -1,0 +1,24 @@
+# TypeStory 技术债台账（v0.1.0）
+
+> 本台账只记录本仓库（TypeStory）自己的债务，编号自 `TS-D` 起，不复用旧项目 `typdoc` 的技术债编号（#41–#57）。每条债务都写清影响、当前处理与计划版本；"已登记"不等于已解决。
+
+| 编号 | 债务 | 影响 | 当前处理 | 计划版本 |
+|---|---|---|---|---|
+| TS-D01 | Ribbon / Backstage 只有外壳，没有任何功能按钮 | 用户不能用 Ribbon 改格式，只能走底座原生编辑面与菜单 | 明确写入 README §8 与路线图；端到端断言 Ribbon 主体 0 控件，防止假按钮混入 | v0.1.1 |
+| TS-D02 | `.typk` 单文件打开 / 保存 / 临时工作区生命周期未实现 | 当前仍以 Tylina 目录工作区或单 `.typ` 文件运行；普通用户单文件交付红线尚未在运行时兑现 | A0 报告给出容器与 sidecar 方案；Backstage 与 README 标注 `.typk` v0.1.3 落地；门禁无 `.typk` 用例（不假装实现） | v0.1.3 |
+| TS-D03 | 审阅 / 修订 / 批注 / 审阅 sidecar 未实现 | 审阅选项卡只有占位 | A0 报告论证只存 source range/哈希与语法补丁、不建第二模型；`state` 只存审阅/批注/偏好 | v0.2.0（入口已预留，方案待逐条确认） |
+| TS-D04 | 源码入口未完全降级为"高级 / 需要时" | Tylina 原生菜单/快捷键仍可直接打开 Split / Source 等高级入口；默认界面仍带底座布局 | 本轮不删除底座能力（保留精细控制），Ribbon 主路径不提供源码按钮；端到端确认默认呈现真实排版页而非源码面板 | v0.1.1 |
+| TS-D05 | 应用内更新只做清单检查与链接跳转；不自动下载/执行安装包，也不在运行时自动验签 | 用户需手动从 Release 下载安装包；签名验证目前由发布脚本 / CLI 完成 | 端点已指向 Release 资产通道；`latest.json` 同时满足 Tylina 清单形状，`scripts/typestory/verify-update-endpoints.mjs` 校验直连与镜像的版本/签名；README §8 如实声明 | 后续版本再评估自动安装 |
+| TS-D06 | 导出 PDF/PNG/SVG 的原生保存对话框无法自动点击 | 导出能力存在（底座），但全自动门禁不能证明保存落到指定路径 | 显式记录 `nativeDialogVerified=false`，在 README §9 与 verify-guide 列为人工项；不写"已实测" | 人工验收 + 后续可考虑可注入测试端口 |
+| TS-D07 | 仅提供 Windows x64 安装包 | ARM64 / macOS / Linux 用户无法安装 | 本轮明确范围；上游打包脚本保留但未验证 | 待后续轮次 |
+| TS-D08 | 原生运行时二进制来自 Tylina v0.15.2 官方 Windows 安装包解包，未在本机从 Rust 源码重编 | 二进制与 `vendor/tinymist` 提交的一致性依赖官方发行包与 `artifacts/native/tinymist-revision.txt` | `prepare-tinymist-lsp.mjs` 校验 `tinymist-revision.txt` 身份；`artifacts/native/` 不入库；`NOTICE.md` 记录来源与许可 | 视需要恢复可复现构建 |
+| TS-D09 | 上游 Tylina 源码在 `v0.15.2` tag 根目录未带 `LICENSE` 文件 | 许可文本出处需要额外说明 | 从上游 `origin/main:LICENSE` 复制 MIT 全文到 `third_party/tylina/LICENSE`，版权归 OrangeX4 与 Tylina contributors；`NOTICE.md` 记录 | 保持；上游补文件后可改为引用 |
+| TS-D10 | 端到端编辑用例用页面比例坐标定位正文词（`139.3/420`、`80/260`） | 夹具版式或底座分页变化时坐标会失效，属于测试脆弱点 | 夹具固定 420×260pt 页面与小字号；失败会直接报点击/补丁断言，不静默通过；后续可优先用 `window.tylina.documentIntelligence.renderedPositionsForSourceOffset` 派生坐标 | v0.1.1 门禁加固 |
+| TS-D11 | 帮助文档 `resources/help/`、内部包名 `@tylina/*`、部分原生菜单文案仍保留 Tylina 名称 | 产品品牌不完全统一（窗口标题、关于页、安装包已改 TypeStory） | 本轮只改产品可见主路径与版本口径；`NOTICE.md` 保留 Tylina 署名；不把内部包重命名作为本轮目标 | 后续轮次逐步收敛 |
+| TS-D12 | 更新清单同时携带 Tylina 字段（`schemaVersion` 等）与发布字段（`platforms`、`pub_date`） | 两套消费者读同一文件，字段变更需同步 | 单元测试锁定 `buildLatestManifest` 输出与 `normalizeApplicationUpdateManifest` 期望形状；`updates/latest.json` 只作为 Release 资产发布 | 后续收敛为单一 schema |
+| TS-D13 | `verify:all` 会触发 electron-builder 目录打包，耗时较长且需要本机已有 Electron 二进制 | 首次在新机器上跑可能因网络/Electron 下载失败而红 | 门禁分层打印阶段；`build-guard` 先检查磁盘与路径；README 写明前置 `pnpm install` 与首次构建说明 | 视反馈优化缓存 |
+
+## 不列入债务的事项（按范围刻意不做）
+
+- 填 Ribbon 功能按钮、docx 双向、Typst 升级、`.typk` 双击打开、`.typstyle`、数学、表设计层、字体嵌入设置、版本历史、安装器美化：均为本轮明确禁止项，按路线图排队，不作为"遗漏"。
+- 旧项目 `typdoc` 的 `.typz` 语义、阶段名与债务编号：不继承、不复用。

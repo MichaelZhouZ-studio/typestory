@@ -47,12 +47,20 @@ TypeStory 是一个以 **Typst 语法为唯一真源、编译结果为唯一视�
 ```powershell
 # 环境：Node 22+、pnpm 11.9、Windows x64
 pnpm install --frozen-lockfile
-pnpm --filter @tylina/desktop build      # 构建主进程/预加载/渲染器
-pnpm --filter @tylina/desktop package:win # 生成 NSIS 安装包到 release/
-npm run verify:all                       # 一键门禁
+npm run verify:all                        # 一键门禁：守卫/契约/单测/组件SSR/构建/打包/冷启动/E2E
+npm run verify:static                     # 只跑前 4 层静态与结构检查
+npm run verify:e2e                        # 只跑打包后的冷启动与单实例 E2E（需先打包）
+
+# 发版（私钥在仓库外，仅经环境变量进入构建）
+$env:TYPESTORY_SIGNING_KEY_PATH = "$env:USERPROFILE\.typestory\signing-key.pem"
+npm run release:win                       # 构建 + NSIS 安装包 + 两枚 .sig + latest.json（release/）
+
+# Release 发布后校验直连与镜像端点
+$env:TYPESTORY_PUBLIC_KEY_PATH = "$env:USERPROFILE\.typestory\signing-key.pub.pem"
+npm run verify:update-endpoints
 ```
 
-原生运行时二进制（`tylina-tinymist.exe`、`tinymist.exe`）来自 Tylina v0.15.2 官方 Windows x64 发行包，按 `NOTICE.md` 保留许可后放入 `artifacts/native/`（不入库，`artifacts/` 已被 `.gitignore` 忽略）。
+原生运行时二进制（`tylina-tinymist.exe`、`tinymist.exe`）来自 Tylina v0.15.2 官方 Windows x64 发行包，按 `NOTICE.md` 保留许可后放入 `artifacts/native/`（不入库，`artifacts/` 已被 `.gitignore` 忽略）。`release:win` 直接调用 electron-builder（`apps/desktop` 为工作目录），不触发 Rust 重编译；本轮未从 Rust 源码重建运行时（见 `docs/tech-debt.md` TS-D08）。
 
 ## 5. 目录导航
 
@@ -61,6 +69,7 @@ npm run verify:all                       # 一键门禁
 - `docs/roadmap.md` — 固定台账（本轮推进 / 还欠什么 / 后续版本顺序）
 - `docs/tech-debt.md` — 技术债台账
 - `docs/verify-guide.md` — `verify:all` 分层、阶段名与加断言位置
+- `docs/release-signing.md` — Ed25519 发布签名公钥与验签方法
 - `docs/word-reference.md` — Word 功能列表对照与选项卡排布参照（只作参照）
 - `docs/reports/base-assessment.md` — A0 四问核实报告
 - `docs/prompts/v0.1.0.md` — 本轮提示词原文
@@ -85,7 +94,8 @@ Tylina 底座：MIT，`third_party/tylina/LICENSE`。其他第三方见 `NOTICE.
 - 审阅 / 修订 / 批注 / 完整撤销栈尚未实现（方案与再止损判定线见报告）。
 - 默认界面仍继承 Tylina 的桌面布局：Split / Source Lens 作为“高级 / 需要时”入口保留，未完全降级为普通用户不可见的薄层。
 - 原生系统对话框、真实 Word/WPS 打开 `.docx`、NSIS 安装向导人工点击等无法自动化，标为人工验收项（`nativeDialogVerified=false`）。
-- 更新安装（下载并执行新版本）仅做清单与签名验证，不自动替换当前安装。
+- 更新安装（下载并执行新版本）仅做清单与签名验证，不自动替换当前安装；应用内不自动验签，验签由发布/校验脚本完成。
+- 帮助文档内容、内部包名 `@tylina/*` 与部分原生菜单仍保留上游 Tylina 名称（产品可见主名称、窗口标题、关于页与安装包已统一为 TypeStory），见 `docs/tech-debt.md` TS-D11。
 - 仅提供 Windows x64 安装包。
 
 ## 9. 人工验收清单（待用户补验）
