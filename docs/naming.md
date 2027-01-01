@@ -1,4 +1,4 @@
-# TypeStory 命名冻结表（v0.1.1）
+# TypeStory 命名冻结表（v0.1.2）
 
 > 本表是 TypeStory 唯一的命名真源。任何文档、代码、安装包、Release、界面文案都必须使用本表中的字面量，禁止出现第二套名字。
 
@@ -22,7 +22,7 @@
 | 变更许可证 | `Apache License, Version 2.0` | BSL `Change License` |
 | 关于页产品名 | `TypeStory 叙页` | 设置/关于中展示 |
 | 版本号 | `0.1.1` | 与 `package.json`、安装包名、`about`、README、CHANGELOG、tag、Release 同步 |
-| 皮肤（skin） | `paper`（纸页） / `ink`（墨夜） | 两套皮肤共用一套语义 token 名与组件契约，各自自带明暗，只换 Global 取值不换布局 |
+| 皮肤（skin） | `paper`（纸页） / `ink`（墨夜） / `classic`（经典蓝） | 三套皮肤共用一套语义 token 名与组件契约，各自自带明暗，只换 Global 取值不换布局；`classic` 为硬朗边缘（v0.1.2） |
 | 外观模式（mode） | `system`（默认） / `light` / `dark` | DOM 双属性 `data-skin × data-mode`；解析结果 `data-theme` 由唯一首帧解析层给出 |
 | 两层设计 token | Global / Semantic，组件只消费 `--ts-*` | 落盘 `DESIGN.md` + `apps/desktop/src/renderer/src/theme/tokens.css`，再桥接到 `--tylina-*` |
 | 原创品牌图标（自有资产） | `type-story-mark.svg` / `type-story-{16,32,48,64,128,256}.png` / `type-story.ico` | 原创 SVG 母版，生成脚本 `scripts/typestory/generate-brand-icons.mjs`，不基于任何现成产品图标 |

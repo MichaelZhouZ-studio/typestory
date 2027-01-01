@@ -75,3 +75,20 @@ npm run verify:update-endpoints
 - 镜像：`https://ghproxy.net/https://github.com/MichaelZhouZ-studio/typestory/releases/latest/download/latest.json`
 
 逐项校验 HTTP 状态、`version` 与 `package.json` 一致、`platforms["windows-x86_64"].url` 指向本版本安装包、安装包签名与本地 `release/release-assets.json` 一致、清单字节的 `latest.json.sig` 可用公钥验签。结果写入 `e2e-artifacts/release-endpoints.json`。镜像不可达时如实记录并返回非零，**不修改源序列、不假装成功**。
+
+## v0.1.2 新增断言（并入既有 8 阶段，不改阶段名）
+
+- `contracts.repo-truth`：`v0.1.2 shell relocation`（`Menu.setApplicationMenu(null)`、无 `createApplicationMenuTemplate` 调用、`AppSurface` 不渲染 `WorkspaceSidebar*`、四页 Backstage 存在、占位容器内无 `<button>`）；`v0.1.2 atoms`（颜色原子唯一实现、字体数据来自 FontBook + `normalizeFontResource`、Legacy Audit 覆盖 29 个控件）。
+- `component.shell-ssr`：`verify-design-tokens` 扩到 3 皮肤 × 3 模式 = 9 组合，并断言 classic 的圆角 ≤ 2px、无发散阴影、动效 0ms、`--ts-shadow-raised: none`；`verify-ribbon-syntax` 增加 FontBook 字体名写入/反查闭环与非法字体名拒绝；`verify-shell-ssr` 断言 classic 选项、3 个皮肤按钮、无工作区侧栏文案、字色按钮复用 `TextColorControl`（`data-selection-action="setTextColor"`）。
+- `e2e.runtime-single-instance`：皮肤矩阵 3 × 3 = 9 组合（含 classic 硬边实测）、Backstage 四页 + 每个 slot 有 `data-owner` + 0 个功能按钮、字色按钮改为点击底座取色器（8 色板 / 十六进制 / 3 个 RGB / 调色盘按钮 / ✓）并选色板 `#cf222e` 走闭环、字体下拉选项 > 5 且含 CJK 字体并实测选 `Microsoft YaHei` 闭环、Ribbon 外观回读扩到 3 皮肤 × 2 模式。
+
+## 向前核查（每轮复用方式）
+
+1. 列出上一轮为止所有可见控件（`RibbonHomeControls.tsx` + `ShellSkeleton.tsx`）。
+2. 在 `docs/ui-atoms.md` 查每个控件的底座/参考等价零件；无等价零件的登记为「确需自建例外」并写明原因，有等价零件却自建的判为缺陷并更正。
+3. `verify-contracts` 断言审计表行数 = 已落地控件数，防止只审新增、放过遗留。
+
+## 数据完整性断言的补法（盲区如何补）
+
+- 断言「枚举源 = 真实系统状态」而不是断言「常量表存在」：字体下拉断言选项数量 > 静态兜底表长度且包含 CJK 字体，并在真机 E2E 里选一个本机字体完成闭环。
+- 断言「同一能力只有一处实现」：按特征类名（`documentTextColorPopover`）扫描相关目录，统计定义文件数必须为 1。

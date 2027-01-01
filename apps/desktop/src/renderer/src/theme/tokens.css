@@ -201,6 +201,83 @@ html[data-skin='ink'][data-theme='dark'] {
   --ts-shadow-raised: var(--ts-shadow-2);
 }
 
+/* ---- Semantic: classic / light（经典蓝皮：蓝白灰、硬朗边缘、扁平实色块，v0.1.2） ---- */
+html[data-skin='classic'][data-theme='light'] {
+  --ts-background: #eef1f5;
+  --ts-foreground: #1b1f24;
+  --ts-surface-1: #e7ebf0;
+  --ts-surface-2: #ffffff;
+  --ts-surface-3: #dde3ea;
+  --ts-surface-4: #d2d9e2;
+  --ts-surface-5: #c3ccd7;
+  --ts-surface-6: #ffffff;
+  --ts-card: #ffffff;
+  --ts-card-foreground: #1b1f24;
+  --ts-popover: #ffffff;
+  --ts-popover-foreground: #1b1f24;
+  --ts-primary: #1b5a94;
+  --ts-primary-foreground: #ffffff;
+  --ts-secondary: #e3e8ee;
+  --ts-secondary-foreground: #1b1f24;
+  --ts-muted: #e8ecf1;
+  --ts-muted-foreground: #4a5564;
+  --ts-accent: #dbe8f6;
+  --ts-accent-foreground: #10406e;
+  --ts-border: #b9c2cd;
+  --ts-border-subtle: #d3dae3;
+  --ts-ring: #2a6cae;
+  --ts-destructive: #b3261e;
+  --ts-destructive-foreground: #ffffff;
+  --ts-shadow-raised: none;
+}
+
+/* ---- Semantic: classic / dark（经典蓝皮 · 暗色：冷灰底 + 硬边蓝块） ---- */
+html[data-skin='classic'][data-theme='dark'] {
+  --ts-background: #1b1e23;
+  --ts-foreground: #e9ecf0;
+  --ts-surface-1: #20242a;
+  --ts-surface-2: #262b32;
+  --ts-surface-3: #2e343c;
+  --ts-surface-4: #373e48;
+  --ts-surface-5: #434b57;
+  --ts-surface-6: #242a31;
+  --ts-card: #232830;
+  --ts-card-foreground: #e9ecf0;
+  --ts-popover: #262b33;
+  --ts-popover-foreground: #e9ecf0;
+  --ts-primary: #7cb2e8;
+  --ts-primary-foreground: #0c1a2a;
+  --ts-secondary: #2c323a;
+  --ts-secondary-foreground: #e3e7ec;
+  --ts-muted: #252a31;
+  --ts-muted-foreground: #aeb8c4;
+  --ts-accent: #1d3a57;
+  --ts-accent-foreground: #d6e6f7;
+  --ts-border: #464e59;
+  --ts-border-subtle: #2e343c;
+  --ts-ring: #7cb2e8;
+  --ts-destructive: #f0837a;
+  --ts-destructive-foreground: #1b1e23;
+  --ts-shadow-raised: none;
+}
+
+/*
+ * classic 硬朗边缘：只覆盖 Global 层的尺度取值（圆角 0–2px、无发散阴影、无玻璃感动效），
+ * 组件仍消费同一套 --ts-* 语义名；paper / ink 不受影响。
+ */
+html[data-skin='classic'] {
+  --ts-radius-xs: 0px;
+  --ts-radius-sm: 1px;
+  --ts-radius-md: 2px;
+  --ts-radius-lg: 2px;
+  --ts-radius-full: 2px;
+  --ts-shadow-1: none;
+  --ts-shadow-2: 0 0 0 1px rgba(15, 23, 42, 0.16);
+  --ts-shadow-3: 0 0 0 1px rgba(15, 23, 42, 0.22);
+  --ts-duration-fast: 0ms;
+  --ts-duration-normal: 0ms;
+}
+
 /* ---- 桥接到底座既有 --tylina-* 变量：只换变量值，不改组件与编译通路 ---- */
 html[data-skin][data-theme] {
   --tylina-font-ui: var(--ts-font-ui);

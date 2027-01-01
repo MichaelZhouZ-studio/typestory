@@ -782,7 +782,9 @@ export function useAppViewModel({ initialEditorState, editorSourceRuntime }: { i
     editorState,
     editorStateRef,
     editorSourceRuntimeRef,
-    documentSourceCommandsRef
+    documentSourceCommandsRef,
+    languageServiceSession: sourceEditorLanguageServiceSession,
+    sourceEditorDocument: sourcePaneState.document ?? undefined
   })
   const documentInputHandlers = useDocumentInputHandlers({
     sourceSelection,

@@ -4,7 +4,7 @@
  * These are repository-level guardrails, not substitutes for runtime E2E.
  */
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -55,6 +55,10 @@ check('required docs exist', () => {
     'resources/brand/type-story-social-preview.png',
     'docs/prompts/v0.1.0.md',
     'docs/prompts/v0.1.1.md',
+    'docs/prompts/v0.1.2.md',
+    'docs/ui-atoms.md',
+    'docs/word-exclusions.md',
+    'docs/backstage-slots.md',
     'DESIGN.md',
     'docs/release-signing.md',
     'README.md',
@@ -136,7 +140,7 @@ check('naming freeze is populated', () => {
     naming,
     [
       'TypeStory', '叙页', 'MichaelZhouZ-studio/typestory', '.typk', '.typstyle', '单文件', 'BSL 1.1',
-      'paper', 'ink', 'system', 'light', 'dark', '原创品牌图标', 'Lucide'
+      'paper', 'ink', 'classic', 'system', 'light', 'dark', '原创品牌图标', 'Lucide'
     ],
     'docs/naming.md'
   )
@@ -308,6 +312,59 @@ check('Tylina base lock is documented', () => {
   const notice = read('NOTICE.md')
   mustInclude(notice, ['v0.15.2', 'f72db2176f5daceffe1ff97bf43386640282aaee'], 'NOTICE.md')
   return 'Tylina v0.15.2 / f72db217…'
+})
+
+
+check('v0.1.2 shell relocation: native menu cleared, workspace sidebar not rendered', () => {
+  const main = read('apps/desktop/src/main/index.ts')
+  if (!/Menu\.setApplicationMenu\(null\)/.test(main)) throw new Error('main process does not clear the native application menu')
+  if (/createApplicationMenuTemplate\s*\(/.test(main)) throw new Error('main process still builds a native application menu')
+  const surface = read('packages/editor/src/app/app-surface.tsx')
+  if (/<WorkspaceSidebar[\s>]/.test(surface)) throw new Error('AppSurface still renders WorkspaceSidebar')
+  if (/<WorkspaceSidebarDrawer[\s>]/.test(surface)) throw new Error('AppSurface still renders WorkspaceSidebarDrawer')
+  if (!surface.includes('data-workspace-sidebar-collapsed="true"')) throw new Error('sidebar state is not pinned collapsed')
+  const shell = read('apps/desktop/src/renderer/src/shell/ShellSkeleton.tsx')
+  for (const page of ['info', 'save-as', 'export', 'change-type']) {
+    if (!shell.includes(`id: '${page}'`)) throw new Error(`Backstage page ${page} missing`)
+  }
+  if (!shell.includes('aria-disabled="true"')) throw new Error('Backstage slots are not non-interactive placeholders')
+  const slotBlock = shell.slice(shell.indexOf('className="tsBackstageSlots"'), shell.indexOf('</section>', shell.indexOf('className="tsBackstageSlots"')))
+  if (!slotBlock || /<button/.test(slotBlock)) throw new Error('Backstage slot container renders interactive buttons')
+  return 'Menu null + sidebar removed + 4 backstage pages without fake buttons'
+})
+
+check('v0.1.2 atoms: one color picker implementation, fonts from FontBook', () => {
+  const ribbon = read('apps/desktop/src/renderer/src/shell/RibbonHomeControls.tsx')
+  if (!ribbon.includes('@tylina/editor/text-color-control')) throw new Error('ribbon color button does not reuse the base TextColorControl atom')
+  if (/data-testid="ts-cmd-text-color"[\s\S]{0,80}<option/.test(ribbon) || /<select[^>]*data-testid="ts-cmd-text-color"/.test(ribbon)) {
+    throw new Error('ribbon still ships a second color picker')
+  }
+  if (!ribbon.includes('state.fontFamilies')) throw new Error('ribbon font dropdown is not fed by FontBook state')
+  const selection = read('packages/editor/src/document/selection-toolbar.tsx')
+  if (!selection.includes('./text-color-control')) throw new Error('selection toolbar does not use the shared color atom')
+  if (selection.includes('function DocumentTextColorControl')) throw new Error('duplicate color picker still defined in selection toolbar')
+  const pickers = ['packages/editor/src/document', 'apps/desktop/src/renderer/src/shell'].flatMap((dir) =>
+    readdirSync(join(repoRoot, dir)).filter((f) => /\.tsx?$/.test(f)).map((f) => [`${dir}/${f}`, read(`${dir}/${f}`)]))
+    .filter(([, text]) => text.includes('documentTextColorPopover')).map(([file]) => file)
+  if (pickers.length !== 1 || !pickers[0].endsWith('text-color-control.tsx')) {
+    throw new Error(`color popover must be defined once, found: ${pickers.join(', ')}`)
+  }
+  const sourceFiles = ['packages/editor/src/fonts/ui.tsx', 'packages/editor/src/app/use-typestory-ribbon.ts']
+  for (const file of sourceFiles) {
+    const text = read(file)
+    if (!text.includes('tinymist.getResources') || !text.includes('/fonts')) throw new Error(`${file} does not query FontBook`)
+    if (!text.includes('normalizeFontResource')) throw new Error(`${file} does not reuse normalizeFontResource`)
+  }
+  const ribbonHost = read('packages/editor-host/src/typestory-ribbon.ts')
+  if (!ribbonHost.includes('fontFamilies?: string[]')) throw new Error('ribbon state does not carry the FontBook family list')
+  if (/const FONT_FAMILIES = \[[\s\S]{0,400}\] as const\n/.test(ribbonHost) && !ribbonHost.includes('静态兜底表')) {
+    throw new Error('static FONT_FAMILIES must be documented as fallback only')
+  }
+  const audit = read('docs/ui-atoms.md')
+  const rows = audit.split('\n').filter((line) => /^\| \d+ \|/.test(line)).length
+  if (rows !== 29) throw new Error(`Legacy Audit must cover 29 controls, found ${rows}`)
+  if (!audit.includes('Legacy Audit') || !audit.includes('TextColorControl')) throw new Error('ui-atoms.md missing audit/atom registry')
+  return 'single TextColorControl atom + FontBook source + 29-row audit'
 })
 
 if (failures.length) {

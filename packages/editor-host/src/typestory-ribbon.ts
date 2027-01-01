@@ -82,6 +82,8 @@ export interface TypeStoryRibbonState {
   selectionStart: number
   selectionEnd: number
   snippet: string
+  /** 本机 FontBook（Tinymist getResources(/fonts)）真实字体族；缺省时下拉退回 FONT_FAMILIES 静态表。 */
+  fontFamilies?: string[]
 }
 
 export interface TypeStoryRibbonApi {
@@ -91,6 +93,7 @@ export interface TypeStoryRibbonApi {
   onState(handler: (state: TypeStoryRibbonState) => void): () => void
 }
 
+/** 静态兜底表：FontBook 尚未返回时的占位选项；不是字体数据源。 */
 export const FONT_FAMILIES = [
   'New Byzantine',
   'Noto Serif CJK SC',
@@ -136,6 +139,14 @@ const VALUE_ALLOWLISTS: Partial<Record<TypeStoryRibbonCommandKind, readonly stri
   setParagraphSpacing: PARAGRAPH_SPACINGS
 }
 
+/** 字体族名合法性：任意可写入 Typst 字符串字面量的非空名称（不作为“已安装”判定）。 */
+export function isPlausibleFontFamilyName(value: unknown): value is string {
+  if (typeof value !== "string") return false
+  const trimmed = value.trim()
+  if (trimmed.length === 0 || trimmed.length > 128) return false
+  return !/[\\"<>\r\n\t\u0000-\u001f]/.test(trimmed)
+}
+
 export function normalizeTypeStoryRibbonCommand(
   value: unknown
 ): TypeStoryRibbonCommand | null {
@@ -146,6 +157,7 @@ export function normalizeTypeStoryRibbonCommand(
   const allowed = VALUE_ALLOWLISTS[kind]
   if (VALUE_REQUIRED.has(kind)) {
     if (typeof record.value !== 'string') return null
+    if (kind === 'setFontFamily') return isPlausibleFontFamilyName(record.value) ? { kind, value: record.value.trim() } : null
     if (allowed) return allowed.includes(record.value) ? { kind, value: record.value } : null
     if (!/^#[0-9a-fA-F]{6}$/.test(record.value)) return null
     return { kind, value: record.value.toUpperCase() }

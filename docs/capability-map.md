@@ -1,8 +1,10 @@
-# TypeStory 能力面映射（v0.1.1 五列台账）
+# TypeStory 能力面映射（v0.1.2 五列台账）
 
 > 上位集 = **图纸 A（Typst 语法能力面）∩ 图纸 B（Word 选项卡划分与排布范式）**：先有语法能力，再有编辑面节点，最后才有按钮 / 对话框 / 快捷键。Word 只用于选项卡分组与排布参照，不用来枚举功能；不满足四条取舍判据的不放假按钮，逐条给出不能实现原因与归属轮次。
 >
 > 真源规则：Typst 语法是唯一真源；编译结果是唯一视觉真源；编辑动作落成语法补丁；不维护第二份富文本模型，不做第二套 CSS 排版引擎；`state` 私有数据只存审阅 / 批注 / 偏好。
+>
+> **v0.1.2 进度**：阶段一（外壳归位 / classic 皮肤 / 原子化复用 / 字体枚举 / 卡片骨架）已完成；阶段二（结构化元素按钮）**尚未落地**，下表对应行保持「仅登记」并注明归属。
 >
 > v0.1.1 阶段二已落地「开始」选项卡的文本 / 段落类按钮（共 29 个控件），每个按钮发出 `TypeStoryRibbonCommand`，由编辑面经 `executeSourceCommand` 或 `preparePureSyntaxCommand → validateDocumentSourceCommandCandidate → applySourceCommandPlanPreservingSelection` 落成语法补丁并增量重编译；按钮态由 `inspectTypstTextContext` 从 Typst 源码反查。
 
@@ -14,17 +16,17 @@
 | 粗体 / 斜体 / 行内代码等行内样式 | 文本 range 节点（`strong` / `emph` / `raw`） | 开始 → 字体组：`ts-cmd-bold` / `italic` / `underline` / `strike` / `highlight` / `raw` / `superscript` / `subscript`；`toggle*` AST 语法补丁；原生 `Ctrl/Cmd+B` / `I` 保留 | 已落地（v0.1.1 阶段二） | — |
 | 列表（无序 / 有序 / 术语表） | 列表容器节点 + 列表项节点 | 开始 → 段落组：`ts-cmd-bullet-list` / `numbered-list` / `indent-increase` / `indent-decrease`；样式组术语列表；`set*List` / `indentList` / `outdentList` / `indentLines` / `outdentLines` | 已落地（v0.1.1 阶段二） | — |
 | 对齐 / 缩进 / 行距 / 段距 | 段落块节点 | 开始 → 段落组：`ts-cmd-align-left/center/right/justify`、`ts-cmd-indent-increase/decrease`、`ts-cmd-line-spacing`、`ts-cmd-paragraph-spacing`；`#align(...)` / `#set par(...)` 纯函数语法补丁 | 已落地（v0.1.1 阶段二） | — |
-| 链接 / 标签（`<label>`） | 链接节点、reference 节点 | 待 v0.1.2：插入组；`@` 触发 Lens | 仅登记 | v0.1.1 只按钮化文本/段落类；结构化插入留 v0.1.2 按图纸拼图判据排布 |
+| 链接 / 标签（`<label>`） | 链接节点、reference 节点 | 待 v0.1.2 阶段二：插入组；`@` 触发 Lens | 仅登记（v0.1.2 阶段二 未落地） | v0.1.1 只按钮化文本/段落类；结构化插入按图纸拼图判据排布，归 v0.1.2 阶段二 |
 | 图片 / 图形 | 图片块节点、资源文件 | 待 v0.1.2：插入组；拖入/粘贴路径已由底座支持 | 仅登记 | 同上；资源路径与插入语义需独立映射 |
 | 表格 | 表格块节点、单元格节点 | 待 v0.1.2：插入组表格入口；表格设计层明确延后 | 仅登记 | v0.1.1 不按钮化结构化元素；表格设计层超出 v0.1.2，复杂合并/边线需先做能力面逐条映射 |
 | 数学公式（行内 / 块） | 公式节点、Math Lens（数学输入浮层） | 待 v0.2.0：插入组；`$` 触发局部 Lens | 仅登记（特色波次入口预留） | 实现方案待逐条确认；本轮不实现数学理科特色 |
-| 代码块 / raw | raw 块节点、语言高亮 | 待 v0.1.2：插入组；源码 Lens（行内 `raw` 按钮已在字体组落地） | 仅登记（块级未落地） | 块级代码插入属结构化元素，按路线图归属 v0.1.2 |
+| 代码块 / raw | raw 块节点、语言高亮 | 源码入口（自定义包块 / `#show` / `#let` / 脚本 / 数据加载）与插入组；行内 `raw` 按钮已在字体组落地 | 仅登记（块级未落地） | 块级代码按 v0.1.2 P0-7 登记为 **v0.1.3 能力面源码入口**，本轮不实现 |
 | 引用 / 参考文献（`cite` / `bibliography`） | 引用节点、文献库配置节点、Citation Manager | 待 v0.1.4 评估：引用选项卡；管理器为底座高级能力 | 仅登记（底座已有输入辅助） | Word 与 Typst 文献模型不同，Word 必需交集与不能实现清单在 v0.1.4 冻结 |
 | 脚注 | 脚注节点 | 待 v0.1.4：引用组 | 仅登记 | — |
 | 交叉引用 / 目录（outline） | reference / outline 节点、大纲视图 | 待 v0.1.4：引用组 | 仅登记 | — |
 | 页面设置（纸张 / 边距 / 页边距可视化） | 页面节点、Preamble Area（前导源码区） | 待 v0.1.4：布局选项卡；`Ctrl/Cmd+P` 前导源码区（底座） | 仅登记（页面设置由 Typst `#set page` 表达） | v0.1.1 不新增选项卡；不用第二套 CSS 页面布局，只能在 Typst 源码语义内提供表单，归属 v0.1.4 |
 | 分页 / 分栏 / 页眉页脚 | 页面节点、`set page` 块 | 待 v0.1.4：布局选项卡 | 仅登记 | 同上；布局选项卡整体归属 v0.1.4 |
-| 字体 / 字号 / 字重 / 颜色 / 高亮 | 文本 range 节点、`#text` / `#set text` 块 | 开始 → 字体组：`ts-cmd-font-family` / `font-size` / `font-weight` / `text-color` / `highlight`；`#text(font, size, weight, fill)` 与 `setTextColor` AST 语法补丁 | 已落地（v0.1.1 阶段二） | 不改 Tylina 原生字体通路；本机字体扫描与字体嵌入设置页属 v0.2.0 特色，入口已预留 / 实现方案待逐条确认 |
+| 字体 / 字号 / 字重 / 颜色 / 高亮 | 文本 range 节点、`#text` / `#set text` 块 | 开始 → 字体组：`ts-cmd-font-family` / `font-size` / `font-weight` / `text-color` / `highlight`；`#text(font, size, weight, fill)` 与 `setTextColor` AST 语法补丁 | 已落地（v0.1.1 阶段二；v0.1.2 更正数据与呈现象） | 不改 Tylina 原生字体通路；v0.1.2 起字体下拉数据源为 FontBook（`tinymist.getResources(/fonts)` → `normalizeFontResource`），字色按钮收敛到底座 `TextColorControl` 原子；字体嵌入设置页属 v0.2.0 特色，入口已预留 / 实现方案待逐条确认 |
 | 撤销 / 重做 / 全选（Ribbon 入口） | Monaco canonical model undo service（Tylina 现有） | 开始 → 剪贴板组：`ts-cmd-undo` / `redo` / `select-all`；复用底座命令通道，不另建快照栈 | 已落地（v0.1.1 阶段二） | 不另建独立文档快照栈 |
 | 样式包（`.typstyle`） | 样式包引用节点 | 无（本轮仅命名） | 入口已预留 / 实现方案待逐条确认 | 本轮禁止实现；语义与打包格式尚未逐条确认 |
 | 审阅 / 批注 / 修订 | 批注锚点（sidecar range + 源哈希）、修订提案（source patch） | 待 v0.2.0：审阅选项卡；批注/修订按钮不填 | 入口已预留 / 实现方案待逐条确认 | 不得存储第二份文档模型；只存 source offset/哈希与语法补丁，完整方案见 A0 报告 |
@@ -47,3 +49,9 @@
 - **仅登记**：本轮只在此表占位，无 TypeStory 新实现。
 - **入口已预留 / 实现方案待逐条确认**：路线图特色波次占位，不代表已批准方案。
 - **不能实现原因**：记录硬约束或边界；`—` 表示当前无已知硬障碍，不表示已排期。
+
+## v0.1.2 阶段一更正说明
+
+- 字体枚举：`FONT_FAMILIES` 静态表降级为 FontBook 未返回时的兜底；真实数据源为 `TypeStoryRibbonState.fontFamilies`（`use-typestory-ribbon.ts` 经 `tinymist.getResources(/fonts)` + `normalizeFontResource` 回填）。
+- 颜色控件：Ribbon 字色按钮与选区工具条共用同一 `TextColorControl` 原子（`packages/editor/src/document/text-color-control.tsx`），不存在第二套取色实现。
+- 块级代码：不属本轮，登记为 v0.1.3 能力面源码入口。

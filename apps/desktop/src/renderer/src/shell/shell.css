@@ -397,3 +397,170 @@
 .tsBackstageClose:hover {
   background: var(--ts-surface-3);
 }
+
+/* ---- Backstage 四页位置骨架（v0.1.2 P0-6）：静态容器，不可交互，不冒充按钮 ---- */
+.tsBackstagePanel {
+  width: min(680px, 94vw);
+}
+
+.tsBackstageBody {
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--ts-space-4);
+  min-height: 0;
+  overflow: auto;
+}
+
+.tsBackstageNav {
+  flex: 0 0 120px;
+}
+
+.tsBackstagePages {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--ts-space-4);
+  min-width: 0;
+}
+
+.tsBackstagePage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ts-space-2);
+  padding: var(--ts-space-3);
+  border: 1px solid var(--ts-border-subtle);
+  border-radius: var(--ts-radius-sm);
+  background: var(--ts-surface-2);
+}
+
+.tsBackstagePageHeader h2 {
+  margin: 0;
+  font-size: var(--ts-text-md);
+  font-weight: var(--ts-weight-semibold);
+  color: var(--ts-foreground);
+}
+
+.tsBackstagePageHeader p {
+  margin: 2px 0 0;
+  font-size: var(--ts-text-xs);
+  color: var(--ts-muted-foreground);
+}
+
+.tsBackstageSlots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--ts-space-2);
+}
+
+.tsBackstageSlot {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--ts-space-2) var(--ts-space-3);
+  border: 1px dashed var(--ts-border);
+  border-radius: var(--ts-radius-xs);
+  background: var(--ts-card);
+  color: var(--ts-muted-foreground);
+  font-size: var(--ts-text-sm);
+  cursor: default;
+}
+
+.tsBackstageSlotLabel {
+  color: var(--ts-foreground);
+  font-weight: var(--ts-weight-medium);
+}
+
+.tsBackstageSlotOwner,
+.tsBackstageSlotState {
+  font-size: var(--ts-text-xs);
+  color: var(--ts-muted-foreground);
+}
+
+/* ---- classic 硬朗边缘：无玻璃感、1px 实描边、实色块状态（只改呈现，不改结构） ---- */
+html[data-skin='classic'] .tsBackstage {
+  backdrop-filter: none;
+}
+
+html[data-skin='classic'] .tsRibbonGroup {
+  border-right-color: var(--ts-border);
+}
+
+html[data-skin='classic'] .tsRibbonTab[aria-selected='true'] {
+  box-shadow: inset 0 -2px 0 var(--ts-primary);
+  border: 1px solid var(--ts-border);
+  border-bottom-color: var(--ts-card);
+}
+
+html[data-skin='classic'] .tsRibbonControl:hover:not(:disabled) {
+  background: var(--ts-accent);
+  color: var(--ts-accent-foreground);
+  border-color: var(--ts-border);
+}
+
+html[data-skin='classic'] .tsRibbonControl:active:not(:disabled),
+html[data-skin='classic'] .tsRibbonControl[aria-pressed='true'] {
+  background: var(--ts-primary);
+  border-color: var(--ts-primary);
+  color: var(--ts-primary-foreground);
+}
+
+html[data-skin='classic'] .tsAppearanceOption[aria-pressed='true'] {
+  background: var(--ts-primary);
+  color: var(--ts-primary-foreground);
+  box-shadow: none;
+}
+
+html[data-skin='classic'] .tsBackstageSlot {
+  border-style: solid;
+}
+
+/* ---- Ribbon 字色按钮：同一底座取色器原子（.documentTextColorControl），只改尺寸与浮层锚点 ---- */
+.tsRibbon .documentTextColorControl {
+  position: relative;
+  display: inline-flex;
+}
+
+.tsRibbon .documentTextColorControl > button.tsRibbonColorTrigger {
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ts-foreground);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--ts-radius-xs);
+  cursor: pointer;
+}
+
+.tsRibbon .documentTextColorControl > button.tsRibbonColorTrigger:hover:not(:disabled) {
+  background: var(--ts-surface-3);
+}
+
+.tsRibbon .documentTextColorControl > button.tsRibbonColorTrigger[data-active='true'] {
+  background: var(--ts-accent);
+  color: var(--ts-accent-foreground);
+}
+
+.tsRibbon .documentTextColorControl > button.tsRibbonColorTrigger:focus-visible {
+  outline: 2px solid var(--ts-ring);
+  outline-offset: 1px;
+}
+
+.tsRibbon .documentTextColorPopover {
+  right: auto;
+  left: 0;
+  z-index: 40;
+  background: var(--ts-popover);
+  color: var(--ts-popover-foreground);
+  border: 1px solid var(--ts-border);
+  border-radius: var(--ts-radius-sm);
+  box-shadow: var(--ts-shadow-raised);
+}
+
+html[data-skin='classic'] .tsRibbon .documentTextColorPopover {
+  border-radius: 0;
+  box-shadow: none;
+  border: 1px solid var(--ts-border);
+}

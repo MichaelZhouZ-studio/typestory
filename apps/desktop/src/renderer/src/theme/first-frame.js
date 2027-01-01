@@ -10,7 +10,7 @@
   const MODE_KEY = 'tylina.colorTheme'
   const SKIN_KEY = 'typestory.skin'
   const VALID_MODES = ['system', 'light', 'dark']
-  const VALID_SKINS = ['paper', 'ink']
+  const VALID_SKINS = ['paper', 'ink', 'classic']
 
   function readPreference(key, valid, fallback) {
     try {

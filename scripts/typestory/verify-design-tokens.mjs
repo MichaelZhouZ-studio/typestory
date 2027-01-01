@@ -36,37 +36,79 @@ const roles = ['background', 'foreground', 'card', 'popover', 'primary', 'second
 const blocks = new Map()
 for (const m of tokensCss.matchAll(/html\[data-skin='(\w+)'\]\[data-theme='(\w+)'\] \{([\s\S]*?)\}/g)) {
   const [, skin, theme, body] = m
-  blocks.set(`${skin}/${theme}`, Object.fromEntries([...body.matchAll(/(--ts-[\w-]+):\s*(#[0-9a-fA-F]{6})/g)].map(([, k, v]) => [k, v])))
+  blocks.set(`${skin}/${theme}`, Object.fromEntries([...body.matchAll(/(--ts-[\w-]+):\s*([^;]+);/g)].map(([, k, v]) => [k, v.trim()])))
 }
-check(blocks.size === 4, `expected 4 skin x resolved-theme blocks, got ${blocks.size}`)
-for (const key of ['paper/light', 'paper/dark', 'ink/light', 'ink/dark']) {
-  const block = blocks.get(key)
-  check(Boolean(block), `missing semantic block ${key}`)
-  if (!block) continue
-  for (const role of roles) check(typeof block[`--ts-${role}`] === 'string', `${key} missing --ts-${role}`)
-  for (const role of ['card', 'popover', 'primary', 'secondary', 'muted', 'accent', 'destructive']) {
-    check(typeof block[`--ts-${role}-foreground`] === 'string', `${key} missing --ts-${role}-foreground`)
-  }
-  const luminance = (hex) => {
-    const channels = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
-      .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
-    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
-  }
-  const contrast = (a, b) => {
-    const x = luminance(a); const y = luminance(b)
-    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
-  }
-  const pairs = [
-    ['foreground', 'background'],
-    ...['card', 'popover', 'primary', 'secondary', 'muted', 'accent', 'destructive']
-      .map((role) => [`${role}-foreground`, role]),
-    ['muted-foreground', 'background']
-  ]
-  for (const [fg, bg] of pairs) {
-    const ratio = contrast(block[`--ts-${fg}`], block[`--ts-${bg}`])
-    check(ratio >= 4.5, `${key} ${fg}/${bg} contrast ${ratio.toFixed(2)} < 4.5`)
+const SKINS = ['paper', 'ink', 'classic']
+const MODES = ['system', 'light', 'dark']
+check(blocks.size === 6, `expected 6 skin x resolved-theme blocks (3 skins x light/dark), got ${blocks.size}`)
+let minContrast = Infinity
+for (const skin of SKINS) {
+  for (const theme of ['light', 'dark']) {
+    const key = `${skin}/${theme}`
+    const block = blocks.get(key)
+    check(Boolean(block), `missing semantic block ${key}`)
+    if (!block) continue
+    for (const role of roles) check(typeof block[`--ts-${role}`] === 'string', `${key} missing --ts-${role}`)
+    for (const role of ['card', 'popover', 'primary', 'secondary', 'muted', 'accent', 'destructive']) {
+      check(typeof block[`--ts-${role}-foreground`] === 'string', `${key} missing --ts-${role}-foreground`)
+    }
+    const luminance = (hex) => {
+      const channels = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+        .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+      return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+    }
+    const contrast = (a, b) => {
+      const x = luminance(a); const y = luminance(b)
+      return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
+    }
+    const pairs = [
+      ['foreground', 'background'],
+      ...['card', 'popover', 'primary', 'secondary', 'muted', 'accent', 'destructive']
+        .map((role) => [`${role}-foreground`, role]),
+      ['muted-foreground', 'background']
+    ]
+    for (const [fg, bg] of pairs) {
+      const ratio = contrast(block[`--ts-${fg}`], block[`--ts-${bg}`])
+      minContrast = Math.min(minContrast, ratio)
+      check(ratio >= 4.5, `${key} ${fg}/${bg} contrast ${ratio.toFixed(2)} < 4.5`)
+    }
   }
 }
+// 3 skins x 3 modes = 9 combinations all resolvable by the single first-frame resolver
+const validSkinsMatch = /VALID_SKINS\s*=\s*\[([^\]]+)\]/.exec(firstFrame)
+const validModesMatch = /VALID_MODES\s*=\s*\[([^\]]+)\]/.exec(firstFrame)
+const resolvedSkins = (validSkinsMatch?.[1] ?? '').split(',').map((item) => item.trim().replace(/['"]/g, '')).filter(Boolean)
+const resolvedModes = (validModesMatch?.[1] ?? '').split(',').map((item) => item.trim().replace(/['"]/g, '')).filter(Boolean)
+check(JSON.stringify(resolvedSkins) === JSON.stringify(SKINS), `first-frame VALID_SKINS must be ${SKINS.join(',')}, got ${resolvedSkins.join(',')}`)
+check(JSON.stringify(resolvedModes) === JSON.stringify(MODES), `first-frame VALID_MODES must be ${MODES.join(',')}, got ${resolvedModes.join(',')}`)
+const appearanceSource = readFileSync(join(themeDir, 'appearance.ts'), 'utf8')
+for (const skin of SKINS) {
+  check(appearanceSource.includes(`'${skin}'`), `appearance.ts does not accept skin ${skin}`)
+  check(shellTsx.includes(`id: '${skin}'`), `shell skin switch missing ${skin}`)
+}
+// classic hard-edge Global overrides: radius 0-2px, flat (no blur) shadows, instant states
+const classicGlobal = /html\[data-skin='classic'\]\s*\{([\s\S]*?)\}/.exec(tokensCss)
+check(Boolean(classicGlobal), 'missing classic Global override block')
+if (classicGlobal) {
+  const body = classicGlobal[1]
+  for (const token of ['--ts-radius-xs', '--ts-radius-sm', '--ts-radius-md', '--ts-radius-lg']) {
+    const m = new RegExp(`${token}:\\s*(\\d+)px`).exec(body)
+    check(m && Number(m[1]) <= 2, `classic ${token} must be <= 2px`)
+  }
+  for (const token of ['--ts-shadow-1', '--ts-shadow-2', '--ts-shadow-3']) {
+    const m = new RegExp(`${token}:\\s*([^;]+);`).exec(body)
+    check(Boolean(m), `classic missing ${token} override`)
+    if (m) check(!/\d+px\s+\d+px|blur/.test(m[1]) || /^0 0 0 1px /.test(m[1].trim()),
+      `classic ${token} must stay flat (no spread blur): ${m[1].trim()}`)
+  }
+  check(/--ts-duration-fast:\s*0ms/.test(body), 'classic state transitions must be instant')
+}
+for (const theme of ['light', 'dark']) {
+  const block = blocks.get(`classic/${theme}`)
+  if (block) check(block['--ts-shadow-raised'] === 'none', `classic/${theme} raised shadow must be none`)
+}
+const classicBlocks = [...tokensCss.matchAll(/html\[data-skin='classic'\]\[data-theme='(light|dark)'\]/g)].length
+check(classicBlocks === 2, `classic must ship light + dark semantic blocks, got ${classicBlocks}`)
 
 // 3. 组件只消费语义 token
 check(!/#[0-9a-fA-F]{3,8}\b|\brgba?\(/.test(shellCss), 'shell.css contains hardcoded color literal')
@@ -120,4 +162,4 @@ if (failures.length) {
   for (const f of failures) console.error(`  - ${f}`)
   process.exit(1)
 }
-console.log(`[design-tokens] PASS blocks=4 contrast>=4.5:1 single-resolver=true csp-hash=true ico=6 brand=original lucide=ISC`)
+console.log(`[design-tokens] PASS blocks=${blocks.size} combos=${SKINS.length * MODES.length} minContrast=${minContrast.toFixed(2)}:1 single-resolver=true csp-hash=true ico=6 brand=original lucide=ISC classic=hard-edge`)

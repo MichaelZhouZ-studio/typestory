@@ -5,7 +5,7 @@
  * TypeStory 纯函数语法命令经同一 SourceCommandPlan 校验/应用通路执行；
  * 按钮态从 Typst 源码反查后回送外壳，不维护第二份文档模型。
  */
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import type { MutableRefObject, RefObject } from 'react'
 import type { SourceCommandKind, SourceCommandPlan } from '@tylina/document-intelligence'
 import type { TylinaApi } from '@tylina/editor-host/document-intelligence'
@@ -28,6 +28,9 @@ import {
 } from '../editor/source-repository/document-source-candidate'
 import { projectWorkspaceSourceSnapshot } from '../editor/source-repository/editor-state-projection'
 import { readActiveMonacoCommandSelection } from '../source-editor/monaco/active-editor-command'
+import { normalizeFontResource } from '../fonts/model'
+import type { SourceEditorDocument } from '../source-editor/model'
+import type { SourceEditorLanguageServiceSession } from '../source-editor/language-service/session'
 
 const AST_COMMAND_SET: ReadonlySet<string> = new Set(TYPESTORY_AST_COMMANDS)
 
@@ -38,6 +41,8 @@ interface RibbonHookOptions {
   editorStateRef: MutableRefObject<EditorState>
   editorSourceRuntimeRef: MutableRefObject<{ repository: MonacoWorkspaceSourceRepository }>
   documentSourceCommandsRef: RefObject<DocumentSourceCommands>
+  languageServiceSession?: SourceEditorLanguageServiceSession | null
+  sourceEditorDocument?: SourceEditorDocument
 }
 
 function currentSelection(
@@ -86,8 +91,68 @@ export function useTypeStoryRibbon({
   editorState,
   editorStateRef,
   editorSourceRuntimeRef,
-  documentSourceCommandsRef
+  documentSourceCommandsRef,
+  languageServiceSession,
+  sourceEditorDocument
 }: RibbonHookOptions): void {
+  // 本机 FontBook：Tinymist getResources(/fonts) → normalizeFontResource（底座既有原子，唯一数据源）。
+  const fontFamiliesRef = useRef<string[]>([])
+  // 每个语言服务会话只扫描一次 FontBook；sourceEditorDocument 每次按键都会变化，不能作为触发条件。
+  const fontScannedSessionRef = useRef<SourceEditorLanguageServiceSession | null>(null)
+  const withFonts = <T extends { fontFamilies?: string[] }>(state: T): T => (
+    fontFamiliesRef.current.length > 0 ? { ...state, fontFamilies: fontFamiliesRef.current } : state
+  )
+
+  const fontDocumentRef = useRef(sourceEditorDocument)
+  fontDocumentRef.current = sourceEditorDocument
+
+  useEffect(() => {
+    if (!typestoryRibbon || !languageServiceSession) return
+    if (fontScannedSessionRef.current === languageServiceSession) return
+    let cancelled = false
+    let retryTimer: ReturnType<typeof setTimeout> | undefined
+    let attempts = 0
+    const scan = (): void => {
+      const document = fontDocumentRef.current
+      if (!document) {
+        retryTimer = setTimeout(scan, 400)
+        return
+      }
+      fontScannedSessionRef.current = languageServiceSession
+      // 直接走语言服务 client 的只读资源命令：不触发文档同步/重编译，空工作区也不会挂起。
+      void languageServiceSession.client.executeCommand({
+        command: 'tinymist.getResources',
+        args: ['/fonts']
+      }).then((resource) => {
+        if (cancelled) return
+        const names = normalizeFontResource(resource).map((family) => family.name).filter(Boolean)
+        if (names.length === 0) throw new Error('empty FontBook')
+        ;(globalThis as { __tsFontScan?: unknown }).__tsFontScan = { ok: true, count: names.length }
+        if (names.join('\n') === fontFamiliesRef.current.join('\n')) return
+        fontFamiliesRef.current = names
+        const state = editorStateRef.current
+        const selection = currentSelection(state, editorSourceRuntimeRef.current.repository)
+        typestoryRibbon.publishState(withFonts(inspectTypstTextContext({
+          source: selection?.source ?? '',
+          startOffset: selection?.startOffset ?? 0,
+          endOffset: selection?.endOffset ?? 0,
+          revision: state.workspace.sourceRevision
+        })))
+      }).catch((error: unknown) => {
+        if (cancelled) return
+        fontScannedSessionRef.current = null
+        attempts += 1
+        ;(globalThis as { __tsFontScan?: unknown }).__tsFontScan = { ok: false, attempts, error: String((error as { message?: string })?.message ?? error) }
+        // FontBook 暂不可用：下拉退回静态兜底表，稍后重试；不阻断编辑。
+        if (attempts < 5) retryTimer = setTimeout(scan, 1000 * attempts)
+      })
+    }
+    scan()
+    return () => {
+      cancelled = true
+      if (retryTimer) clearTimeout(retryTimer)
+    }
+  }, [typestoryRibbon, languageServiceSession, editorStateRef, editorSourceRuntimeRef])
   useEffect(() => {
     if (!typestoryRibbon) return
 
@@ -106,12 +171,12 @@ export function useTypeStoryRibbon({
         startOffset = plan.selectionStartOffset
         endOffset = plan.selectionEndOffset
       }
-      typestoryRibbon.publishState(inspectTypstTextContext({
+      typestoryRibbon.publishState(withFonts(inspectTypstTextContext({
         source,
         startOffset,
         endOffset,
         revision: state.workspace.sourceRevision
-      }))
+      })))
     }
 
     const applyPureSyntax = async (command: TypeStoryRibbonCommand): Promise<boolean> => {
@@ -209,11 +274,11 @@ export function useTypeStoryRibbon({
     if (!typestoryRibbon) return
     const repository = editorSourceRuntimeRef.current.repository
     const selection = currentSelection(editorState, repository)
-    typestoryRibbon.publishState(inspectTypstTextContext({
+    typestoryRibbon.publishState(withFonts(inspectTypstTextContext({
       source: selection?.source ?? '',
       startOffset: selection?.startOffset ?? 0,
       endOffset: selection?.endOffset ?? 0,
       revision: editorState.workspace.sourceRevision
-    }))
+    })))
   }, [typestoryRibbon, editorState, editorSourceRuntimeRef])
 }

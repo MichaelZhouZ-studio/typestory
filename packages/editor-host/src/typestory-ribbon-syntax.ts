@@ -7,6 +7,7 @@
  */
 import type { SourceCommandPlan } from '@tylina/document-intelligence'
 import {
+  isPlausibleFontFamilyName,
   FONT_FAMILIES,
   FONT_SIZES,
   FONT_WEIGHTS,
@@ -17,8 +18,7 @@ import {
   type TypeStorySyntaxCommand
 } from './typestory-ribbon'
 
-const SYNTAX_VALUE_ALLOWLISTS: Record<TypeStorySyntaxCommand, readonly string[]> = {
-  setFontFamily: FONT_FAMILIES,
+const SYNTAX_VALUE_ALLOWLISTS: Record<Exclude<TypeStorySyntaxCommand, 'setFontFamily'>, readonly string[]> = {
   setFontSize: FONT_SIZES,
   setFontWeight: FONT_WEIGHTS,
   setTextAlign: TEXT_ALIGNMENTS,
@@ -119,7 +119,9 @@ function wrapWithFunction(
 export function preparePureSyntaxCommand(request: SyntaxRequest): SourceCommandPlan | null {
   const { source, startOffset, endOffset, kind, value } = request
   if (!isValidOffsets(source, startOffset, endOffset)) return null
-  if (!SYNTAX_VALUE_ALLOWLISTS[kind].includes(value)) return null
+  if (kind === 'setFontFamily') {
+    if (!isPlausibleFontFamilyName(value)) return null
+  } else if (!SYNTAX_VALUE_ALLOWLISTS[kind].includes(value)) return null
 
   switch (kind) {
     case 'setFontFamily':

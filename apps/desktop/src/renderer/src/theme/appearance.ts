@@ -5,9 +5,10 @@
  */
 import { useEffect, useState } from 'react'
 
-export type TypeStorySkin = 'paper' | 'ink'
+export type TypeStorySkin = 'paper' | 'ink' | 'classic'
 export type TypeStoryMode = 'system' | 'light' | 'dark'
 export type TypeStoryResolved = 'light' | 'dark'
+const SKINS: readonly TypeStorySkin[] = ['paper', 'ink', 'classic']
 
 type ThemeResolver = NonNullable<Window['__typestoryTheme']>
 
@@ -17,7 +18,10 @@ export const TYPESTORY_SKIN_CHANGED_EVENT = 'typestory:skin-changed'
 function readAppearance(): { skin: TypeStorySkin; mode: TypeStoryMode; resolved: TypeStoryResolved } {
   if (typeof window === 'undefined') return { skin: 'paper', mode: 'system', resolved: 'light' }
   const state = window.__typestoryTheme?.apply()
-  const skin = state?.skin === 'ink' ? 'ink' : 'paper'
+  const skin: TypeStorySkin =
+    state?.skin && (SKINS as readonly string[]).includes(state.skin)
+      ? state.skin as TypeStorySkin
+      : 'paper'
   const mode = state?.mode === 'light' || state?.mode === 'dark' ? state.mode : 'system'
   const resolved = state?.resolved === 'dark' ? 'dark' : 'light'
   return { skin, mode, resolved }

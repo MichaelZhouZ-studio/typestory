@@ -122,6 +122,11 @@ if (bodyMatch) {
     `expected ${expectedControls.length} functional home controls, got ${controls.length}`)
 }
 assert(!html.includes('data-testid="typestory-backstage"'), 'backstage must be closed initially')
+assert(html.includes('data-testid="ts-skin-classic"'), 'classic skin option missing')
+assert((html.match(/data-testid="ts-skin-(paper|ink|classic)"/g) ?? []).length === 3, 'expected 3 skin options (paper/ink/classic)')
+assert(!/workspace-sidebar|WorkspaceSidebar|未分组|未命名草稿/i.test(html), 'workspace sidebar leaked into shell markup')
+assert(html.includes('data-testid="ts-cmd-text-color"') && html.includes('data-selection-action="setTextColor"'), 'ribbon text color does not reuse the base TextColorControl atom')
+assert(!/data-testid="ts-cmd-text-color"[^>]*>[\s\S]{0,400}<option/.test(html), 'ribbon text color still renders a second select-based picker')
 
 for (const script of ['verify-design-tokens.mjs', 'verify-ribbon-syntax.mjs']) {
   const check = spawnSync(process.execPath, [join(here, script)], { stdio: 'inherit' })

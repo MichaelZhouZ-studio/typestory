@@ -39,11 +39,24 @@
 - docx 双向、Typst 升 0.15、审阅重做、特色波次与样式包 `.typstyle`。
 - 原生导出对话框与安装向导人工点击（`nativeDialogVerified=false`，待用户补验）；K1–K10 人工验收清单见 `README.md` §9。
 
+## v0.1.2 进行中（阶段一已完成，阶段二未落地）
+
+- **阶段一（已提交）**：
+  - `classic`（经典蓝）作为第三组 Global 取值：三套皮肤 `paper` / `ink` / `classic` × 三模式 = 9 组合，最小对比度 ≥ 5.11:1（classic light 6.38:1 / dark 6.55:1）；硬朗边缘取值逐项写入 `DESIGN.md`；`verify-design-tokens` 扩到 9 组合与 classic 硬边断言。
+  - 移除 Electron 原生应用菜单栏（`Menu.setApplicationMenu(null)`）与「工作区」侧栏（`AppSurface` 不再渲染 `WorkspaceSidebar` / `WorkspaceSidebarDrawer`，`data-workspace-sidebar-collapsed="true"`）。
+  - 全参考库原子库 `docs/ui-atoms.md` + Legacy Audit（29 个已落地控件逐项建表）：字色按钮收敛到底座 `TextColorControl` 原子（唯一取色实现）；字体下拉数据源改为 FontBook（`tinymist.getResources(/fonts)` → `normalizeFontResource`）。
+  - Backstage 四页位置骨架（信息 / 另存为 / 导出 / 更改文件类型）+ `docs/backstage-slots.md`（含资料资产：内置 AI 对话框、API 接口，只登记不实现）。
+  - `docs/word-exclusions.md` 打叉判读基线（截图未到达，逐图编号列标注待补图）。
+
+- **阶段二（未完成，待继续）**：结构化元素按钮（表格单元格原地编辑 / 跨格选区 / 列宽拖拽、图片 resize、题注、公式、脚注、链接、引用、目录）+ 对应闭环断言 + capability-map 五列更新。
+- **v0.1.2 还欠什么**：阶段二全部；E2E 9 组合与字体/取色器闭环真机复跑；版本号 0.1.2 同步、安装包 `TypeStory-0.1.2-win-x64.exe` + 两枚 Ed25519 签名 + `latest.json`、tag `v0.1.2`、GitHub Release、终报 `docs/reports/v0.1.2-final.md`、人工验收 L1–L13。
+
 ## 后续版本顺序（固定，不跳号合并）
 
-### v0.1.2 — 结构化元素
+### v0.1.2 — 结构化元素（阶段二，进行中）
 
 - 沿 `docs/capability-map.md` 接入链接、图片、表格、列表嵌套等结构化元素的语法能力按钮；每个按钮保持"点击 → 语法补丁 → 重编译"闭环。
+- 阶段一（外壳归位 + classic 皮肤 + 原子化复用 + Backstage 位置骨架）已完成并提交。
 
 ### v0.1.3 — 单文件容器 `.typk` 双击打开与全生命周期（**产品硬红线**）
 

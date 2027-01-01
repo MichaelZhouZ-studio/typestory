@@ -7,8 +7,6 @@ import { ConnectedTemplateGallery } from "../templates/gallery/connected";
 import { ExportToolModal } from "../export/tool-ui";
 import { QuickExportNotice } from "../export/quick-notice";
 import { SymbolPalettePopover } from "../symbols/ui";
-import { WorkspaceSidebar } from "../workspace/sidebar-ui";
-import { WorkspaceSidebarDrawer } from '../workspace/sidebar-drawer'
 import { useCompactViewport, useVisibleViewport } from './compact-viewport'
 import { WorkspaceSessionRestoringSurface } from "../workspace/session-surface";
 import { WorkspaceNoMainDocumentSurface } from "../document/preview-pane";
@@ -104,48 +102,15 @@ export function AppSurface(view: ReturnType<typeof useAppViewModel>): JSX.Elemen
       data-compile-status={editorState.compileStatus}
       data-provider-status={isProviderUnavailable ? 'unavailable' : 'available'}
       data-rendered-event={TYLINA_RENDERED_EVENT}
-      data-workspace-sidebar-collapsed={isWorkspaceSidebarCollapsed ? 'true' : 'false'}
+      data-workspace-sidebar-collapsed="true"
       data-color-theme={resolvedTheme}
       data-color-theme-preference={colorThemePreference}
       data-locale={locale}
       data-locale-preference={localePreference}
       data-smooth-caret-animation={smoothCaretAnimationEnabled ? 'true' : 'false'}
     >
-      <WorkspaceSidebarDrawer open={!isWorkspaceSidebarCollapsed} onClose={() => setWorkspaceSidebarCollapsed(true)}>
-      <WorkspaceSidebar
-        entryIssue={workspaceEntryIssue} onDismissEntryIssue={dismissWorkspaceEntryIssue}
-        model={workspaceSidebarModel} nodesOpenRequestId={nodesOpenRequestId}
-        isSourceVisible={workspaceSessionSurfaceKind !== 'restoring' && shouldShowSplitSurface}
-        onRequestOpenItem={handleRequestOpenItem} onCreateDraft={() => {
-          handleCreateDraftWorkspace(); if (compact) setWorkspaceSidebarCollapsed(true)
-        }}
-        onOpenTemplateGallery={() => {
-          setTemplateGalleryInitialSelectedSpec(null)
-          setIsTemplateGalleryOpen(true)
-        }}
-        onOpenRecentEntry={(entry) => { handleOpenRecentEntry(entry); if (compact) setWorkspaceSidebarCollapsed(true) }} onDeleteRecentEntry={handleDeleteRecentEntry}
-        onRenameRecentEntry={handleRenameRecentEntry}
-        onOpenSourceFile={handleOpenWorkspaceSourceFile}
-        onSwitchMainFile={(path) => { handleSwitchWorkspaceMainFile(path); if (compact) setWorkspaceSidebarCollapsed(true) }}
-        onToggleMainFile={handleToggleWorkspaceMainFile} onToggleDocumentFileInvisible={handleToggleDocumentFileInvisible}
-        onToggleDocumentFileFocus={handleToggleDocumentFileFocus}
-        onCreateWorkspaceEntry={handleCreateWorkspaceEntry} onRenameWorkspaceEntry={handleRenameWorkspaceEntry}
-        onMoveWorkspaceEntry={handleMoveWorkspaceEntry} onImportWorkspaceEntries={handleImportWorkspaceEntries}
-        onImportWorkspaceFiles={workspacePersistence?.importWorkspaceFiles ? handleImportWorkspaceFiles : undefined}
-        resolveDroppedFilePath={workspacePersistence?.resolveDroppedFilePath}
-        resolveFileSearchContent={resolveFileSearchContent} fileRevealRequest={workspaceFileRevealRequest}
-        onDeleteWorkspaceEntry={handleDeleteWorkspaceEntry}
-        onRevealWorkspacePath={workspacePersistence?.revealWorkspacePath ? handleRevealWorkspacePath : undefined}
-        onShowWorkspacePathInfo={handleShowWorkspacePathInfo}
-        onOpenWorkspacePath={handleOpenWorkspacePath}
-        onCopyWorkspacePath={handleCopyWorkspacePath}
-        onCopyWorkspaceText={handleCopyWorkspaceText}
-        tooling={workspaceSidebarTooling}
-        slides={slidesWorkspace}
-        outlineView={outlineSidebarView.view}
-        onOutlineViewChange={outlineSidebarView.setView}
-      />
-      </WorkspaceSidebarDrawer>
+      {/* TypeStory v0.1.2 P0-3：移除「工作区」侧栏（底座目录型工作区泄漏 UI）与抽屉。*/}
+      {/* 文档生命周期归 Backstage 位置骨架；内部临时工作目录对用户完全不可见。*/}
       <EditorInteractionShell
         terminalApi={workspaceTerminal} agentApi={workspaceAgent}
         agentSelectionContext={workspaceAgentSelection.context}
@@ -320,7 +285,7 @@ export function AppSurface(view: ReturnType<typeof useAppViewModel>): JSX.Elemen
           onStay={documentPreambleArea.dismissOpenPrompt}
         />
         {workspaceSessionSurfaceKind === 'editor' ? <GettingStarted locale={locale}
-          onWorkspace={host?.workspaceNavigation === false ? undefined : () => setWorkspaceSidebarCollapsed(false)}
+          onWorkspace={undefined}
           onTemplates={templateGallery ? () => {
             setTemplateGalleryInitialSelectedSpec(null)
             setIsTemplateGalleryOpen(true)

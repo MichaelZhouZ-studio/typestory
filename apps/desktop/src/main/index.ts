@@ -54,7 +54,6 @@ import {
 import {
   createTemplateWorkspaceMaterializer
 } from './template-gallery/materializer'
-import { createApplicationMenuTemplate } from './application/menu'
 import { EDITOR_COMMAND_CHANNELS } from '@tylina/editor-host/editor-commands'
 import {
   TYPESTORY_RIBBON_CHANNELS,
@@ -716,154 +715,15 @@ app.on('will-quit', () => {
   templateLanguageService.dispose?.()
 })
 
-async function refreshApplicationMenu(): Promise<void> {
-  const state = await templateGalleryService.loadMenuState().catch(() => null)
-  const locale = resolveAppLocale(localePreference, app.getLocale())
-  Menu.setApplicationMenu(
-    Menu.buildFromTemplate(
-      createApplicationMenuTemplate({
-        appName: app.name,
-        platform: process.platform,
-        templateState: state ?? null,
-        whitespaceHintDisplay,
-        documentBlockControlMode,
-        documentEnterBehavior,
-        smoothCaretAnimationEnabled,
-        externalEditAnimationMode,
-        colorTheme,
-        mathConversion,
-        locale,
-        localePreference,
-        displayState: applicationMenuDisplayState,
-        fileState: applicationMenuFileState,
-        quickPptxAvailable,
-        onSetWhitespaceHintDisplay: setWhitespaceHintDisplay,
-        onSetDocumentBlockControlMode: setDocumentBlockControlMode,
-        onSetDocumentEnterBehavior: setDocumentEnterBehavior,
-        onSetSmoothCaretAnimation: setSmoothCaretAnimation,
-        onSetExternalEditAnimationMode: setExternalEditAnimationMode,
-        onSetColorTheme: setColorTheme,
-        onSetMathConversion: setMathConversion,
-        onSetLocale: setLocalePreference,
-        onOpenSettings: () => showRendererAction(
-          EDITOR_SETTINGS_CHANNELS.showSettings
-        ),
-        onOpenTemplateGallery: () => showTemplateGallery(null),
-        onOpenTemplate: (template) => showTemplateGallery({ spec: template.spec }),
-        onOpenQuiver: () => showRendererAction(EDITOR_TOOLS_CHANNELS.showQuiver),
-        onOpenMathEditor: () => showRendererAction(EDITOR_TOOLS_CHANNELS.showMathEditor),
-        onOpenTableEditor: () => showRendererAction(EDITOR_TOOLS_CHANNELS.showTableEditor),
-        onOpenMermaidEditor: () => showRendererAction(EDITOR_TOOLS_CHANNELS.showMermaidEditor),
-        onOpenQuickInsert: () => showRendererAction(EDITOR_TOOLS_CHANNELS.showQuickInsert),
-        onOpenDocumentReuse: () => showRendererAction(
-          EDITOR_TOOLS_CHANNELS.showDocumentReuse
-        ),
-        onOpenPackagePrefix: () => showRendererAction(EDITOR_TOOLS_CHANNELS.showPackagePrefix),
-        onOpenTheoremInsertion: () => showRendererAction(
-          EDITOR_TOOLS_CHANNELS.showTheoremInsertion
-        ),
-        onOpenDocumentSetup: () => showRendererAction(EDITOR_TOOLS_CHANNELS.showDocumentSetup),
-        onInsertContent: (command) => showRendererAction(
-          EDITOR_COMMAND_CHANNELS.insertMarkup,
-          command
-        ),
-        onPasteClipboardImage: insertClipboardImage,
-        onInsertLocalImage: () => void insertLocalImage(locale),
-        onOpenSymbolPalette: () => showRendererAction(SYMBOL_PALETTE_CHANNELS.show),
-        onOpenAgent: () => showRendererAction(WORKSPACE_AGENT_CHANNELS.show),
-        onOpenFonts: () => showRendererAction(EDITOR_TOOLS_CHANNELS.showFonts),
-        onOpenStatistics: () => showRendererAction(EDITOR_TOOLS_CHANNELS.showStatistics),
-        onOpenProfiling: () => showRendererAction(EDITOR_TOOLS_CHANNELS.showProfiling),
-        onQuickExportPdf: () => showExportAction(EXPORT_CHANNELS.quickPdf),
-        onQuickExportPptx: () => showExportAction(EXPORT_CHANNELS.quickPptx),
-        onOpenExportTool: () => showExportAction(EXPORT_CHANNELS.showTool),
-        onOpenImportTool: () => showRendererAction(CONTENT_IMPORT_CHANNELS.showTool),
-        onNewDraft: () => showRendererAction(APPLICATION_MENU_CHANNELS.newDraft),
-        onOpenRepository: () => showRendererAction(WORKSPACE_LINK_CHANNELS.show),
-        onOpenWorkspaceItem: (kind) => showRendererAction(
-          APPLICATION_MENU_CHANNELS.openWorkspaceItem,
-          kind
-        ),
-        onOpenRecentEntry: (entry) => showRendererAction(
-          APPLICATION_MENU_CHANNELS.openRecentEntry,
-          entry
-        ),
-        onSaveWorkspace: () => showRendererAction(
-          APPLICATION_MENU_CHANNELS.saveWorkspace
-        ),
-        onSaveWorkspaceAs: () => showRendererAction(
-          APPLICATION_MENU_CHANNELS.saveWorkspaceAs
-        ),
-        onTogglePreambleArea: () => showRendererAction(
-          EDITOR_COMMAND_CHANNELS.togglePreambleArea
-        ),
-        onSetSplitView: (visible) => showRendererAction(
-          APPLICATION_MENU_CHANNELS.setSplitView,
-          visible
-        ),
-        onSetSlidesMode: (visible) => showRendererAction(
-          APPLICATION_MENU_CHANNELS.setSlidesMode,
-          visible
-        ),
-        onSetSidebarVisible: (visible) => showRendererAction(
-          APPLICATION_MENU_CHANNELS.setSidebarVisible,
-          visible
-        ),
-        onShowNodes: () => showRendererAction(APPLICATION_MENU_CHANNELS.showNodes),
-        onSetAgentVisible: (visible) => showRendererAction(
-          WORKSPACE_AGENT_CHANNELS.setPanelOpen,
-          visible
-        ),
-        onSetTerminalVisible: (visible) => showRendererAction(
-          WORKSPACE_TERMINAL_CHANNELS.setPanelOpen,
-          visible
-        ),
-        onOpenPresenter: () => showRendererAction(PRESENTER_CHANNELS.show),
-        onUndo: () => showRendererAction(EDITOR_COMMAND_CHANNELS.undo),
-        onRedo: () => showRendererAction(EDITOR_COMMAND_CHANNELS.redo),
-        onSelectAll: () => showRendererAction(EDITOR_COMMAND_CHANNELS.selectAll),
-        onFind: () => showRendererAction(APPLICATION_MENU_CHANNELS.find),
-        onFindNext: () => showRendererAction(APPLICATION_MENU_CHANNELS.findNext),
-        onFindPrevious: () => showRendererAction(APPLICATION_MENU_CHANNELS.findPrevious),
-        onPaste: (mode) => showRendererAction(
-          EDITOR_COMMAND_CHANNELS.paste,
-          { mode, payload: readEditorClipboardPayload(clipboard) }
-        ),
-        onFormat: (command) => showRendererAction(
-          EDITOR_COMMAND_CHANNELS.format,
-          command
-        ),
-        onFormatDocument: () => showRendererAction(
-          EDITOR_COMMAND_CHANNELS.formatDocument
-        ),
-        onOpenHistory: () => showRendererAction(WORKSPACE_HISTORY_CHANNELS.show),
-        onToggleTerminalMaximized: () => showRendererAction(
-          WORKSPACE_TERMINAL_CHANNELS.toggleMaximized
-        ),
-        onNewTerminal: () => showRendererAction(
-          WORKSPACE_TERMINAL_CHANNELS.newSession
-        ),
-        onCloseActiveTerminal: () => showRendererAction(
-          WORKSPACE_TERMINAL_CHANNELS.closeActiveSession
-        ),
-        onNextTerminal: () => showRendererAction(
-          WORKSPACE_TERMINAL_CHANNELS.nextSession
-        ),
-        onPreviousTerminal: () => showRendererAction(
-          WORKSPACE_TERMINAL_CHANNELS.previousSession
-        ),
-        onOpenHelpDocument: (documentId) => {
-          void helpDocumentActions.openDocument(documentId, locale)
-        },
-        onOpenWebsite: helpDocumentActions.openWebsite,
-        onOpenFeedback: helpDocumentActions.openFeedback,
-        onOpenAbout: () => showRendererAction(
-          EDITOR_TOOLS_CHANNELS.showAbout,
-          { version: desktopPackage.version }
-        )
-      })
-    )
-  )
+/**
+ * TypeStory（v0.1.2 P0-2）：移除 Electron 原生应用菜单栏。
+ * 原「文件/编辑/格式/插入/模板/工具/显示/窗口/帮助」的功能按 Word 逻辑归位到
+ * Ribbon 与 Backstage（逐项映射见 docs/reports/v0.1.2-final.md）；保留函数名供既有调用点使用，
+ * 此处恒为 null：没有原生菜单条，不存在同一功能两套入口。
+ */
+function refreshApplicationMenu(): Promise<void> {
+  Menu.setApplicationMenu(null)
+  return Promise.resolve()
 }
 
 function hasClipboardText(payload: EditorClipboardPayload): boolean {

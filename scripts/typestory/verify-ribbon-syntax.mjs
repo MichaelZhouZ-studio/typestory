@@ -141,6 +141,29 @@ const colorState = syntax.inspectTypstTextContext({
 assert(colorState.textColor === '#0969da', `text color readback failed: ${colorState.textColor}`)
 assert(colorState.activeCommands.includes('setTextColor:#0969da'), 'text color active command missing')
 
+// FontBook 字体：真实本机家族名可写入语法补丁；危险/非法名称拒绝（v0.1.2 P0-4A）
+const installedFont = 'Microsoft YaHei'
+const fontPlan = syntax.preparePureSyntaxCommand({
+  source: base, startOffset: start, endOffset: end, kind: 'setFontFamily', value: installedFont
+})
+assert(fontPlan !== null, 'installed font family was rejected')
+if (fontPlan) {
+  const patched = applyPlan(base, fontPlan)
+  assert(patched.includes('#text(font: "' + installedFont + '")['), 'font patch unexpected: ' + patched)
+  const state = syntax.inspectTypstTextContext({
+    source: patched,
+    startOffset: fontPlan.selectionStartOffset,
+    endOffset: fontPlan.selectionEndOffset,
+    revision: 1
+  })
+  assert(state.activeCommands.includes('setFontFamily:' + installedFont), 'font readback failed: ' + JSON.stringify(state.activeCommands))
+}
+for (const bad of ['', '   ', 'Bad"Name', 'Bad\nName', 'A'.repeat(129)]) {
+  assert(syntax.preparePureSyntaxCommand({
+    source: base, startOffset: start, endOffset: end, kind: 'setFontFamily', value: bad
+  }) === null, 'invalid font family accepted: ' + JSON.stringify(bad))
+}
+
 // 非法输入必须拒绝（不产生语法补丁）
 assert(syntax.preparePureSyntaxCommand({ source: base, startOffset: 0, endOffset: 3, kind: 'setFontSize', value: '99pt' }) === null, 'invalid size accepted')
 assert(syntax.preparePureSyntaxCommand({ source: base, startOffset: -1, endOffset: 3, kind: 'setFontSize', value: '12pt' }) === null, 'negative offset accepted')

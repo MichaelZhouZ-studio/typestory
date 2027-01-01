@@ -12,10 +12,10 @@ import {
   FONT_WEIGHTS,
   LINE_SPACINGS,
   PARAGRAPH_SPACINGS,
-  TEXT_COLORS,
   type TypeStoryRibbonCommand,
   type TypeStoryRibbonState
 } from '@tylina/editor-host/typestory-ribbon'
+import { TextColorControl } from '@tylina/editor/text-color-control'
 import { LucideIcon, type LucideName } from './LucideIcon'
 
 const EMPTY_STATE: TypeStoryRibbonState = {
@@ -81,15 +81,6 @@ const STYLE_BUTTONS: ToolButtonSpec[] = [
   { id: 'heading-2', label: '标题 2', icon: 'heading-2', command: { kind: 'setHeading2' }, activeKey: 'setHeading2' },
   { id: 'heading-3', label: '标题 3', icon: 'heading-3', command: { kind: 'setHeading3' }, activeKey: 'setHeading3' }
 ]
-
-const COLOR_LABELS: Record<string, string> = {
-  '#24292f': '墨黑',
-  '#cf222e': '朱红',
-  '#0969da': '墨蓝',
-  '#1a7f37': '松绿',
-  '#8250df': '紫罗兰',
-  '#bc4c00': '赭橙'
-}
 
 const STYLE_OPTIONS = [
   { value: 'paragraph', label: '正文', kind: 'setParagraph', activeKey: 'setParagraph' },
@@ -179,6 +170,8 @@ export function RibbonHomeControls({ group }: { group: string }): ReactElement |
   }, [])
 
   const active = new Set(state.activeCommands)
+  // 真实本机 FontBook 优先；尚未回填时退回静态兜底表。
+  const fontFamilies = state.fontFamilies && state.fontFamilies.length > 0 ? state.fontFamilies : FONT_FAMILIES
 
   if (group === '剪贴板') {
     return (
@@ -196,7 +189,7 @@ export function RibbonHomeControls({ group }: { group: string }): ReactElement |
         <div className="tsRibbonRow">
           <ToolSelect
             testId="ts-cmd-font-family" label="字体" value={state.fontFamily}
-            options={FONT_FAMILIES.map((family) => ({ value: family, label: family }))}
+            options={fontFamilies.map((family) => ({ value: family, label: family }))}
             onSelect={(value) => execute({ kind: 'setFontFamily', value })}
           />
           <ToolSelect
@@ -214,11 +207,25 @@ export function RibbonHomeControls({ group }: { group: string }): ReactElement |
           {FONT_BUTTONS.map((spec) => (
             <ToolButton key={spec.id} spec={spec} active={Boolean(spec.activeKey && active.has(spec.activeKey))} />
           ))}
-          <ToolSelect
-            testId="ts-cmd-text-color" label="颜色" value={state.textColor}
-            options={TEXT_COLORS.map((color) => ({ value: color, label: COLOR_LABELS[color] ?? color }))}
-            onSelect={(value) => execute({ kind: 'setTextColor', value })}
-          />
+          <span className="tsRibbonColorHost" data-testid="ts-cmd-text-color-state" data-value={state.textColor}>
+            <TextColorControl
+              contextKey={`${state.revision}:${state.selectionStart}:${state.selectionEnd}`}
+              triggerClassName="tsRibbonControl tsRibbonColorTrigger"
+              triggerTestId="ts-cmd-text-color"
+              triggerContent={<LucideIcon name="palette" size={15} />}
+              labels={{
+                trigger: '字体颜色',
+                palette: '调色盘',
+                hue: '色相',
+                hexColor: '十六进制颜色',
+                applyColor: '应用颜色',
+                red: '红',
+                green: '绿',
+                blue: '蓝'
+              }}
+              onColor={(color) => execute({ kind: 'setTextColor', value: color })}
+            />
+          </span>
         </div>
       </div>
     )

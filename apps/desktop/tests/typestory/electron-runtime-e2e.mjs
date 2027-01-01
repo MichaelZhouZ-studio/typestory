@@ -226,7 +226,7 @@ try {
   result.checks.firstFrameTheme = firstFrameCheck
 
   const matrix = []
-  for (const skin of ['paper', 'ink']) {
+  for (const skin of ['paper', 'ink', 'classic']) {
     await win.click(`[data-testid="ts-skin-${skin}"]`)
     for (const mode of ['light', 'dark', 'system']) {
       await win.click(`[data-testid="ts-mode-${mode}"]`)
@@ -238,12 +238,23 @@ try {
           resolved: attrs.theme,
           colorScheme: document.documentElement.style.colorScheme,
           background: getComputedStyle(document.body).backgroundColor,
-          token: getComputedStyle(document.documentElement).getPropertyValue('--ts-background').trim()
+          token: getComputedStyle(document.documentElement).getPropertyValue('--ts-background').trim(),
+          radiusMd: getComputedStyle(document.documentElement).getPropertyValue('--ts-radius-md').trim(),
+          shadowRaised: getComputedStyle(document.documentElement).getPropertyValue('--ts-shadow-raised').trim()
         }
       })
       if (observed.skin !== skin || observed.mode !== mode ||
           observed.colorScheme !== observed.resolved || !observed.token) {
         throw new Error(`skin x mode mismatch (${skin}/${mode}): ${JSON.stringify(observed)}`)
+      }
+      if (skin === 'classic') {
+        // classic 硬朗边缘：极小圆角（<=2px）、无发散阴影（raised 为空或 none）
+        if (!/^0|1|2/.test(observed.radiusMd) || Number.parseFloat(observed.radiusMd) > 2) {
+          throw new Error(`classic radius must be <=2px, got ${observed.radiusMd}`)
+        }
+        if (observed.shadowRaised && observed.shadowRaised !== 'none') {
+          throw new Error(`classic raised shadow must be none, got ${observed.shadowRaised}`)
+        }
       }
       matrix.push(observed)
     }
@@ -325,10 +336,16 @@ try {
       functionalButtons: root
         ? [...root.querySelectorAll('button')].filter((button) => button.getAttribute('data-testid') !== 'ts-backstage-close').length
         : -1,
+      pages: root?.querySelectorAll('[data-testid^="ts-backstage-page-"]').length ?? -1,
+      slots: root?.querySelectorAll('[data-testid="ts-backstage-slot"]').length ?? -1,
+      slotsWithoutOwner: root
+        ? [...root.querySelectorAll('[data-testid="ts-backstage-slot"]')].filter((slot) => !slot.getAttribute('data-owner')).length
+        : -1,
       mentionsSingleFile: root?.textContent?.includes('.typk') ?? false
     }
   })
-  if (backstage.placeholders !== 9 || backstage.functionalButtons !== 0 || !backstage.mentionsSingleFile) {
+  if (backstage.placeholders !== 9 || backstage.functionalButtons !== 0 || !backstage.mentionsSingleFile ||
+      backstage.pages !== 4 || backstage.slots < 14 || backstage.slotsWithoutOwner !== 0) {
     throw new Error(`Backstage shell audit failed: ${JSON.stringify(backstage)}`)
   }
   await screenshot(win, '01-shell-backstage.png')
@@ -515,9 +532,9 @@ try {
       readback: () => document.querySelector('[data-testid="ts-cmd-font-size"]')?.value === '24pt'
     },
     {
-      label: 'text-color', testId: 'ts-cmd-text-color', action: 'select', value: '#0969da',
-      expect: /#text\(fill:\s*rgb\("#0969da"\)\)\[/i,
-      readback: () => document.querySelector('[data-testid="ts-cmd-text-color"]')?.value === '#0969da'
+      label: 'text-color', testId: 'ts-cmd-text-color', action: 'color', value: '#cf222e',
+      expect: /#text\(fill:\s*rgb\("#cf222e"\)\)\[/i,
+      readback: () => (document.querySelector('[data-testid="ts-cmd-text-color-state"]')?.getAttribute('data-value') ?? '').toLowerCase() === '#cf222e'
     },
     {
       label: 'align-center', testId: 'ts-cmd-align-center', action: 'click',
@@ -547,6 +564,23 @@ try {
     await selectBodyRun()
     if (item.action === 'select') {
       await win.selectOption(`[data-testid="${item.testId}"]`, item.value)
+    } else if (item.action === 'color') {
+      await win.click(`[data-testid="${item.testId}"]`)
+      await win.waitForSelector('.documentTextColorPopover', { timeout: 5_000 })
+      const picker = await win.evaluate(() => {
+        const pop = document.querySelector('.documentTextColorPopover')
+        return {
+          swatches: pop?.querySelectorAll('.documentTextColorSwatches > button').length ?? -1,
+          hexInput: Boolean(pop?.querySelector('.documentTextColorHexInput')),
+          rgbInputs: pop?.querySelectorAll('.documentTextColorRgbRow input').length ?? -1,
+          apply: Boolean(pop?.querySelector('.documentTextColorApplyButton')),
+          paletteButton: Boolean(pop?.querySelector('.documentTextColorPaletteButton'))
+        }
+      })
+      if (picker.swatches !== 8 || !picker.hexInput || picker.rgbInputs !== 3 || !picker.apply || !picker.paletteButton) {
+        throw new Error(`text color picker atom incomplete: ${JSON.stringify(picker)}`)
+      }
+      await win.click(`.documentTextColorSwatches > button[aria-label="${item.value}"]`)
     } else {
       await win.click(`[data-testid="${item.testId}"]`)
     }
@@ -582,6 +616,47 @@ try {
     await win.click('[data-testid="ts-cmd-undo"]')
     await waitForFile((text) => text === before, 20_000, `ribbon ${item.label} undo restores source`)
   }
+  // --- 本机字体枚举：下拉来自 FontBook（不再是硬编码 5 项），选中后真实排版变化 ---
+  const fontFamilies = await win.evaluate(() => {
+    const select = document.querySelector('[data-testid="ts-cmd-font-family"]')
+    return select ? [...select.options].map((option) => option.value).filter(Boolean) : []
+  })
+  result.checks.fontFamilies = {
+    count: fontFamilies.length,
+    hasCjkFont: fontFamilies.some((name) => /yahei|simsun|dengxian|songti|heiti|noto.*cjk/i.test(name)),
+    sample: fontFamilies.slice(0, 6)
+  }
+  if (fontFamilies.length <= 5) {
+    throw new Error(`font dropdown still limited to the static fallback list: ${JSON.stringify(fontFamilies)}`)
+  }
+  if (!result.checks.fontFamilies.hasCjkFont) {
+    throw new Error(`font dropdown has no CJK family from FontBook: ${JSON.stringify(fontFamilies.slice(0, 12))}`)
+  }
+  {
+    const before = normalizeEol(readFileSync(mainFile, 'utf8'))
+    await selectBodyRun()
+    await win.selectOption('[data-testid="ts-cmd-font-family"]', 'Microsoft YaHei')
+    const patched = await waitForFile(
+      (text) => text !== before && /#text\(font:\s*"Microsoft YaHei"\)\[/.test(text),
+      20_000,
+      'font family syntax patch'
+    )
+    await waitForRenderedDocument(win, { timeout: 25_000 })
+    await win.waitForFunction(
+      () => document.querySelector('[data-testid="ts-cmd-font-family"]')?.value === 'Microsoft YaHei',
+      null,
+      { timeout: 12_000 }
+    )
+    result.checks.fontFamilyClosedLoop = {
+      value: 'Microsoft YaHei',
+      patched: patched.includes('#text(font: "Microsoft YaHei")['),
+      rendered: true,
+      readback: true
+    }
+    await win.click('[data-testid="ts-cmd-undo"]')
+    await waitForFile((text) => text === before, 20_000, 'font family undo restores source')
+  }
+
   // 重做后仍可回退，证明按钮走的是 Monaco canonical undo 栈
   await selectBodyRun()
   await win.click('[data-testid="ts-cmd-bold"]')
@@ -592,7 +667,7 @@ try {
 
   // 2 皮肤 × 2 外观组合下按钮态与图标可读（语义 token 生效且不重挂）
   const ribbonAppearance = []
-  for (const skin of ['paper', 'ink']) {
+  for (const skin of ['paper', 'ink', 'classic']) {
     await win.click(`[data-testid="ts-skin-${skin}"]`)
     for (const mode of ['light', 'dark']) {
       await win.click(`[data-testid="ts-mode-${mode}"]`)

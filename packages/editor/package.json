@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.tsx",
     "./theme-bootstrap": "./src/theme-bootstrap.ts",
-    "./presenter": "./src/presenter/index.tsx"
+    "./presenter": "./src/presenter/index.tsx",
+    "./text-color-control": "./src/document/text-color-control.tsx"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

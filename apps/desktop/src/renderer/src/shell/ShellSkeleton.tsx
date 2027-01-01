@@ -1,7 +1,7 @@
 /**
  * TypeStory 自有代码（BSL 1.1，见仓库根 LICENSE）。
  *
- * Word 式 Ribbon / Backstage 外壳（v0.1.1 定皮轮）。
+ * Word 式 Ribbon / Backstage 外壳（v0.1.1 定皮轮；v0.1.2 加 classic 皮肤与 Backstage 四页位置骨架）。
  * 7 个选项卡名称与顺序保持冻结；外观只消费语义 token（--ts-*），
  * 不写色值、不新增第二套布局。阶段二文本段落按钮经 RibbonHomeControls 接入。
  */
@@ -29,6 +29,70 @@ const RIBBON_TABS: RibbonTab[] = [
 ]
 
 const BACKSTAGE_ITEMS = ['信息', '新建', '打开', '保存', '另存为', '打印', '导出', '账户', '选项']
+
+/**
+ * Backstage 四页位置骨架（v0.1.2 P0-6）。
+ * 位置只以「导航项 + 分组容器 + 空态说明 + 台账条目」表达：
+ * 不渲染成可交互按钮、不弹「尚未实现」。归属轮次见 docs/backstage-slots.md。
+ */
+interface BackstageSlot {
+  id: string
+  label: string
+  owner: string
+}
+
+interface BackstagePage {
+  id: string
+  title: string
+  lead: string
+  slots: BackstageSlot[]
+}
+
+const BACKSTAGE_PAGES: BackstagePage[] = [
+  {
+    id: 'info',
+    title: '信息',
+    lead: '文档级信息（只读展示位）',
+    slots: [
+      { id: 'properties', label: '属性', owner: 'v0.1.3' },
+      { id: 'protect-document', label: '保护文档', owner: 'v0.1.8' },
+      { id: 'inspect-document', label: '检查文档', owner: 'v0.1.8' },
+      { id: 'version-history', label: '版本历史记录', owner: 'v0.2.x 特色线' },
+      { id: 'manage-document', label: '管理文档', owner: 'v0.1.5' }
+    ]
+  },
+  {
+    id: 'save-as',
+    title: '另存为',
+    lead: '单文件写入位（.typk 容器，v0.1.3 点亮）',
+    slots: [
+      { id: 'locations', label: '位置', owner: 'v0.1.3' },
+      { id: 'file-name', label: '文件名', owner: 'v0.1.3' },
+      { id: 'file-type', label: '文件类型', owner: 'v0.1.3' },
+      { id: 'save', label: '保存', owner: 'v0.1.3' }
+    ]
+  },
+  {
+    id: 'export',
+    title: '导出',
+    lead: '导出位（PDF 能力自 v0.1.0 保留，按钮态待点亮）',
+    slots: [
+      { id: 'create-pdf-xps', label: '创建 PDF/XPS 文档', owner: 'v0.1.2 可点亮 · v0.1.4 复核 XPS' },
+      { id: 'change-file-type', label: '更改文件类型', owner: 'v0.1.6' }
+    ]
+  },
+  {
+    id: 'change-type',
+    title: '更改文件类型',
+    lead: '文件类型位（xps / odt / rtf / md / txt 等按判据归 v0.1.4 不能实现清单）',
+    slots: [
+      { id: 'document-types', label: '文档文件类型', owner: 'v0.1.6（Word 文档 *.docx）' },
+      { id: 'other-types', label: '其他文件类型', owner: 'v0.1.4 不能实现清单' },
+      { id: 'save-as', label: '另存为', owner: 'v0.1.3' }
+    ]
+  }
+]
+
 const MODES: { id: TypeStoryMode; label: string; icon: 'monitor' | 'sun' | 'moon' }[] = [
   { id: 'system', label: '跟随系统', icon: 'monitor' },
   { id: 'light', label: '浅色', icon: 'sun' },
@@ -36,7 +100,8 @@ const MODES: { id: TypeStoryMode; label: string; icon: 'monitor' | 'sun' | 'moon
 ]
 const SKINS: { id: TypeStorySkin; label: string }[] = [
   { id: 'paper', label: '纸页' },
-  { id: 'ink', label: '墨夜' }
+  { id: 'ink', label: '墨夜' },
+  { id: 'classic', label: '经典蓝' }
 ]
 
 export function ShellSkeleton({
@@ -184,22 +249,55 @@ export function ShellSkeleton({
               </h1>
               <p>版本 v{version}</p>
             </header>
-            <nav className="tsBackstageNav" aria-label="Backstage">
-              {BACKSTAGE_ITEMS.map((item) => (
-                <span
-                  key={item}
-                  className="tsBackstageItem"
-                  aria-disabled="true"
-                  data-testid="ts-backstage-placeholder"
-                >
-                  {item}
-                  <em>待接入</em>
-                </span>
-              ))}
-            </nav>
+            <div className="tsBackstageBody">
+              <nav className="tsBackstageNav" aria-label="Backstage">
+                {BACKSTAGE_ITEMS.map((item) => (
+                  <span
+                    key={item}
+                    className="tsBackstageItem"
+                    aria-disabled="true"
+                    data-testid="ts-backstage-placeholder"
+                  >
+                    {item}
+                    <em>待接入</em>
+                  </span>
+                ))}
+              </nav>
+              <div className="tsBackstagePages" aria-label="Backstage 位置骨架">
+                {BACKSTAGE_PAGES.map((page) => (
+                  <section
+                    key={page.id}
+                    className="tsBackstagePage"
+                    data-testid={`ts-backstage-page-${page.id}`}
+                    aria-label={page.title}
+                  >
+                    <header className="tsBackstagePageHeader">
+                      <h2>{page.title}</h2>
+                      <p>{page.lead}</p>
+                    </header>
+                    <div className="tsBackstageSlots">
+                      {page.slots.map((slot) => (
+                        <div
+                          key={`${page.id}-${slot.id}`}
+                          className="tsBackstageSlot"
+                          data-testid="ts-backstage-slot"
+                          data-slot={`${page.id}:${slot.id}`}
+                          data-owner={slot.owner}
+                          aria-disabled="true"
+                        >
+                          <span className="tsBackstageSlotLabel">{slot.label}</span>
+                          <span className="tsBackstageSlotOwner">{slot.owner}</span>
+                          <span className="tsBackstageSlotState">空态 · 待接入</span>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                ))}
+              </div>
+            </div>
             <p className="tsBackstageHint">
-              本轮只冻结外壳：普通用户的打开与保存始终面向一个单文件文档（.typk，v0.1.3 落地）。
-              这里不提供目录型工作区作为默认打开方式，也不填充功能按钮。
+              普通用户打开与保存始终面向一个单文件文档（.typk，v0.1.3 落地）：
+              内部工作目录对用户不可见，这里不提供目录型工作区作为默认打开方式，也不放置任何可点击的占位按钮。
             </p>
             <button
               type="button"
