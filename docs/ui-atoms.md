@@ -32,6 +32,9 @@ License layers (route consensus #5):
 | `createInsertMenuEdit`（插入菜单纯变换） | Tylina (MIT) | `packages/editor/src/editor/insert-menu.ts` | command (`link` / `footnote` / `reference` / `label` / `outline` / `inline-math` / `block-math` …) + source + offsets | 单编辑 `SourceCommandPlan`（edits + 选区） | v0.1.2 阶段二 `insertLink` / `insertFootnote` / `insertReference` / `insertLabel` / `insertToc` / `insertMath:inline|block` 七个按钮 | **Reused**（直接复用底座插入菜单变换，未另写第二份实现） |
 | 底座表格编辑器（`TableSpreadsheetGrid` + `TableEditorModel`） | Tylina (MIT) | `packages/editor/src/editor/table-editor*.tsx` | 表格源码 AST | 单元格原地编辑、跨格选区（`createTableCellRange` / `dragSelection`） | v0.1.2 阶段二 `ts-cmd-edit-table`（经 `typestory:open-table-editor` 事件桥接 `tableEditorController.openSelectedTable()`） | **Reused**（TypeStory 只做入口桥接，不重写表格 UI） |
 | Lucide icon set (ISC, 41 icons) | Lucide v1.98.0 | `apps/desktop/src/renderer/src/assets/icons/lucide/` | icon name | SVG | Ribbon / appearance / 结构化按钮图标（阶段二新增 table / image / link / sigma / list-tree / book-text / quote 7 枚） | Reused |
+| `fflate` ZIP read/write (MIT, existing desktop dependency) | fflate 0.8.3 | `apps/desktop/src/main/typestory-package/service.ts` | ZIP bytes / entries | validated files | `.typk` open / atomic save / write-read digest verification | **Reused** (no new dependency) |
+| typst-pack v2 layout + `[[files]]` SHA-256 sidecar | typst-pack / typkit format spec (MIT/Apache-2.0); A0 `docs/reports/base-assessment.md` §2.1–2.2 | `packages/editor-host/src/typestory-package.ts`, `apps/desktop/src/main/typestory-package/ipc.ts` | manifest + declared files | `TypkOpenResult` / `TypkSaveResult` | Backstage v0.1.3 properties / open / save / save-as actions | **Reused** (standard container, no second document model) |
+| `TypeStoryRibbonState` page-level source readback | TypeStory own (BSL 1.1) | `packages/editor-host/src/typestory-ribbon-syntax.ts` | source + offsets | `pageMargin` / `pageLayout` / `documentTitle` / `activeCommands` | v0.1.3 `RibbonPageControls` 5 controls | **Reused** (same readback atom) |
 | `FontBrowserModal` | Tylina (MIT) | `packages/editor/src/fonts/ui.tsx` | session | — | existing tool modal (not Ribbon) | Kept as-is; Ribbon does not re-implement it |
 | Styling / typography / undo helpers | Tylina | `packages/editor/src/**` | — | — | — | Pending reuse (not attached this round) |
 
@@ -105,3 +108,5 @@ Verdict key: **A** = attach to existing atom; **B** = fix data source; **C** = s
 7. **标题按钮（#27–#29）**：同上，`setHeading1-3` AST 命令已复用，按钮壳自建。
 
 结论：**27 个例外无一存在"底座已有等价零件却不复用"的情况**——所有可复用的命令/变换/数据源原子均已复用（见第 1 节登记表），例外只发生在 Tylina 不具备 Ribbon 展示层这一事实上。v0.1.2 阶段二新增的结构化按钮同样遵循该结论：`createInsertMenuEdit`、底座表格编辑器、`TextColorControl`、FontBook、Lucide 图标全部复用，仅 Ribbon 按钮壳与 `RibbonStructuredControls` 展示层自建（已登记于第 1 节）。
+
+**v0.1.3 向前核查补记**：覆盖全部 46 个已落地控件（29 文本段落 + 12 结构化 + 5 页面级），新增页面级 5 控件仅自建 Ribbon 展示层 `RibbonPageControls`，命令仍经 `TypeStoryRibbonCommand` → `preparePureSyntaxCommand` 唯一通路、按钮态仍由 `inspectTypstTextContext` 源码反查；`.typk` 生命周期复用既有 `fflate` 依赖与 typst-pack v2 标准布局，Backstage v0.1.3 点亮位置复用同一 `typestoryPackage` IPC 原子，无第二模型与第二套实现；「无参考自生成且未挂接原子、无台账原因」= **0**。

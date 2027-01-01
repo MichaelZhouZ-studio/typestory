@@ -90,6 +90,13 @@ npm run verify:update-endpoints
 - `package.desktop-dir`：包装脚本 `scripts/typestory/package-desktop-dir.mjs` 断言主进程/预加载/渲染器产物齐全、上一轮 `win-unpacked` 可逆移出、打包后 `app.asar` 为本轮 mtime 且包含 `out/main/index.js` + `out/preload/index.mjs` + renderer 文件；支持 `TYPESTORY_ELECTRON_DIST` 离线指向本机已缓存的官方 Electron zip（上游 504 时使用，二进制不变）。
 - `e2e.runtime-single-instance`：12 项结构化按钮真机闭环（语法补丁 → 真实渲染 → 源码反查 → 按钮态回显）、3 皮肤 × 2 模式按钮态与图标可读、9 组合皮肤矩阵；重做后重选正文 run 使按钮态测量有确定选区。
 
+## v0.1.3 新增断言（并入既有 8 阶段）
+
+- `contracts.repo-truth`：v0.1.3 Backstage 只点亮 `data-owner="v0.1.3"` 的位置（属性、位置、文件名、文件类型、保存、另存为），其余位置仍不可交互；`tsBackstageAction` 不引入第二模型。
+- `component.shell-ssr`：`verify-ribbon-syntax` 新增 4 项页面级纯函数闭环（setPageMargin / setPageLayout / setDocumentTitle / insertInclude）与前导源码反查、非法输入拒绝；`layout` 选项卡 5 个真实控件、7 选项卡名称与顺序不变。
+- `e2e.runtime-single-instance`：`.typk` 单文件全生命周期（标准 typst-pack v2 清单 + SHA-256 校验 + 标准 `project/.typestory/state.json` sidecar → C 盘内部临时工作区 → 单文件编辑 → 原子写回同一 `.typk` → 写后读回比对 → 二次启动/双击转发 → 坏文件中文诊断不白屏 → 单文件目录无额外文件夹）；页面级 3 项真机闭环（语法补丁 → 真实渲染 → 源码反查 → 撤销）、include 源文件与同文档多文件切换；Backstage `litSlots=5, unownedFunctionalButtons=0, slotsWithoutOwner=0`；9 组合与 v0.1.2 能力无退化。
+- 单文件生命周期断言说明：临时目录路径不得出现在 `document.title` / `document.body.innerText`；标题栏显示文档名而非 `main.typ`；原生文件对话框与 Word/WPS 打开仍 `nativeDialogVerified=false`，不写成自动验证。
+
 ## 向前核查（每轮复用方式）
 
 1. 列出上一轮为止所有可见控件（`RibbonHomeControls.tsx` + `ShellSkeleton.tsx`）。

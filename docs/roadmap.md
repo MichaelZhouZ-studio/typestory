@@ -39,61 +39,48 @@
 - docx 双向、Typst 升 0.15、审阅重做、特色波次与样式包 `.typstyle`。
 - 原生导出对话框与安装向导人工点击（`nativeDialogVerified=false`，待用户补验）；K1–K10 人工验收清单见 `README.md` §9。
 
-## v0.1.2 已完成（阶段一 + 阶段二均已提交并发版）
+## v0.1.3 已完成（阶段一 + 阶段二均已提交；本地发版资产就绪，push/tag/Release 待代理恢复）
 
-- **阶段一（已提交）**：
-  - `classic`（经典蓝）作为第三组 Global 取值：三套皮肤 `paper` / `ink` / `classic` × 三模式 = 9 组合，最小对比度 ≥ 5.11:1（classic light 6.38:1 / dark 6.55:1）；硬朗边缘取值逐项写入 `DESIGN.md`；`verify-design-tokens` 扩到 9 组合与 classic 硬边断言。
-  - 移除 Electron 原生应用菜单栏（`Menu.setApplicationMenu(null)`）与「工作区」侧栏（`AppSurface` 不再渲染 `WorkspaceSidebar` / `WorkspaceSidebarDrawer`，`data-workspace-sidebar-collapsed="true"`）。
-  - 全参考库原子库 `docs/ui-atoms.md` + Legacy Audit（29 个已落地控件逐项建表）：字色按钮收敛到底座 `TextColorControl` 原子（唯一取色实现）；字体下拉数据源改为 FontBook（`tinymist.getResources(/fonts)` → `normalizeFontResource`）。
-  - Backstage 四页位置骨架（信息 / 另存为 / 导出 / 更改文件类型）+ `docs/backstage-slots.md`（含资料资产：内置 AI 对话框、API 接口，只登记不实现）。
-  - `docs/word-exclusions.md` 打叉判读基线（截图未到达，逐图编号列标注待补图）。
+- **阶段一（已提交 `0638c3f`）**：`.typk` 单文件全生命周期（typst-pack v2 标准清单、SHA-256 校验、标准 `project/.typestory/state.json` sidecar、C 盘内部临时工作区、原子写回同一文件、坏文件中文诊断、双击文件关联与单实例转发、标题栏不暴露 `main.typ`）；Backstage v0.1.3 归属位置点亮（属性/位置/文件名/文件类型/保存/另存为），其余仍 `aria-disabled` 占位。
+- **阶段二（已提交 `b34d5bb`）**：页面级 5 个真实控件（页边距/纸张布局/文档标题/include 源文件/多文件切换），纯函数语法变换与源码反查经同一通路；`capability-map` 能力面全集闭合定稿；源码入口层不伪装成按钮。
+- **门禁**：`npm run verify:all` 8/8 全绿，含 `.typk` round-trip、页面级闭环、9 组合与 v0.1.2 全部能力回归；`nativeDialogVerified=false` 如实保留。
+- **v0.1.3 还欠什么**：人工验收 M1–M12 待用户补验；`docs/word-exclusions.md` 逐图编号待补传截图（列为 v0.1.4 前置必须补齐项）；ghproxy 镜像 fetch failed 如实记录；代理恢复后收敛提交链、push main、打 tag `v0.1.3` 并创建 Release（本轮按用户指令仅本地实现，不 push/tag）。
 
-- **阶段二（已提交 `6320048`）**：结构化元素按钮 12 项真机闭环（插入表格 / 表格列轨 / 底座表格编辑器桥接、插图与宽度改写、题注、行内/块公式、链接、脚注、标签、交叉引用、目录）；`createInsertMenuEdit` 与底座表格编辑器原子复用；7 枚 Lucide (ISC) 图标；preload `onState` 重放修复；旧 `out` / `win-unpacked` 可逆移出与打包证据断言；`capability-map` 五列更新。
-- **发版已完成**：版本号 0.1.2、`TypeStory-0.1.2-win-x64.exe` + 两枚 Ed25519 签名 + `latest.json`（Release 资产通道直连验签通过，ghproxy 镜像 fetch failed 如实记录）、tag `v0.1.2`、GitHub Release、终报 `docs/reports/v0.1.2-final.md`。
-- **v0.1.2 还欠什么**：人工验收 L1–L13 待用户补验；`docs/word-exclusions.md` 逐图编号待用户补传截图；`nativeDialogVerified=false` 保持如实。
+## 后续版本顺序（固定，不跳号合并；本轮推进表保持不变）
 
-## 后续版本顺序（固定，不跳号合并）
+### v0.1.4 — 功能原子化拆分 + Word 必需交集 + 不能实现清单
 
-### v0.1.2 — 结构化元素（已完成并发版）
+- 阶段一：功能原子化拆分 + 白名单回填 + 注册层单一真源（AI 对话侧栏 / 双栏残影按 P0 摘注册）；字体/字号等下拉浮层呈现层精修（学 Fluent 2 / shadcn / Radix 规范）；**前置必须补齐** `docs/word-exclusions.md` 逐图判读表。
+- 阶段二：Word 必需交集 + 不能实现清单（消费逐图判读表与闭合后的 `capability-map`；XPS 与 `.doc` / `.odt` / `.dotx` / `.rtf` / `.mht` / 纯文本等逐条给「为什么不能实现」）；云端协作类按判据复核。
 
-- 沿 `docs/capability-map.md` 接入链接、图片、表格、公式、题注、脚注、标签、交叉引用、目录的结构化元素语法能力按钮；每个按钮保持"点击 → 语法补丁 → 真实渲染 → 源码反查 → 按钮态回显"闭环（真机 12 项）。
-- 阶段一（外壳归位 + classic 皮肤 + 原子化复用 + Backstage 位置骨架）与阶段二均已提交；8 阶段门禁全绿。
+### v0.1.5 — 基础编辑体验收口 + 中文文件集中维护
 
-### v0.1.3 — 单文件容器 `.typk` 双击打开与全生命周期（**产品硬红线**）
+- 撤销重做、中文输入、选区边界、编译出错降级与按钮态回显端到端回归；收敛源码入口为「高级 / 需要时」。
+- 中文文件集中维护：`README.md`、`CHANGELOG.md`、`docs/roadmap.md`、`docs/naming.md`、Release notes 摘要；不做每轮双语同步。
 
-- `.typk`（typst-pack 格式）打开：单文件 → 内部临时工作区（系统临时目录，对普通用户不可见）→ 编译。
-- 编辑：临时工作区内的 `.typ` 源码变更即唯一真源；自动保存 / 手动保存只写回**同一个 `.typk`**（原子替换）。
-- sidecar 方案：按 A0 报告采用"标准项目文件内 sidecar（`[[files]]` 声明）"或等价的单文件内嵌方案；打开旧文档时缺省不报错。
-- 字体与包随 `.typk` 携带（`[[fonts]]` / `[[packages]]`，`embedded = true`）以保证换机器不变样。
-- 普通用户默认打开/保存路径不再出现目录选择器 / 工作区选择器；文件 Backstage 的打开、保存、另存为只面向单个文件。
-- 门禁必须包含：真实 `.typk` 夹具的打开→编辑→保存→再打开 round-trip；不得以 mock 代替。
+### v0.1.6 — 质量审计轮（高级模型）
 
-### v0.1.4 — Word 必需交集与"不能实现清单"
+- 审功能（规划兑现度）与审代码（冲突、可能报错、屎山）两条主线；审计报告归档 `docs/reports/`。
 
-- 冻结普通用户从 Word 迁移所必需的最小能力交集（文本样式、段落、列表、表格基础、图片、页面设置、脚注/引用基础、导出 PDF 等），逐条映射到 Typst 能力面。
-- 同时产出**不能实现清单**：Word 特性在 Typst 语义下无法一一对应者（例如 Word 式修订标记、域代码、部分对象布局、OMML 原生公式等）给出理由与替代路径，不假装等价。
-- 中文排版细则（标点挤压、行距语义差异）进入对照表。
+### v0.1.7 — docx 双向转换
 
-### v0.1.5 — 基础编辑体验收口
+- 导入 `.docx` → Typst 源码（结构映射报告与丢失清单）；导出 `.docx` 仅作交换格式，不作为编辑格式；与 Word / WPS 的真实打开验证为人工项（`nativeDialogVerified=false`）。
 
-- 收敛源码入口为"高级 / 需要时"：Split 不作为默认主视图，Source Lens / Preamble 保留精细控制；补齐撤销重做、中文输入、选区边界、编译出错降级与按钮态回显的端到端回归。
+### v0.1.8 — Typst 升 0.15 + `quillmark-docx`
 
-### v0.1.6 — docx 双向转换 / Typst 升 0.15 / 审阅重做
+- 升级 Typst 编译器与 `quillmark-docx` 转换链；不破坏 Typst 语法唯一真源。
 
-- 导入 `.docx` → 转 Typst 源码（保留结构映射报告与丢失清单）；导出 `.docx` 仅供交换，**不**作为 TypeStory 编辑格式。
-- 明确文档：docx 往返不保证像素级一致；TypeStory 的 canonical 状态始终是 `.typ` 源码 / `.typk` 容器。
-- 与 WPS / Word 的真实打开验证属于人工项，自动门禁只做文件级 round-trip 结构与内容断言。
+### v0.1.9 — 审阅重做
+
+- 审阅 / 修订 / 批注（`state` 只存审阅数据与锚点，不存第二份文档模型）。
+
+### v0.1.10 — 办公收尾层
+
+- 稳定版后的「检查更新」入口与官网下载链接（现仅登记）。
 
 ### v0.2.0 起 — 特色波次（**入口已预留 / 实现方案待逐条确认**）
 
-以下均为候选波次，不是已批准方案，逐条确认后才进入实现：
+- 字体嵌入设置页 → 字体嵌入内核 → `.typstyle` + 中文模板 → 版本历史/Git → 数学理科 → 安装器美化/插件机制/1.0；审阅线保护/检查/修订归 v0.1.8 之后复核。
+- 逐条确认前不得标为「已批准」，也不得把特色实现塞入 v0.1.x 常规轮。
 
-- 审阅 / 修订 / 批注工作流（`state` 只存审阅数据与锚点，不存第二份文档模型）。
-- 样式包 `.typstyle`（仅命名已冻结；打包与语义待确认）。
-- 数学 / 理科特色（Math Lens 增强、公式面板）。
-- 表格设计层（表样式、单元格交互，仍只写 Typst 源码）。
-- 字体嵌入设置页（`[[fonts]]` 精细控制）。
-- 版本历史 / Git 集成。
-- 模板生态、协作与更多平台打包。
-
-> 上述每一项在 `docs/capability-map.md` 中标注为"入口已预留 / 实现方案待逐条确认"；在逐条确认前不得以"已批准"写入 CHANGELOG 或 Release 说明。
+> 固定台账口径：每轮汇报「本轮推进了什么 / 还欠什么」；旧项目 `typdoc` 的阶段号、阶段名与债务编号不复用。

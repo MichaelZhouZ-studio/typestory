@@ -12,7 +12,7 @@
 | 主程序 | `TypeStory` / `TypeStory.exe` | electron-builder `productName` 与可执行文件名 |
 | 安装包 | `TypeStory-<version>-win-x64.exe` | 例如 `TypeStory-0.1.0-win-x64.exe`（NSIS，用户级安装） |
 | 便携解包目录 | `win-unpacked/` | 仅供门禁与冒烟使用，不作为用户交付形态 |
-| 单文件文档容器 | `.typk` | 单文件 ZIP 容器（typst-pack 格式）；**用户可见交付永远是一个文件，禁止文件夹形态** |
+| 单文件文档容器 | `.typk` | 单文件 ZIP 容器（typst-pack `format-version = 2`，见 `docs/reports/base-assessment.md` §2.1）；v0.1.3 已落地双击文件关联、C 盘内部临时工作区与原子写回同一文件；私有 sidecar 作为标准项目文件 `project/.typestory/state.json` 在 `[[files]]` 声明 SHA-256，不新增未声明 ZIP 成员；**用户可见交付永远是一个文件，禁止文件夹形态** |
 | 禁止的旧容器名 | `.typz` | 旧项目 TypDoc 的自定义语义，本仓库不沿用、不实现、不提及语义 |
 | 更新清单 | `updates/latest.json` | 仅作为 GitHub Release 资产发布；端点 `https://github.com/MichaelZhouZ-studio/typestory/releases/latest/download/latest.json` |
 | 镜像 | `https://ghproxy.net/` + Release 资产 URL | 镜像仅代理 release 资产与更新清单 JSON，不用于项目文件夹或仓库目录 |
@@ -26,7 +26,7 @@
 | 外观模式（mode） | `system`（默认） / `light` / `dark` | DOM 双属性 `data-skin × data-mode`；解析结果 `data-theme` 由唯一首帧解析层给出 |
 | 两层设计 token | Global / Semantic，组件只消费 `--ts-*` | 落盘 `DESIGN.md` + `apps/desktop/src/renderer/src/theme/tokens.css`，再桥接到 `--tylina-*` |
 | 原创品牌图标（自有资产） | `type-story-mark.svg` / `type-story-{16,32,48,64,128,256}.png` / `type-story.ico` | 原创 SVG 母版，生成脚本 `scripts/typestory/generate-brand-icons.mjs`，不基于任何现成产品图标 |
-| 功能图标库 | Lucide (ISC) v1.98.0，34 枚 SVG | `apps/desktop/src/renderer/src/assets/icons/lucide/`，统一 24×24 网格、stroke-width 1.75；许可见 `NOTICE.md` 与 `third_party/lucide/LICENSE` |
+| 功能图标库 | Lucide (ISC) v1.98.0，41 枚 SVG | `apps/desktop/src/renderer/src/assets/icons/lucide/`，统一 24×24 网格、stroke-width 1.75；许可见 `NOTICE.md` 与 `third_party/lucide/LICENSE` |
 | 样式包 | `.typstyle` | 样式包统一扩展名；本轮仅命名，不实现 |
 
 ## 真源规则（每轮共识复用）

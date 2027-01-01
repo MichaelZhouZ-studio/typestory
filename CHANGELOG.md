@@ -2,6 +2,22 @@
 
 本项目的版本号只跟“有没有变动并打包”走：每一轮推进 = 一个版本号 = 一次打包 + 一个 tag + 一个 Release。
 
+## [0.1.3] - 2027-01-01（本地实现与门禁已完成；push/tag/Release 待代理恢复）
+
+单文件交付轮（阶段一 + 阶段二）：
+
+阶段一（`.typk` 单文件全生命周期）：
+
+- 按 A0 既有方案落地 typst-pack v2 标准容器：`packages/editor-host/src/typestory-package.ts` + `apps/desktop/src/main/typestory-package/service.ts`，fflate ZIP 读写、声明式 `[[files]]` SHA-256 校验、标准 `project/.typestory/state.json` 私有 sidecar、拒绝未声明 ZIP 成员。
+- 打开时解到 C 盘内部临时工作区（对用户完全不可见）；编辑仍落 Typst 语法补丁与增量重编译；保存/另存为原子写回同一 `.typk` 并做写后读回比对；坏文件给中文诊断回首页、不白屏。
+- 注册 `.typk` 双击文件关联与启动参数/单实例转发；普通用户标题栏显示文档名而非 `main.typ`；Backstage 点亮归属 v0.1.3 的 6 个位置（属性/位置/文件名/文件类型/保存/另存为），其余仍 `aria-disabled` 占位，资料资产仍只登记。
+
+阶段二（页面级能力与能力面闭合）：
+
+- 「布局」选项卡落地 5 个页面级真实控件：页边距 / 纸张布局 / 文档标题 / include 源文件 / 同文档多文件切换，全部经纯函数语法变换 → 校验 → 唯一语法补丁通路，按钮态从源码反查。
+- `docs/capability-map.md` 能力面全集闭合定稿；源码入口层（自定义包块 / `#show` / `#let` / 脚本 / 数据加载 / 块级代码）登记为「高级/需要时」不伪装成按钮。
+- `npm run verify:all` 8/8 全绿；`docs/word-exclusions.md` 逐图编号仍如实标注待补图，列为 v0.1.4 前置必须补齐项；`nativeDialogVerified=false` 如实保留。
+
 ## [0.1.2] - 2027-01-01
 
 外壳归位 + 经典蓝皮 + 原子化复用 + 结构化元素按钮轮（两阶段提交，统一发版）：

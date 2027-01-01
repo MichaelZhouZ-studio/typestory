@@ -26,6 +26,10 @@
 | TS-D19 | 宿主批量删除保护会拦截 Vite `emptyOutDir` 对 `out/renderer/assets`（>50 文件）的 rmSync，导致构建失败 | 新机器上重跑 `verify:all` 时 `build.desktop` 可能失败 | `build-guard.mjs` 构建前把上一轮 `apps/desktop/out` 可逆重命名移出仓库外 `_stale/`；打包包装对 `release/win-unpacked` 采用同样策略；不绕过保护，旧缓存需定期经用户确认清理 | 宿主保护策略变化时复核 |
 | TS-D20 | Electron 官方 release 下载偶发 504，阻断 electron-builder 解包 | 无本机缓存的新环境或上游故障时 `package.desktop-dir` 失败 | 打包包装支持 `TYPESTORY_ELECTRON_DIST` 指向官方 Electron zip 本地副本；本机缓存 `electron-v43.0.0-win32-x64.zip` 已验证可用；不修改源序列或放宽产物断言 | 视网络环境优化镜像 |
 
+| TS-D21 | `.typk` 内嵌 `[[packages]]` / `[[fonts]]` 条目在 v0.1.3 已携带精确版本、digest 与字节并解到 C 盘内部临时工作区；但 Tinymist sidecar 固定 `--serve` 启动，未新增按会话注入 `--font-path` / 包缓存参数 | 严格离线异机字体保真仍依赖编译侧字体注入（不改 Tylina 编译/字体通路） | 清单、digest、资源字节与会话内文件完整保留并校验；不靠"本机碰巧装了同名字体"作为声称保证；异机离线字体注入与包缓存接线待后续轮次与 sidecar 能力对齐 | 后续轮次（不改底座编译通路） |
+| TS-D22 | 自定义包块 / `#show` / `#let` / 脚本 / 数据加载 / 块级代码以能力面源码入口暴露，不作为 Ribbon 按钮 | 普通用户默认路径不接触源码，高级精细控制仍可达 | 按 A0 第 3 问结论保留 Split / Source Lens / Preamble Area 与快捷键；`docs/capability-map.md` 登记为「仅留源码入口」 | v0.1.4 交集判定后复核 |
+| TS-D23 | Word 各选项卡打叉截图未随会话到达，`docs/word-exclusions.md` 逐图编号仍标注待补图 | v0.1.4 Word 必需交集与不能实现清单需逐图核对 | 如实保留判读基线与「待补图」，不伪造编号或结论；列为 v0.1.4 前置必须补齐项 | v0.1.4 前置 |
+
 ## 不列入债务的事项（按范围刻意不做）
 
 - docx 双向、Typst 升级、`.typk` 双击打开、`.typstyle`、数学、表设计层、字体嵌入设置、版本历史、安装器美化：均为本轮明确禁止项，按路线图排队，不作为"遗漏"。

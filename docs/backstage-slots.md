@@ -48,6 +48,20 @@ Backstage（文件选项卡之后的全屏面板）在本轮只摆**位置骨架
 - 权限：默认关闭；仅绑定 `127.0.0.1`；不发起外部网络请求；不落密钥/token；需用户显式开启。
 - 明确**没有**：空壳命令、占位 API、隐藏假入口、新依赖、密钥或网络请求配置。
 
+### v0.1.3 位置点亮状态（单文件交付轮）
+
+| 页 | 位置 | 状态 | 实测证据 |
+|---|---|---|---|
+| 信息 | 属性 | **已点亮**（只读文档信息） | `ts-backstage-info-properties`：显示文档名、typst-version、包/字体数、同步状态；数据来自 `typestoryPackage.getActive()` |
+| 另存为 | 位置列表 | **已点亮**（仅选 `.typk` 单文件） | `ts-backstage-action-save-as-locations` → `pickOpen()` 原生 `.typk` 选择器 → `typestory:open-typk-path`（`nativeDialogVerified=false`） |
+| 另存为 | 文件名 | **已点亮**（只读显示当前 `.typk` 文件名） | `ts-backstage-action-save-as-file-name` |
+| 另存为 | 文件类型 | **已点亮**（唯一 `.typk` 选项，无假类型） | `ts-backstage-action-save-as-file-type` |
+| 另存为 | 保存 | **已点亮**（原子写回同一 `.typk`） | `ts-backstage-action-save-as-save` → `typestoryPackage.save()` + 写后读回校验 |
+| 更改文件类型 | 另存为 | **已点亮**（另存为 `.typk`） | `ts-backstage-action-change-type-save-as` → `pickSaveAs()` + `saveAs()` |
+| 信息其余 4 项 / 导出 2 项 / 更改文件类型 2 项 | — | 仍 `aria-disabled` 占位、`data-owner` 不变 | E2E `backstage={placeholders:6, unownedFunctionalButtons:0, slots:8, slotsWithoutOwner:0, litSlots:5, pages:4}` |
+
+**资料资产两项复核（v0.1.3）**：内置 AI 对话框 / API 接口仍为「资料已登记 · 未实现」，无空壳命令、占位 API、隐藏假入口、新依赖、密钥或网络请求配置。
+
 ### v0.1.2 收尾确认（阶段二 commit 时复核）
 
 - **资料资产两项（内置 AI 对话框 / API 接口）复核**：均停留在「资料已登记 · 未实现」状态——

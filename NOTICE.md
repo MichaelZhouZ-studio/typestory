@@ -12,7 +12,8 @@ TypeStory 在底座层接入了下列第三方作品。所有第三方代码保�
 | Tylina（`tylina/tylina`） | v0.15.2 源码（tag `v0.15.2`，commit `f72db2176f5daceffe1ff97bf43386640282aaee`）+ 官方 v0.15.2 Windows x64 运行时二进制（`tylina-tinymist.exe`、`tinymist.exe`） | MIT | 桌面壳、编辑器 UI、文档优先编辑面、编译适配。保留 MIT 版权与许可全文：`third_party/tylina/LICENSE`；Tylina 版权归 OrangeX4 与 Tylina contributors 所有。必要时应整段保留其文件头版权声明。 |
 | Typst 编译器（`typst/typst`，经 Tylina 锁定的 tinymist 分支引入） | Tylina v0.15.2 锁定 Typst 0.15.1（见 `Cargo.lock` 的 `typst` 条目与 `vendor/tinymist` 提交 `c507e9bc`） | Apache-2.0 | 文档编译与页面渲染。保留版权与 Apache-2.0 许可文本：`third_party/tinymist/LICENSE`；编译进 `tylina-tinymist.exe` / `tinymist.exe` 的 Typst 代码来源由仓库 `Cargo.lock` 与 `vendor/tinymist` 子模块固定。上游未提供独立 NOTICE 文件。 |
 | Tinymist（`Myriad-Dreamin/tinymist`，经 `OrangeX4/tinymist` `feat/tylina-web` 分支） | 随 Tylina v0.15.2 固定（`vendor/tinymist` 提交 `c507e9bc90c668bc53fb973bf011aee291630102`） | Apache-2.0 | LSP 与编译引擎。保留 Apache-2.0 许可全文：`third_party/tinymist/LICENSE`（与 `vendor/tinymist/LICENSE` 字节一致）。 |
-| typst-pack / typkit（`sagikazarmark/typkit`） | 格式规范（`.typk`） | MIT / Apache-2.0 双许可 | 未来单文件容器格式依据（v0.1.3 落地，本轮仅方案核实）。不复制其代码。 |
+| typst-pack / typkit（`sagikazarmark/typkit`） | 格式规范（`.typk`） | MIT / Apache-2.0 双许可 | 单文件容器格式依据（v0.1.3 已按 A0 方案落地 manifest v2 + `[[files]]` 声明标准 sidecar；不复制其代码）。 |
+| `fflate` | 0.8.3 | MIT | 仓库既有桌面依赖，用于 `.typk` ZIP 解包、打包与写后读回校验；未新增依赖。 |
 | Electron | 43.x（随 Tylina） | MIT | 桌面运行时。安装包内保留 `LICENSE.electron.txt` 与 `LICENSES.chromium.html`。 |
 | React / React DOM | 19.x | MIT | 编辑器 UI。 |
 | Monaco Editor | 0.55.1 | MIT | 源码编辑器（高级入口，非默认界面）。 |
