@@ -10,8 +10,8 @@ TypeStory 在底座层接入了下列第三方作品。所有第三方代码保�
 | 作品 | 版本 / 形态 | 许可 | 用途与义务 |
 |---|---|---|---|
 | Tylina（`tylina/tylina`） | v0.15.2 源码（tag `v0.15.2`，commit `f72db2176f5daceffe1ff97bf43386640282aaee`）+ 官方 v0.15.2 Windows x64 运行时二进制（`tylina-tinymist.exe`、`tinymist.exe`） | MIT | 桌面壳、编辑器 UI、文档优先编辑面、编译适配。保留 MIT 版权与许可全文：`third_party/tylina/LICENSE`；Tylina 版权归 OrangeX4 与 Tylina contributors 所有。必要时应整段保留其文件头版权声明。 |
-| Typst 编译器（`typst/typst`，经 Tylina 锁定的 tinymist 分支引入） | 随 Tylina v0.15.2 固定的 typst 版本 | Apache-2.0 | 文档编译与页面渲染。保留版权、许可文本与 NOTICE；见 `third_party/typst/NOTICE`（构建时随依赖分发）。 |
-| Tinymist（`Myriad-Dreamin/tinymist`，经 `OrangeX4/tinymist` `feat/tylina-web` 分支） | 随 Tylina v0.15.2 固定 | Apache-2.0 | LSP 与编译引擎。保留版权、许可文本（`resources/runtime` 随包的 `licenses/`、`LICENSE-tinymist`）。 |
+| Typst 编译器（`typst/typst`，经 Tylina 锁定的 tinymist 分支引入） | Tylina v0.15.2 锁定 Typst 0.15.1（见 `Cargo.lock` 的 `typst` 条目与 `vendor/tinymist` 提交 `c507e9bc`） | Apache-2.0 | 文档编译与页面渲染。保留版权与 Apache-2.0 许可文本：`third_party/tinymist/LICENSE`；编译进 `tylina-tinymist.exe` / `tinymist.exe` 的 Typst 代码来源由仓库 `Cargo.lock` 与 `vendor/tinymist` 子模块固定。上游未提供独立 NOTICE 文件。 |
+| Tinymist（`Myriad-Dreamin/tinymist`，经 `OrangeX4/tinymist` `feat/tylina-web` 分支） | 随 Tylina v0.15.2 固定（`vendor/tinymist` 提交 `c507e9bc90c668bc53fb973bf011aee291630102`） | Apache-2.0 | LSP 与编译引擎。保留 Apache-2.0 许可全文：`third_party/tinymist/LICENSE`（与 `vendor/tinymist/LICENSE` 字节一致）。 |
 | typst-pack / typkit（`sagikazarmark/typkit`） | 格式规范（`.typk`） | MIT / Apache-2.0 双许可 | 未来单文件容器格式依据（v0.1.3 落地，本轮仅方案核实）。不复制其代码。 |
 | Electron | 43.x（随 Tylina） | MIT | 桌面运行时。安装包内保留 `LICENSE.electron.txt` 与 `LICENSES.chromium.html`。 |
 | React / React DOM | 19.x | MIT | 编辑器 UI。 |
@@ -19,9 +19,9 @@ TypeStory 在底座层接入了下列第三方作品。所有第三方代码保�
 | @tabler/icons-react | 3.x | MIT | 界面图标。 |
 | @napi-rs/canvas | 1.0.9 | MIT | 原生图像处理。 |
 | node-pty | 1.2.0-beta.14 | MIT | 终端（底座自带）。 |
-| 其余 npm 传递依赖 | 版本以 lockfile 为准 | 以各包 `LICENSE` 为准 | 构建产物内 `out/renderer/licenses/` 与 `resources/licenses/` 随包保留。 |
+| 其余 npm 传递依赖 | 版本以 lockfile 为准 | 以各包 `LICENSE` 为准 | 构建产物内 `apps/desktop/out/renderer/licenses/`（打包进 `resources/app.asar`）随包保留。 |
 
-> 上表中 Tylina 实际随包附带的 `licenses/`、`LICENSE-tinymist`、`notices/` 目录在打包时原样进入安装包 `resources/runtime/`，不得删除或改写。
+> 说明：Tylina v0.15.2 Windows x64 官方发行包的 `resources/runtime/` 只含 `tinymist.exe`、`tylina-tinymist.exe`、`tinymist-revision.txt`，未附带 `licenses/`、`LICENSE-tinymist` 或 `notices/` 目录；因此本仓库显式补齐 `third_party/tinymist/LICENSE` 与 `third_party/tylina/LICENSE` 作为许可文本留存，不声称存在上游未提供的目录。Electron 的 `LICENSE.electron.txt` 与 `LICENSES.chromium.html` 随安装包 `win-unpacked/` 原样保留。
 
 ## 明确排除的作品（未引入、未复制任何代码或资产）
 
