@@ -82,10 +82,14 @@ export function buildLatestManifest({
     releaseNotesUrl: notesUrl,
     highlights: {
       en: [
-        'TypeStory v0.1.0: base assessment, document-first editing skeleton, Ribbon/Backstage shell, and verify:all gate.'
+        version === '0.1.1'
+          ? 'TypeStory v0.1.1: two skins x three modes, original icons, and text/paragraph ribbon syntax commands.'
+          : `TypeStory v${version}: base assessment, document-first editing skeleton, Ribbon/Backstage shell, and verify:all gate.`
       ],
       'zh-CN': [
-        'TypeStory v0.1.0：A0 四问报告、文档优先编辑骨架、Ribbon/Backstage 外壳与 verify:all 门禁。'
+        version === '0.1.1'
+          ? 'TypeStory v0.1.1：双皮肤三模式、原创图标、文本段落按钮与纯函数语法补丁闭环。'
+          : `TypeStory v${version}：A0 四问报告、文档优先编辑骨架、Ribbon/Backstage 外壳与 verify:all 门禁。`
       ]
     },
     ...(releaseNotes ? { releaseNotes } : {})
