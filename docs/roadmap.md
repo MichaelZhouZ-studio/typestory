@@ -39,7 +39,7 @@
 - docx 双向、Typst 升 0.15、审阅重做、特色波次与样式包 `.typstyle`。
 - 原生导出对话框与安装向导人工点击（`nativeDialogVerified=false`，待用户补验）；K1–K10 人工验收清单见 `README.md` §9。
 
-## v0.1.2 代码完成（阶段一 + 阶段二均已提交，待发版）
+## v0.1.2 已完成（阶段一 + 阶段二均已提交并发版）
 
 - **阶段一（已提交）**：
   - `classic`（经典蓝）作为第三组 Global 取值：三套皮肤 `paper` / `ink` / `classic` × 三模式 = 9 组合，最小对比度 ≥ 5.11:1（classic light 6.38:1 / dark 6.55:1）；硬朗边缘取值逐项写入 `DESIGN.md`；`verify-design-tokens` 扩到 9 组合与 classic 硬边断言。
@@ -49,11 +49,12 @@
   - `docs/word-exclusions.md` 打叉判读基线（截图未到达，逐图编号列标注待补图）。
 
 - **阶段二（已提交 `6320048`）**：结构化元素按钮 12 项真机闭环（插入表格 / 表格列轨 / 底座表格编辑器桥接、插图与宽度改写、题注、行内/块公式、链接、脚注、标签、交叉引用、目录）；`createInsertMenuEdit` 与底座表格编辑器原子复用；7 枚 Lucide (ISC) 图标；preload `onState` 重放修复；旧 `out` / `win-unpacked` 可逆移出与打包证据断言；`capability-map` 五列更新。
-- **v0.1.2 还欠什么**：版本号 0.1.2 同步、安装包 `TypeStory-0.1.2-win-x64.exe` + 两枚 Ed25519 签名 + `latest.json`、tag `v0.1.2`、GitHub Release、终报 `docs/reports/v0.1.2-final.md`、人工验收 L1–L13；`docs/word-exclusions.md` 逐图编号待用户补传截图。
+- **发版已完成**：版本号 0.1.2、`TypeStory-0.1.2-win-x64.exe` + 两枚 Ed25519 签名 + `latest.json`（Release 资产通道直连验签通过，ghproxy 镜像 fetch failed 如实记录）、tag `v0.1.2`、GitHub Release、终报 `docs/reports/v0.1.2-final.md`。
+- **v0.1.2 还欠什么**：人工验收 L1–L13 待用户补验；`docs/word-exclusions.md` 逐图编号待用户补传截图；`nativeDialogVerified=false` 保持如实。
 
 ## 后续版本顺序（固定，不跳号合并）
 
-### v0.1.2 — 结构化元素（阶段二，已提交，待发版）
+### v0.1.2 — 结构化元素（已完成并发版）
 
 - 沿 `docs/capability-map.md` 接入链接、图片、表格、公式、题注、脚注、标签、交叉引用、目录的结构化元素语法能力按钮；每个按钮保持"点击 → 语法补丁 → 真实渲染 → 源码反查 → 按钮态回显"闭环（真机 12 项）。
 - 阶段一（外壳归位 + classic 皮肤 + 原子化复用 + Backstage 位置骨架）与阶段二均已提交；8 阶段门禁全绿。
