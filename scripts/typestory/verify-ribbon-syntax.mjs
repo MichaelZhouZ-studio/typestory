@@ -379,6 +379,38 @@ for (const bad of badStructured) {
 assert(syntax.preparePureSyntaxCommand({ source: base, startOffset: start, endOffset: start, kind: 'setTableColumns', value: 'equal' }) === null, 'setTableColumns outside table must be rejected')
 assert(syntax.preparePureSyntaxCommand({ source: base, startOffset: start, endOffset: start, kind: 'setImageWidth', value: '50%' }) === null, 'setImageWidth outside image must be rejected')
 
+// 页面级纯函数语法闭环（v0.1.3 阶段二）：页边距 / 纸张布局 / 文档标题 / include
+const pageLoop = []
+{
+  const marginPlan = syntax.preparePureSyntaxCommand({ source: base, startOffset: start, endOffset: end, kind: 'setPageMargin', value: '36pt' })
+  assert(marginPlan && applyPlan(base, marginPlan).includes('margin: 36pt'), 'setPageMargin patch failed')
+  const marginRestored = applyPlan(applyPlan(base, marginPlan), inversePlan(base, marginPlan))
+  assert(marginRestored === base, 'setPageMargin inverse failed')
+  const layoutPlan = syntax.preparePureSyntaxCommand({ source: base, startOffset: start, endOffset: end, kind: 'setPageLayout', value: 'a4-landscape' })
+  assert(layoutPlan && applyPlan(base, layoutPlan).includes('width: 297pt, height: 210pt'), 'setPageLayout patch failed')
+  const titlePlan = syntax.preparePureSyntaxCommand({ source: base, startOffset: start, endOffset: end, kind: 'setDocumentTitle', value: 'Typk Doc Title' })
+  assert(titlePlan && applyPlan(base, titlePlan).includes('#set document(title: "Typk Doc Title")'), 'setDocumentTitle patch failed')
+  const includePlan = syntax.preparePureSyntaxCommand({ source: base, startOffset: start, endOffset: end, kind: 'insertInclude', value: 'chapter.typ' })
+  assert(includePlan && applyPlan(base, includePlan).includes('#include "chapter.typ"'), 'insertInclude patch failed')
+  const pageSource = '#set page(margin: 36pt, paper: "a4")\n#set document(title: "Typk Doc Title")\n#include "chapter.typ"\nHello'
+  const pageState = syntax.inspectTypstTextContext({
+    source: pageSource, startOffset: pageSource.length, endOffset: pageSource.length, revision: 1
+  })
+  assert(pageState.pageMargin === '36pt' && pageState.pageLayout === 'a4' && pageState.documentTitle === 'Typk Doc Title', 'page-level readback failed')
+  assert(['setPageMargin', 'setPageLayout', 'setDocumentTitle', 'insertInclude'].every((key) => pageState.activeCommands.includes(key)), 'page-level activeCommands readback missing')
+  for (const bad of [
+    { kind: 'setPageMargin', value: '36px' },
+    { kind: 'setPageLayout', value: 'unknown-paper' },
+    { kind: 'setDocumentTitle', value: 'line1\nline2' },
+    { kind: 'insertInclude', value: '../escape.typ' }
+  ]) {
+    assert(syntax.preparePureSyntaxCommand({ source: base, startOffset: start, endOffset: end, kind: bad.kind, value: bad.value }) === null,
+      `invalid page-level input accepted: ${bad.kind}=${JSON.stringify(bad.value)}`)
+  }
+  pageLoop.push({ kind: 'setPageMargin', readback: true }, { kind: 'setPageLayout', readback: true },
+    { kind: 'setDocumentTitle', readback: true }, { kind: 'insertInclude', readback: true })
+}
+
 // 非法输入必须拒绝（不产生语法补丁）
 assert(syntax.preparePureSyntaxCommand({ source: base, startOffset: 0, endOffset: 3, kind: 'setFontSize', value: '99pt' }) === null, 'invalid size accepted')
 assert(syntax.preparePureSyntaxCommand({ source: base, startOffset: -1, endOffset: 3, kind: 'setFontSize', value: '12pt' }) === null, 'negative offset accepted')
@@ -392,6 +424,7 @@ const summary = {
   readbackCases: inspectCases.length,
   structuredCases: structuredLoop.length,
   structuredReadback: structuredReadback.length,
+  pageCases: pageLoop.length,
   failures
 }
 writeFileSync(join(outDir, 'ribbon-syntax.json'), `${JSON.stringify(summary, null, 2)}\n`, 'utf8')

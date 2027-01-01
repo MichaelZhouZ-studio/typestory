@@ -173,7 +173,20 @@ async function waitForRenderedDocument(win, { expectedTitlePart, text, timeout =
 }
 
 async function clickEditTarget(win) {
-  const pageRect = await win.locator('.typst-page-inner[data-page-number="0"]').boundingBox()
+  await win.waitForFunction(
+    () => document.querySelector('[data-testid="tylina-root"]')?.dataset.compileStatus === 'success' &&
+      Boolean(document.querySelector('.typst-page-inner[data-page-number="0"]')) &&
+      document.querySelectorAll('.typstIncrementalSvgRoot foreignObject').length > 0,
+    null,
+    { timeout: 20_000 }
+  )
+  let pageRect = null
+  const rectDeadline = Date.now() + 15_000
+  while (Date.now() < rectDeadline) {
+    pageRect = await win.locator('.typst-page-inner[data-page-number="0"]').boundingBox()
+    if (pageRect && pageRect.width >= 10 && pageRect.height >= 10) break
+    await win.waitForTimeout(100)
+  }
   if (!pageRect || pageRect.width < 10 || pageRect.height < 10) {
     throw new Error('Cannot locate the rendered first page')
   }
@@ -329,7 +342,7 @@ try {
   // 插入 / 引用：v0.1.2 阶段二结构化元素控件（其余分组仍是位置占位）
   const tabLayout = {
     insert: { controls: 10, placeholders: 1 },
-    layout: { controls: 0, placeholders: 2 },
+    layout: { controls: 5, placeholders: 0 },
     references: { controls: 5, placeholders: 0 },
     review: { controls: 0, placeholders: 2 },
     view: { controls: 0, placeholders: 2 }
@@ -907,6 +920,53 @@ try {
   result.checks.ribbonClosedLoop = ribbonClosedLoop
   result.checks.ribbonAppearance = ribbonAppearance
 
+  // --- v0.1.3 页面级能力闭环：页边距 / 页面布局 / 文档标题 / include 源文件 ---
+  const pageClosedLoop = []
+  for (const item of [
+    { testId: 'ts-cmd-page-margin', value: '36pt', expect: 'margin: 36pt',
+      readback: () => {
+        const node = document.querySelector('[data-testid="ts-cmd-page-margin"]')
+        return node?.value === '36pt' && node.getAttribute('data-state-value') === '36pt'
+      } },
+    { testId: 'ts-cmd-page-layout', value: 'a4-landscape', expect: 'width: 297pt, height: 210pt',
+      readback: () => {
+        const node = document.querySelector('[data-testid="ts-cmd-page-layout"]')
+        return node?.value === 'a4-landscape' && node.getAttribute('data-state-value') === 'a4-landscape'
+      } },
+    { testId: 'ts-cmd-doc-title', value: 'Typk Doc Title', expect: '#set document(title: "Typk Doc Title")',
+      readback: () => {
+        const node = document.querySelector('[data-testid="ts-cmd-doc-title"]')
+        return node?.value === 'Typk Doc Title' && node.getAttribute('data-state-value') === 'Typk Doc Title'
+      } }
+  ]) {
+    const beforePage = normalizeEol(readFileSync(mainFile, 'utf8'))
+    await win.click('[data-testid="ts-tab-layout"]')
+    await win.waitForSelector(`[data-testid="${item.testId}"]`, { timeout: 5_000 })
+    if (item.testId === 'ts-cmd-doc-title') {
+      await win.fill(`[data-testid="${item.testId}"]`, item.value)
+    } else {
+      await win.selectOption(`[data-testid="${item.testId}"]`, item.value)
+    }
+    try {
+      await waitForFile((text) => text !== beforePage && text.includes(item.expect), 15_000, `page-level ${item.testId} patch`)
+    } catch (error) {
+      const debug = await win.evaluate((testId) => ({
+        selected: document.querySelector(`[data-testid="${testId}"]`)?.value,
+        tab: document.querySelector('[data-testid="ts-ribbon-body"]')?.dataset.activeTab,
+        activeCommands: window.__tsRibbonLastState?.activeCommands
+      }), item.testId)
+      throw new Error(`page-level ${item.testId}: ${JSON.stringify(debug)}; source=${normalizeEol(readFileSync(mainFile, 'utf8')).slice(0, 300)}; ${error}`)
+    }
+    await waitForRenderedDocument(win, { timeout: 25_000 })
+    await win.waitForFunction(item.readback, null, { timeout: 12_000 })
+    pageClosedLoop.push({ testId: item.testId, syntaxObserved: true, rendered: true, buttonStateReadback: true })
+    await win.click('[data-testid="ts-tab-home"]')
+    await win.click('[data-testid="ts-cmd-undo"]')
+    await waitForFile((text) => text === beforePage, 15_000, `page-level ${item.testId} undo`)
+  }
+  await win.click('[data-testid="ts-tab-home"]')
+  result.checks.pageClosedLoop = pageClosedLoop
+
   // --- single instance: second launch forwards its file and exits ---
   const secondLaunchStarted = performance.now()
   const second = spawn(exePath, [secondFile], { env, stdio: 'ignore', windowsHide: true })
@@ -951,6 +1011,7 @@ try {
   ].join('\n')
   const sidecarText = '{"schemaVersion":1,"note":"typk-roundtrip"}\n'
   const sidecarDigest = sha256(sidecarText)
+  const chapterTypst = '= Included Chapter\n\nIncluded from chapter.typ.\n'
   const typkManifest = [
     'format-version = 2',
     'typst-version = "0.15.2"',
@@ -967,13 +1028,18 @@ try {
     '',
     '[[files]]',
     'path = ".typestory/state.json"',
-    `digest = "${sidecarDigest}"`
+    `digest = "${sidecarDigest}"`,
+    '',
+    '[[files]]',
+    'path = "chapter.typ"',
+    `digest = "${sha256(chapterTypst)}"`
   ].join('\n') + '\n'
   const sampleTypk = join(workspace, 'sample.typk')
   writeFileSync(sampleTypk, Buffer.from(zipSync({
     'typst-pack.toml': strToU8(typkManifest),
     'project/main.typ': strToU8(typkSource),
-    'project/.typestory/state.json': strToU8(sidecarText)
+    'project/.typestory/state.json': strToU8(sidecarText),
+    'project/chapter.typ': strToU8(chapterTypst)
   }, { level: 6 })))
 
   // 通过主进程 IPC 打开，验证 C 盘内部临时工作区对用户不可见、清单与 sidecar 合法。
@@ -1010,7 +1076,7 @@ try {
     throw new Error('typk session did not persist minimal syntax patch')
   })()
   const typkSave = await win.evaluate(() => window.tylina.typestoryPackage.save())
-  if (!typkSave.readBackValid || typkSave.fileCount < 2) {
+  if (!typkSave.readBackValid || typkSave.fileCount < 3) {
     throw new Error(`typk atomic save failed: ${JSON.stringify(typkSave)}`)
   }
   const savedZip = unzipSync(new Uint8Array(readFileSync(sampleTypk)))
@@ -1025,6 +1091,37 @@ try {
   if (!workspaceEntries.includes('sample.typk') || workspaceEntries.includes('sample')) {
     throw new Error('single-file redline broken: extra folder or missing .typk')
   }
+  // include 源文件与多文件切换（同一 .typk 内部临时工作区，不暴露给用户）
+  await win.click('[data-testid="ts-tab-layout"]')
+  await win.waitForSelector('[data-testid="ts-cmd-insert-include"] option[value="chapter.typ"]', { state: 'attached', timeout: 8_000 })
+  await win.selectOption('[data-testid="ts-cmd-insert-include"]', 'chapter.typ')
+  const waitForTypkFile = (predicate, timeoutMs, label) => {
+    const deadline = Date.now() + timeoutMs
+    while (Date.now() < deadline) {
+      try {
+        const text = normalizeEol(readFileSync(typkOpen.entrypointPath, 'utf8'))
+        if (predicate(text)) return text
+      } catch {
+        // atomic writer may briefly replace the file
+      }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50)
+    }
+    throw new Error(`Timed out waiting for .typk file condition: ${label}`)
+  }
+  await waitForTypkFile((text) => text.includes('#include "chapter.typ"'), 15_000, 'include chapter.typ syntax patch')
+  await waitForRenderedDocument(win, { timeout: 25_000 })
+  await win.waitForFunction(
+    () => Boolean(window.__tsRibbonLastState?.activeCommands?.includes('insertInclude')), null, { timeout: 12_000 }
+  )
+  await win.click('[data-testid="ts-tab-home"]')
+  await win.click('[data-testid="ts-cmd-undo"]')
+  await win.click('[data-testid="ts-tab-layout"]')
+  await win.selectOption('[data-testid="ts-cmd-switch-file"]', 'chapter.typ')
+  await waitForRenderedDocument(win, { text: 'Included from chapter.typ.', timeout: 20_000 })
+  await win.selectOption('[data-testid="ts-cmd-switch-file"]', 'main.typ')
+  await waitForRenderedDocument(win, { text: 'Typk package.', timeout: 20_000 })
+  await win.click('[data-testid="ts-tab-home"]')
+
   // 坏文件不白屏、不静默降级为纯文本：返回可读中文错误且编辑面仍在。
   const brokenTypk = join(workspace, 'broken.typk')
   writeFileSync(brokenTypk, 'not a zip archive')

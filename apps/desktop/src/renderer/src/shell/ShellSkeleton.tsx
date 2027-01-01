@@ -14,6 +14,7 @@ import { LucideIcon } from './LucideIcon'
 import { RibbonHomeControls } from './RibbonHomeControls'
 import { RibbonStructuredControls, hasStructuredControls } from './RibbonStructuredControls'
 import { BackstageProperties, useTypkBackstage } from './BackstageControls'
+import { RibbonPageControls } from './RibbonPageControls'
 
 interface RibbonTab {
   id: string
@@ -216,7 +217,8 @@ export function ShellSkeleton({
           data-active-tab={active.id}
         >
           {active.groups.map((group) => {
-            const functional = active.id === 'home' || hasStructuredControls(active.id, group)
+            const pageControls = active.id === 'layout' && (group === '页面设置' || group === '段落布局')
+            const functional = active.id === 'home' || pageControls || hasStructuredControls(active.id, group)
             return (
               <section
                 key={group}
@@ -227,6 +229,8 @@ export function ShellSkeleton({
                 <span className="tsRibbonGroupLabel">{group}</span>
                 {active.id === 'home' ? (
                   <RibbonHomeControls group={group} />
+                ) : pageControls ? (
+                  <RibbonPageControls group={group} />
                 ) : functional ? (
                   <RibbonStructuredControls tab={active.id} group={group} />
                 ) : (

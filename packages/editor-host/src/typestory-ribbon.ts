@@ -88,11 +88,22 @@ export const MATH_MODES = ['inline', 'block'] as const
 /** 由编辑面按当前上下文分派的缩进命令（列表内走 AST 列表缩进，正文走行缩进）。 */
 export const TYPESTORY_DISPATCH_COMMANDS = ['increaseIndent', 'decreaseIndent'] as const
 export type TypeStoryDispatchCommand = (typeof TYPESTORY_DISPATCH_COMMANDS)[number]
+
+/** 页面级纯函数语法命令（v0.1.3 阶段二，全部落 `#set page/document` 与 `#include`）。 */
+export const TYPESTORY_PAGE_COMMANDS = [
+  'setPageMargin',
+  'setPageLayout',
+  'setDocumentTitle',
+  'insertInclude'
+] as const
+export type TypeStoryPageCommand = (typeof TYPESTORY_PAGE_COMMANDS)[number]
+
 export type TypeStoryRibbonCommandKind =
   | TypeStoryAstCommand
   | TypeStorySyntaxCommand
   | TypeStoryDispatchCommand
   | TypeStoryStructuredCommand
+  | TypeStoryPageCommand
 
 export interface TypeStoryRibbonCommand {
   kind: TypeStoryRibbonCommandKind
@@ -123,6 +134,12 @@ export interface TypeStoryRibbonState {
   tableColumns: string
   /** 光标位于 `#figure(...)` 内时的题注文本（从源码反查）。 */
   figureCaption: string
+  /** 前导区 `#set page(margin: ...)`（v0.1.3 页面级源码反查）。 */
+  pageMargin: string
+  /** 前导区 `#set page(paper: ...)`。 */
+  pageLayout: string
+  /** 前导区 `#set document(title: ...)`。 */
+  documentTitle: string
 }
 
 export interface TypeStoryRibbonApi {
@@ -157,7 +174,8 @@ const ALL_KINDS: readonly string[] = [
   ...TYPESTORY_AST_COMMANDS,
   ...TYPESTORY_SYNTAX_COMMANDS,
   ...TYPESTORY_DISPATCH_COMMANDS,
-  ...TYPESTORY_STRUCTURED_COMMANDS
+  ...TYPESTORY_STRUCTURED_COMMANDS,
+  ...TYPESTORY_PAGE_COMMANDS
 ]
 
 const VALUE_REQUIRED: ReadonlySet<TypeStoryRibbonCommandKind> = new Set([
@@ -173,8 +191,15 @@ const VALUE_REQUIRED: ReadonlySet<TypeStoryRibbonCommandKind> = new Set([
   'insertImage',
   'setImageWidth',
   'insertFigureCaption',
-  'insertMath'
+  'insertMath',
+  'setPageMargin',
+  'setPageLayout',
+  'setDocumentTitle',
+  'insertInclude'
 ])
+
+export const PAGE_MARGINS = ['14pt', '24pt', '36pt'] as const
+export const PAGE_LAYOUTS = ['a4', 'a4-landscape', 'us-letter'] as const
 
 const VALUE_ALLOWLISTS: Partial<Record<TypeStoryRibbonCommandKind, readonly string[]>> = {
   setFontFamily: FONT_FAMILIES,
@@ -185,7 +210,9 @@ const VALUE_ALLOWLISTS: Partial<Record<TypeStoryRibbonCommandKind, readonly stri
   setParagraphSpacing: PARAGRAPH_SPACINGS,
   setTableColumns: TABLE_COLUMN_TRACKS,
   setImageWidth: IMAGE_WIDTHS,
-  insertMath: MATH_MODES
+  insertMath: MATH_MODES,
+  setPageMargin: PAGE_MARGINS,
+  setPageLayout: PAGE_LAYOUTS
 }
 
 /** 表格尺寸 `RxC`（行 1–20，列 1–10），纯语法约束，不含语义模型。 */
@@ -250,6 +277,15 @@ export function normalizeTypeStoryRibbonCommand(
     if (kind === 'insertTable') return parseTableSize(record.value) ? { kind, value: record.value } : null
     if (kind === 'insertImage') return parseTypeStoryImageInsert(record.value) ? { kind, value: record.value } : null
     if (kind === 'insertFigureCaption') return isPlausibleCaption(record.value) ? { kind, value: record.value.trim() } : null
+    if (kind === 'setDocumentTitle') {
+      const title = record.value.trim()
+      return title.length > 0 && title.length <= 200 && !/[\r\n]/.test(title) ? { kind, value: title } : null
+    }
+    if (kind === 'insertInclude') {
+      const rel = record.value.trim()
+      return rel.length > 0 && rel.length <= 240 && !rel.startsWith('/') && !rel.includes('\\') &&
+        !rel.includes('..') && !/[\r\n"]/.test(rel) ? { kind, value: rel } : null
+    }
     if (allowed) return allowed.includes(record.value) ? { kind, value: record.value } : null
     if (!/^#[0-9a-fA-F]{6}$/.test(record.value)) return null
     return { kind, value: record.value.toUpperCase() }

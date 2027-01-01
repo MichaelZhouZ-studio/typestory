@@ -33,7 +33,7 @@ const EMPTY_STATE: TypeStoryRibbonState = {
   snippet: '',
   imageWidth: '',
   tableColumns: '',
-  figureCaption: ''
+  figureCaption: '', pageMargin: '', pageLayout: '', documentTitle: ''
 }
 
 const TABLE_COLUMN_LABELS: Record<string, string> = {

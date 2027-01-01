@@ -37,6 +37,10 @@ export type TypeStoryPureCommand =
   | 'insertImage'
   | 'setImageWidth'
   | 'insertFigureCaption'
+  | 'setPageMargin'
+  | 'setPageLayout'
+  | 'setDocumentTitle'
+  | 'insertInclude'
 
 const SYNTAX_VALUE_ALLOWLISTS: Record<
   Exclude<TypeStorySyntaxCommand, 'setFontFamily'>,
@@ -313,6 +317,76 @@ function insertFigureCaptionPlan(request: SyntaxRequest): SourceCommandPlan | nu
   )
 }
 
+const PAGE_MARGIN_PRESETS: Readonly<Record<string, string>> = {
+  narrow: '14pt',
+  normal: '24pt',
+  wide: '36pt'
+}
+const PAGE_LAYOUT_PRESETS: Readonly<Record<string, string>> = {
+  a4: 'paper: "a4"',
+  'a4-landscape': 'width: 297pt, height: 210pt',
+  'us-letter': 'paper: "us-letter"',
+  portrait: 'paper: "a4"',
+  landscape: 'width: 297pt, height: 210pt',
+  letter: 'paper: "us-letter"'
+}
+
+/** 在前导区就地更新或新增 `#set page(...)` / `#set document(...)` 字段。 */
+function upsertPreambleSetting(
+  source: string,
+  target: 'page' | 'document',
+  key: string,
+  value: string
+): SourceCommandPlan {
+  const pattern = new RegExp(`(#set\\s+${target}\\([^)\\n]*\\b${key}:\\s*)([^),\\n]+)`)
+  const match = pattern.exec(source)
+  if (match && match.index !== undefined) {
+    const editStart = match.index + match[1].length
+    const editEnd = editStart + match[2].length
+    const caret = editStart + value.length
+    return {
+      edits: [{ startOffset: editStart, endOffset: editEnd, replacement: value }],
+      selectionStartOffset: caret,
+      selectionEndOffset: caret
+    }
+  }
+  const lineStartMatch = new RegExp(`#set\\s+${target}\\([^\\n]*\\)\\n`).exec(source)
+  const lineStart = lineStartMatch ? lineStartMatch.index + lineStartMatch[0].length : 0
+  const rule = `#set ${target}(${key}: ${value})\n`
+  return {
+    edits: [{ startOffset: lineStart, endOffset: lineStart, replacement: rule }],
+    selectionStartOffset: lineStart + rule.length,
+    selectionEndOffset: lineStart + rule.length
+  }
+}
+
+/** 就地合并 `#set page(...)` 的纸张/尺寸参数，保留 margin 等既有字段。 */
+function upsertPageLayout(source: string, args: string): SourceCommandPlan {
+  const rule = /#set\s+page\(([^)\n]*)\)/g
+  let last: RegExpExecArray | null = null
+  let match: RegExpExecArray | null
+  while ((match = rule.exec(source)) !== null) last = match
+  const parsePairs = (text: string): [string, string][] =>
+    [...text.matchAll(/([a-zA-Z_]+)\s*:\s*([^,)]+)/g)].map((item) => [item[1], item[2].trim()])
+  const kept = last ? parsePairs(last[1]).filter(([key]) => !['paper', 'width', 'height', 'flipped'].includes(key)) : []
+  const merged = [...kept, ...parsePairs(args)]
+  const replacement = `#set page(${merged.map(([key, value]) => `${key}: ${value}`).join(', ')})`
+  if (last && last.index !== undefined) {
+    const end = last.index + last[0].length
+    return {
+      edits: [{ startOffset: last.index, endOffset: end, replacement }],
+      selectionStartOffset: last.index + replacement.length,
+      selectionEndOffset: last.index + replacement.length
+    }
+  }
+  const inserted = `${replacement}\n`
+  return {
+    edits: [{ startOffset: 0, endOffset: 0, replacement: inserted }],
+    selectionStartOffset: inserted.length,
+    selectionEndOffset: inserted.length
+  }
+}
+
 /**
  * 纯函数：(Typst 源码, 选区, 命令) → SourceCommandPlan。
  * 返回 null 表示命令取值不合法或偏移越界；不产生任何副作用。
@@ -322,6 +396,26 @@ export function preparePureSyntaxCommand(request: SyntaxRequest): SourceCommandP
   if (!isValidOffsets(source, startOffset, endOffset)) return null
 
   switch (kind) {
+    case 'setPageMargin': {
+      const margin = PAGE_MARGIN_PRESETS[value] ?? (value.endsWith('pt') && Number.parseFloat(value) > 0 ? value : null)
+      if (!margin) return null
+      return upsertPreambleSetting(source, 'page', 'margin', margin)
+    }
+    case 'setPageLayout': {
+      const preset = PAGE_LAYOUT_PRESETS[value]
+      if (!preset) return null
+      return upsertPageLayout(source, preset)
+    }
+    case 'setDocumentTitle': {
+      if (!value || value.length > 200 || /[\r\n]/.test(value)) return null
+      return upsertPreambleSetting(source, 'document', 'title', `"${escapeTypstString(value)}"`)
+    }
+    case 'insertInclude': {
+      const rel = value.trim()
+      if (!rel || rel.length > 240 || rel.startsWith('/') || rel.includes('\\') || rel.includes('..') || /[\r\n"]/.test(rel)) return null
+      const block = `#include "${rel}"`
+      return insertBlockPlan(source, startOffset, endOffset, block, block.length, 0)
+    }
     case 'insertTable': {
       const size = parseTableSize(value)
       if (!size) return null
@@ -521,9 +615,9 @@ function parseArgs(args: string): Record<string, string> {
   return result
 }
 
-function findLastSetRule(source: string, offset: number, name: 'par' | 'text'): Record<string, string> {
+function findLastSetRule(source: string, offset: number, name: 'par' | 'text' | 'page' | 'document'): Record<string, string> {
   const prefix = source.slice(0, Math.min(offset, source.length))
-  const pattern = /#set\s+(par|text)\s*\(([^)\n]*)\)/g
+  const pattern = /#set\s+(par|text|page|document)\s*\(([^)\n]*)\)/g
   let last: Record<string, string> = {}
   let match: RegExpExecArray | null
   while ((match = pattern.exec(prefix)) !== null) {
@@ -626,7 +720,8 @@ function emptyState(revision: number): TypeStoryRibbonState {
     alignment: 'left', lineSpacing: '', paragraphSpacing: '', heading: 0,
     listKind: 'none', hasSelection: false, revision,
     selectionStart: 0, selectionEnd: 0, snippet: '',
-    imageWidth: '', tableColumns: '', figureCaption: ''
+    imageWidth: '', tableColumns: '', figureCaption: '',
+    pageMargin: '', pageLayout: '', documentTitle: ''
   }
 }
 
@@ -651,6 +746,8 @@ export function inspectTypstTextContext({
   const active = new Set<string>()
   const setText = findLastSetRule(source, startOffset, 'text')
   const setPar = findLastSetRule(source, startOffset, 'par')
+  const setPage = findLastSetRule(source, startOffset, 'page')
+  const setDocument = findLastSetRule(source, startOffset, 'document')
   const textCall = findEnclosingContentCall(
     source, startOffset,
     ['text', 'strong', 'emph', 'raw', 'highlight', 'underline', 'strike', 'super', 'sub'],
@@ -734,6 +831,10 @@ export function inspectTypstTextContext({
     active.add(`setImageWidth:${imageWidth || 'auto'}`)
   }
   if (figureCall) active.add('insertFigureCaption')
+  if (setPage.margin) active.add('setPageMargin')
+  if (setPage.paper) active.add('setPageLayout')
+  if (setDocument.title) active.add('setDocumentTitle')
+  if (/#include\s+"/.test(source)) active.add('insertInclude')
   if (outlineCall) active.add('insertToc')
   if (footnoteCall) active.add('insertFootnote')
   if (linkCall) active.add('insertLink')
@@ -773,6 +874,11 @@ export function inspectTypstTextContext({
     snippet: source.slice(Math.max(0, startOffset - 40), Math.min(source.length, endOffset + 40)),
     imageWidth,
     tableColumns,
-    figureCaption
+    figureCaption,
+    pageMargin: setPage.margin ?? '',
+    pageLayout: setPage.width === '297pt' && setPage.height === '210pt'
+      ? 'a4-landscape'
+      : (setPage.paper ?? ''),
+    documentTitle: setDocument.title ?? ''
   }
 }

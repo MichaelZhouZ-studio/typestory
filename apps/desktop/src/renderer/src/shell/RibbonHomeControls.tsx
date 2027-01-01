@@ -36,7 +36,7 @@ const EMPTY_STATE: TypeStoryRibbonState = {
   snippet: '',
   imageWidth: '',
   tableColumns: '',
-  figureCaption: ''
+  figureCaption: '', pageMargin: '', pageLayout: '', documentTitle: ''
 }
 
 interface ToolButtonSpec {

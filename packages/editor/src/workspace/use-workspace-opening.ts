@@ -33,6 +33,20 @@ export function useWorkspaceOpening(options: WorkspaceOpeningOptions & {
     window.addEventListener('typestory:open-typk-path', listener)
     return () => window.removeEventListener('typestory:open-typk-path', listener)
   }, [])
+  useEffect(() => {
+    const listener = (event: Event) => {
+      const rel = (event as CustomEvent<{ path?: string }>).detail?.path
+      if (typeof rel !== 'string' || rel.includes('..')) return
+      void (async () => {
+        const active = await window.tylina?.typestoryPackage?.getActive()
+        if (!active) return
+        const fullPath = `${active.workspaceRoot}/${rel.replace(/^\/+/, '')}`
+        await opening.open(() => latest.current.persistence?.openTypstPath(fullPath) ?? null)
+      })().catch(report)
+    }
+    window.addEventListener('typestory:open-internal-file', listener)
+    return () => window.removeEventListener('typestory:open-internal-file', listener)
+  }, [])
   const openingResult = {
     invalidate: opening.invalidate,
     handleOpenPreparedWorkspace(result: PersistedWorkspaceOpenResult) {
