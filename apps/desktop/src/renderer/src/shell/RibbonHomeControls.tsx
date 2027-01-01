@@ -147,6 +147,8 @@ function ToolSelect({
   return (
     <select
       className="tsRibbonSelect"
+      data-atom="typestory-select"
+      data-state-value={value}
       data-testid={testId}
       aria-label={label}
       title={label}
@@ -172,9 +174,14 @@ export function RibbonHomeControls({ group }: { group: string }): ReactElement |
     return ribbon.onState((next) => setState(next))
   }, [])
 
+  const [fontQuery, setFontQuery] = useState('')
   const active = new Set(state.activeCommands)
   // 真实本机 FontBook 优先；尚未回填时退回静态兜底表。
-  const fontFamilies = state.fontFamilies && state.fontFamilies.length > 0 ? state.fontFamilies : FONT_FAMILIES
+  const allFontFamilies = state.fontFamilies && state.fontFamilies.length > 0 ? state.fontFamilies : FONT_FAMILIES
+  const query = fontQuery.trim().toLowerCase()
+  const fontFamilies = query
+    ? allFontFamilies.filter((family) => family.toLowerCase().includes(query))
+    : allFontFamilies
 
   if (group === '剪贴板') {
     return (
@@ -190,6 +197,13 @@ export function RibbonHomeControls({ group }: { group: string }): ReactElement |
     return (
       <div className="tsRibbonControls" data-testid="ts-group-controls-字体">
         <div className="tsRibbonRow">
+          <label className="tsRibbonFontSearch">
+            <span>搜索字体</span>
+            <input type="search" data-testid="ts-cmd-font-family-search" data-atom="typestory-combobox-filter"
+              data-font-count={allFontFamilies.length} data-visible-count={fontFamilies.length}
+              aria-label="搜索本机已安装字体" placeholder={`搜索 ${allFontFamilies.length} 个本机字体…`}
+              value={fontQuery} onChange={(event) => setFontQuery(event.target.value)} />
+          </label>
           <ToolSelect
             testId="ts-cmd-font-family" label="字体" value={state.fontFamily}
             options={fontFamilies.map((family) => ({ value: family, label: family }))}

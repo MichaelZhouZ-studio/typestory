@@ -1,6 +1,7 @@
 import { ViewControlContext } from '../document-tools/use-view-control'
 import { WorkspaceLinks } from '../workspace/links-ui'
 import { TYLINA_RENDERED_EVENT, activateSourceEditingSurface } from "../editor/state";
+import { isFeatureEnabled } from '@tylina/editor-host/typestory-feature-registry';
 import { SplitSurface } from "../split/surface-ui";
 import { ConnectedSourcePane } from "../source-editor/connected-pane";
 import { ConnectedTemplateGallery } from "../templates/gallery/connected";
@@ -112,8 +113,9 @@ export function AppSurface(view: ReturnType<typeof useAppViewModel>): JSX.Elemen
       {/* TypeStory v0.1.2 P0-3：移除「工作区」侧栏（底座目录型工作区泄漏 UI）与抽屉。*/}
       {/* 文档生命周期归 Backstage 位置骨架；内部临时工作目录对用户完全不可见。*/}
       <EditorInteractionShell
-        terminalApi={workspaceTerminal} agentApi={workspaceAgent}
-        agentSelectionContext={workspaceAgentSelection.context}
+        terminalApi={isFeatureEnabled('ai-assistant') ? workspaceTerminal : undefined}
+        agentApi={isFeatureEnabled('ai-assistant') ? workspaceAgent : undefined}
+        agentSelectionContext={isFeatureEnabled('ai-assistant') ? workspaceAgentSelection.context : null}
         agentAutomaticContext={workspaceAgentContext.automaticContext}
         agentOpenRequest={workspaceAgentSelection.openRequest}
         workspaceAgentAttachmentCandidates={workspaceAgentContext.attachmentCandidates}
@@ -146,10 +148,10 @@ export function AppSurface(view: ReturnType<typeof useAppViewModel>): JSX.Elemen
           renderDocumentChromeSurface(<WorkspaceSessionRestoringSurface />)
         ) : workspaceSessionSurfaceKind === 'workspace-empty' ? (
           <MainlessSourceSurface workspace={browsingWorkspaceRecord} repository={sourceRepository}
-            showSource={shouldShowSplitSurface} documentPane={renderDocumentChromeSurface(
+            showSource={isFeatureEnabled('split-source-surface') && shouldShowSplitSurface} documentPane={renderDocumentChromeSurface(
               <WorkspaceNoMainDocumentSurface title={activeWorkspaceTitle} />
             )} />
-        ) : shouldShowSplitSurface && sourcePaneModel ? (
+        ) : isFeatureEnabled('split-source-surface') && shouldShowSplitSurface && sourcePaneModel ? (
           <SplitSurface
             sourcePane={
               <ConnectedSourcePane
@@ -284,15 +286,15 @@ export function AppSurface(view: ReturnType<typeof useAppViewModel>): JSX.Elemen
           onOpen={documentPreambleArea.confirmOpenPrompt}
           onStay={documentPreambleArea.dismissOpenPrompt}
         />
-        {workspaceSessionSurfaceKind === 'editor' ? <GettingStarted locale={locale}
+        {workspaceSessionSurfaceKind === 'editor' && isFeatureEnabled('document-editing-core') ? <GettingStarted locale={locale}
           onWorkspace={undefined}
-          onTemplates={templateGallery ? () => {
+          onTemplates={isFeatureEnabled('template-gallery-onboarding') && templateGallery ? () => {
             setTemplateGalleryInitialSelectedSpec(null)
             setIsTemplateGalleryOpen(true)
           } : undefined}
-          onAgent={workspaceAgent ? workspaceAgentSelection.requestOpen : undefined}
+          onAgent={isFeatureEnabled('ai-assistant') && workspaceAgent ? workspaceAgentSelection.requestOpen : undefined}
         /> : null}
-        <SlidesModeSuggestionNotice suggestion={slidesModeSuggestion} />
+        {isFeatureEnabled('slides-mode') ? <SlidesModeSuggestionNotice suggestion={slidesModeSuggestion} /> : null}
         {editorState.externalEditTransition
           ? <ExternalEditTransitionStatus transition={editorState.externalEditTransition} />
           : null}

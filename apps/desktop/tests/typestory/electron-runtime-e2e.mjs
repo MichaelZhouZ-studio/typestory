@@ -313,7 +313,7 @@ try {
 
   const expectedHomeControls = [
     'ts-cmd-undo', 'ts-cmd-redo', 'ts-cmd-select-all',
-    'ts-cmd-font-family', 'ts-cmd-font-size', 'ts-cmd-font-weight',
+    'ts-cmd-font-family', 'ts-cmd-font-family-search', 'ts-cmd-font-size', 'ts-cmd-font-weight',
     'ts-cmd-bold', 'ts-cmd-italic', 'ts-cmd-underline', 'ts-cmd-strike',
     'ts-cmd-highlight', 'ts-cmd-raw', 'ts-cmd-superscript', 'ts-cmd-subscript', 'ts-cmd-text-color',
     'ts-cmd-align-left', 'ts-cmd-align-center', 'ts-cmd-align-right', 'ts-cmd-align-justify',
@@ -366,6 +366,33 @@ try {
   await win.click('[data-testid="ts-tab-home"]')
   result.checks.ribbonTabs = ribbonAudit.tabs
   result.checks.ribbonBodyButtons = ribbonAudit.bodyButtonCount
+
+  // v0.1.4 功能原子白名单：未启用原子在所有挂载点（含诊断/引导弹窗）注册点 = 0
+  const featureGateAudit = await win.evaluate(() => {
+    const isolatedSelectors = [
+      '.agentButton', '.historyButton', '.modeButton', '.workspaceSidebarTopToggle',
+      '.slidesModeButton', '.documentSelectionAgentControl', 'button[title="打开 AI 助手"]',
+      'button[title="浏览模板库"]', 'button[title="打开工作区"]'
+    ]
+    const isolatedEntries = isolatedSelectors.reduce((count, selector) =>
+      count + document.querySelectorAll(selector).length, 0)
+    const titlebar = document.querySelector('.appTitlebar')
+    const notice = document.querySelector('.suggestionNotice')
+    return {
+      isolatedEntries,
+      titlebarFeatureGate: titlebar?.getAttribute('data-feature-gate') ?? null,
+      noticeActions: notice?.querySelectorAll('button').length ?? 0,
+      noticeFunctionalActions: notice
+        ? [...notice.querySelectorAll('button')].filter((button) => !['知道了', 'Got it'].includes(button.textContent?.trim() ?? '')).length
+        : 0
+    }
+  })
+  if (featureGateAudit.isolatedEntries !== 0 ||
+      featureGateAudit.titlebarFeatureGate !== 'typestory-whitelist' ||
+      featureGateAudit.noticeFunctionalActions !== 0) {
+    throw new Error(`feature whitelist registration leak: ${JSON.stringify(featureGateAudit)}`)
+  }
+  result.checks.featureGateAudit = featureGateAudit
   result.checks.structuredTabAudit = structuredTabAudit
 
   await win.click('[data-testid="ts-tab-file"]')
@@ -683,6 +710,25 @@ try {
   if (!result.checks.fontFamilies.hasCjkFont) {
     throw new Error(`font dropdown has no CJK family from FontBook: ${JSON.stringify(fontFamilies.slice(0, 12))}`)
   }
+  const fontSearchMeta = await win.evaluate(() => {
+    const input = document.querySelector('[data-testid="ts-cmd-font-family-search"]')
+    return {
+      exists: Boolean(input),
+      count: Number(input?.getAttribute('data-font-count') ?? 0),
+      aria: input?.getAttribute('aria-label') ?? ''
+    }
+  })
+  if (!fontSearchMeta.exists || fontSearchMeta.count <= 5 || !fontSearchMeta.aria) {
+    throw new Error(`font search/filter atom missing: ${JSON.stringify(fontSearchMeta)}`)
+  }
+  await win.fill('[data-testid="ts-cmd-font-family-search"]', 'YaHei')
+  const filteredFonts = await win.evaluate(() =>
+    [...document.querySelectorAll('[data-testid="ts-cmd-font-family"] option')].map((option) => option.value).filter(Boolean))
+  if (filteredFonts.length === 0 || !filteredFonts.every((name) => /yahei/i.test(name))) {
+    throw new Error(`font search filter failed: ${JSON.stringify(filteredFonts)}`)
+  }
+  await win.fill('[data-testid="ts-cmd-font-family-search"]', '')
+  result.checks.fontSearch = { count: fontSearchMeta.count, filteredCount: filteredFonts.length, sample: filteredFonts.slice(0, 3) }
   {
     const before = normalizeEol(readFileSync(mainFile, 'utf8'))
     await selectBodyRun()
@@ -693,11 +739,28 @@ try {
       'font family syntax patch'
     )
     await waitForRenderedDocument(win, { timeout: 25_000 })
-    await win.waitForFunction(
-      () => document.querySelector('[data-testid="ts-cmd-font-family"]')?.value === 'Microsoft YaHei',
-      null,
-      { timeout: 12_000 }
-    )
+    try {
+      await win.waitForFunction(
+        () => document.querySelector('[data-testid="ts-cmd-font-family"]')?.value === 'Microsoft YaHei',
+        null,
+        { timeout: 12_000 }
+      )
+    } catch (error) {
+      const debug = await win.evaluate((source) => {
+        const select = document.querySelector('[data-testid="ts-cmd-font-family"]')
+        return {
+          value: select?.value,
+          stateValue: select?.getAttribute('data-state-value'),
+          options: select?.options.length,
+          filter: document.querySelector('[data-testid="ts-cmd-font-family-search"]')?.value,
+          ribbonFontFamily: window.__tsRibbonLastState?.fontFamily,
+          selection: [window.__tsRibbonLastState?.selectionStart, window.__tsRibbonLastState?.selectionEnd],
+          snippet: window.__tsRibbonLastState?.snippet,
+          source
+        }
+      }, normalizeEol(readFileSync(mainFile, 'utf8')))
+      throw new Error(`font family readback debug=${JSON.stringify(debug)}; ${error}`)
+    }
     result.checks.fontFamilyClosedLoop = {
       value: 'Microsoft YaHei',
       patched: patched.includes('#text(font: "Microsoft YaHei")['),

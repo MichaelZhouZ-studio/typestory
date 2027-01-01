@@ -53,7 +53,7 @@ export function RibbonPageControls({ group }: { group: string }): ReactElement |
         <div className="tsRibbonRow">
           <label className="tsRibbonField">
             <span>页边距</span>
-            <select data-testid="ts-cmd-page-margin" data-state-value={state?.pageMargin ?? ''}
+            <select data-atom="typestory-select" data-testid="ts-cmd-page-margin" data-state-value={state?.pageMargin ?? ''}
               value={margin}
               onChange={(event) => { setMargin(event.target.value); execute('setPageMargin', event.target.value) }}>
               <option value="">选择页边距</option>
@@ -64,7 +64,7 @@ export function RibbonPageControls({ group }: { group: string }): ReactElement |
           </label>
           <label className="tsRibbonField">
             <span>页面布局</span>
-            <select data-testid="ts-cmd-page-layout" data-state-value={state?.pageLayout ?? ''}
+            <select data-atom="typestory-select" data-testid="ts-cmd-page-layout" data-state-value={state?.pageLayout ?? ''}
               value={layout}
               onChange={(event) => { setLayout(event.target.value); execute('setPageLayout', event.target.value) }}>
               <option value="">选择纸张</option>
@@ -75,7 +75,7 @@ export function RibbonPageControls({ group }: { group: string }): ReactElement |
           </label>
           <label className="tsRibbonField">
             <span>文档标题</span>
-            <input type="text" data-testid="ts-cmd-doc-title" data-state-value={state?.documentTitle ?? ''}
+            <input type="text" data-atom="typestory-input" data-testid="ts-cmd-doc-title" data-state-value={state?.documentTitle ?? ''}
               value={title} placeholder="文档标题" maxLength={200}
               onChange={(event) => { setTitle(event.target.value); execute('setDocumentTitle', event.target.value) }} />
           </label>
@@ -91,7 +91,7 @@ export function RibbonPageControls({ group }: { group: string }): ReactElement |
         <div className="tsRibbonRow">
           <label className="tsRibbonField">
             <span>包含源文件</span>
-            <select data-testid="ts-cmd-insert-include" value=""
+            <select data-atom="typestory-select" data-testid="ts-cmd-insert-include" value=""
               onChange={(event) => { if (event.target.value) execute('insertInclude', event.target.value) }}>
               <option value="">#include 源文件…</option>
               {includeFiles.map((file) => <option key={file} value={file}>{file}</option>)}
@@ -99,7 +99,7 @@ export function RibbonPageControls({ group }: { group: string }): ReactElement |
           </label>
           <label className="tsRibbonField">
             <span>切换文件</span>
-            <select data-testid="ts-cmd-switch-file" value=""
+            <select data-atom="typestory-select" data-testid="ts-cmd-switch-file" value=""
               onChange={(event) => {
                 if (!event.target.value) return
                 window.dispatchEvent(new CustomEvent('typestory:open-internal-file', {

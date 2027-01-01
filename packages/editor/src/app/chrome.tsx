@@ -16,6 +16,7 @@ import {
 import type { Mode } from '../editor/state'
 import { useI18n } from './locale'
 import { useEditorHost } from './editor-host'
+import { isFeatureEnabled } from '@tylina/editor-host/typestory-feature-registry'
 
 const nextProductMode: Record<Mode, Mode> = {
   document: 'split',
@@ -170,7 +171,7 @@ function DocumentChromeSurfaceContent({
       {chromeEnabled ? (
         <AppTitlebar dock={hosted ? 'right' : chrome.titlebarChromeDock} {...titlebarProps} />
       ) : null}
-      {chromeEnabled && hosted ? <button type="button" className="workspaceSidebarCornerToggle"
+      {chromeEnabled && hosted && isFeatureEnabled('workspace-sidebar') ? <button type="button" className="workspaceSidebarCornerToggle"
         aria-label={t(titlebarProps.isWorkspaceSidebarCollapsed ? 'workspace.open' : 'workspace.close')}
         title={t(titlebarProps.isWorkspaceSidebarCollapsed ? 'workspace.open' : 'workspace.close')}
         aria-pressed={!titlebarProps.isWorkspaceSidebarCollapsed}
@@ -225,7 +226,7 @@ export function AppTitlebar({
         <IconRestore aria-hidden="true" size={17} stroke={1.8} />
       </button>
     ] : []),
-    ...(openAgent ? [
+    ...(openAgent && isFeatureEnabled('ai-assistant') ? [
       <button
         className="agentButton"
         type="button"
@@ -238,7 +239,7 @@ export function AppTitlebar({
         <IconSparkles size={16} stroke={1.8} aria-hidden="true" />
       </button>
     ] : []),
-    <button
+    ...(isFeatureEnabled('slides-mode') ? [<button
       className="slidesModeButton"
       type="button"
       title={t(isSlidesModeEnabled ? 'slides.exit' : 'menu.slidesMode')}
@@ -248,8 +249,8 @@ export function AppTitlebar({
       key="slides"
     >
       <IconPresentation size={17} stroke={1.8} aria-hidden="true" />
-    </button>,
-    <button
+    </button>] : []),
+    ...(isFeatureEnabled('version-history') ? [<button
       className="historyButton"
       type="button"
       title={t('history.title')}
@@ -259,8 +260,8 @@ export function AppTitlebar({
       key="history"
     >
       <IconHistory size={17} stroke={1.8} aria-hidden="true" />
-    </button>,
-    <button
+    </button>] : []),
+    ...(isFeatureEnabled('split-source-surface') ? [<button
       className="modeButton"
       type="button"
       title={t('chrome.modeTitle', { mode: editorMode })}
@@ -270,8 +271,8 @@ export function AppTitlebar({
       key="mode"
     >
       <IconColumns2 size={17} stroke={1.8} aria-hidden="true" />
-    </button>,
-    <button
+    </button>] : []),
+    ...(isFeatureEnabled('workspace-sidebar') ? [<button
       className="workspaceSidebarTopToggle"
       type="button"
       title={t(isWorkspaceSidebarCollapsed ? 'workspace.open' : 'workspace.close')}
@@ -285,10 +286,10 @@ export function AppTitlebar({
       ) : (
         <IconLayoutSidebarLeftCollapse size={17} stroke={1.8} aria-hidden="true" />
       )}
-    </button>
+    </button>] : [])
   ]
   const surface = (
-    <div className="appTitlebar" data-dock={dock} data-presentation={toolbar ? 'toolbar' : 'floating'} aria-label={t('chrome.controls')}>
+    <div className="appTitlebar" data-dock={dock} data-presentation={toolbar ? 'toolbar' : 'floating'} data-feature-gate="typestory-whitelist" aria-label={t('chrome.controls')}>
       <div className="appTitlebarControls">
         {dock === 'left' ? [...controls].reverse() : controls}
       </div>

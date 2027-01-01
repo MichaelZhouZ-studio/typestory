@@ -169,7 +169,7 @@ export function RibbonStructuredControls({
           >
             <LucideIcon name="list-tree" size={15} />
           </button>
-          <select
+          <select data-atom="typestory-select"
             className="tsRibbonSelect"
             data-testid="ts-cmd-table-columns"
             aria-label="列宽"
@@ -205,7 +205,7 @@ export function RibbonStructuredControls({
             value={imagePath}
             onChange={(event) => setImagePath(event.target.value)}
           />
-          <select
+          <select data-atom="typestory-select"
             className="tsRibbonSelect"
             data-testid="ts-cmd-image-width"
             aria-label="插入宽度"
@@ -235,7 +235,7 @@ export function RibbonStructuredControls({
           </button>
         </div>
         <div className="tsRibbonRow">
-          <select
+          <select data-atom="typestory-select"
             className="tsRibbonSelect"
             data-testid="ts-cmd-image-width-set"
             aria-label="图片大小"

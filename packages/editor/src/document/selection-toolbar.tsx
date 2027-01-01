@@ -1,3 +1,4 @@
+import { isFeatureEnabled } from '@tylina/editor-host/typestory-feature-registry'
 import IconArrowsMaximize from '@tabler/icons-react/dist/esm/icons/IconArrowsMaximize.mjs'
 import IconArrowsMinimize from '@tabler/icons-react/dist/esm/icons/IconArrowsMinimize.mjs'
 import IconBold from '@tabler/icons-react/dist/esm/icons/IconBold.mjs'
@@ -182,7 +183,7 @@ export function DocumentSelectionToolbar({
         <IconArrowsMaximize size={15} stroke={1.7} />
       </ToolbarButton>
       <ToolbarDivider />
-      {onAskAgent ? (
+      {onAskAgent && isFeatureEnabled('selection-agent-menu') ? (
         <DocumentSelectionAgentControl
           selectionKey={selectionKey}
           context={context}

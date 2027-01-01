@@ -99,7 +99,7 @@ for (const group of ['剪贴板', '字体', '段落', '样式']) {
 }
 const expectedControls = [
   'ts-cmd-undo', 'ts-cmd-redo', 'ts-cmd-select-all',
-  'ts-cmd-font-family', 'ts-cmd-font-size', 'ts-cmd-font-weight',
+  'ts-cmd-font-family', 'ts-cmd-font-family-search', 'ts-cmd-font-size', 'ts-cmd-font-weight',
   'ts-cmd-bold', 'ts-cmd-italic', 'ts-cmd-underline', 'ts-cmd-strike',
   'ts-cmd-highlight', 'ts-cmd-raw', 'ts-cmd-superscript', 'ts-cmd-subscript', 'ts-cmd-text-color',
   'ts-cmd-align-left', 'ts-cmd-align-center', 'ts-cmd-align-right', 'ts-cmd-align-justify',
@@ -128,7 +128,7 @@ assert(!/workspace-sidebar|WorkspaceSidebar|未分组|未命名草稿/i.test(htm
 assert(html.includes('data-testid="ts-cmd-text-color"') && html.includes('data-selection-action="setTextColor"'), 'ribbon text color does not reuse the base TextColorControl atom')
 assert(!/data-testid="ts-cmd-text-color"[^>]*>[\s\S]{0,400}<option/.test(html), 'ribbon text color still renders a second select-based picker')
 
-for (const script of ['verify-design-tokens.mjs', 'verify-ribbon-syntax.mjs']) {
+for (const script of ['verify-design-tokens.mjs', 'verify-ribbon-syntax.mjs', 'verify-feature-atoms.mjs']) {
   const check = spawnSync(process.execPath, [join(here, script)], { stdio: 'inherit' })
   if (check.status !== 0) failures.push(`${script} failed`)
 }

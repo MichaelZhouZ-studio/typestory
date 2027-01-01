@@ -1,0 +1,66 @@
+# TypeStory 功能原子白名单台账（v0.1.4 P0-1 · 注册层单一真源）
+
+> 单一真源：`packages/editor-host/src/typestory-feature-registry.ts`（`TYPESTORY_FEATURE_ATOMS` + `TYPESTORY_FEATURE_WHITELIST` + `isFeatureEnabled` + `assertFeatureRegistryConsistency`）。
+> 分工：`feature-atoms.md`（底座一等入口启不启用 · 减法白名单）/ `ui-atoms.md`（呈现零件来源）/ `capability-map.md`（语法能力面→按钮·交集）/ `backstage-slots.md`（位置骨架与资料资产）。
+> **不删 Tylina 底座源码**（MIT 自有底座，已内嵌/子模块引入；删文件破坏构建、升级路径并撞「不改 Tylina 编译/字体通路」禁令）；只在注册点按白名单挡掉未启用原子。
+
+## 1. 全量原子清单（已启用·白名单批准 / 未启用·隔离）
+
+状态与批准依据完全对齐注册层 `TYPESTORY_FEATURE_ATOMS`；每条含来源文件+行号、注册点、依赖与摘除影响面。状态词：**已启用·白名单批准** / **隔离 · 未启用**（代码登记为 `enabled` / `isolated`）。
+
+| 原子 ID | 名称 | 来源项目与许可 / 文件+行号 | 注册点（全挂载点） | 状态 | 批准依据（四条取舍判据 + Word 范式） | 归属轮次 | 启用前置条件 | 依赖 / 摘除影响面 |
+|---|---|---|---|---|---|---|---|---|
+| `document-editing-core` | 文档点选与语法补丁编辑核心 | Tylina (MIT) / `packages/editor/src/app/app-surface.tsx:95,114` | main、document-input-bridge、source-repository | 已启用·白名单批准 | ①③④：语法真源、Word 编辑核心、基础必需 | v0.1.0 | — | `typst-compile-preview`；摘除即无编辑 |
+| `typst-compile-preview` | 真实编译预览与错误降级 | Tylina (MIT) / `apps/desktop/src/main/index.ts:461` | main、document-surface | 已启用·白名单批准 | ①③：唯一视觉真源 | v0.1.0 | — | —；摘除即无法渲染 |
+| `ribbon-home-controls` | 开始选项卡 29 控件 | TypeStory (BSL 1.1) / `RibbonHomeControls.tsx:166` | main-ribbon:home | 已启用·白名单批准 | ①②③④ | v0.1.1 | — | `document-editing-core` |
+| `ribbon-structured-controls` | 结构化元素 12 按钮 | TypeStory (BSL 1.1) / `RibbonStructuredControls.tsx:100` | main-ribbon:insert/references | 已启用·白名单批准 | ①②④ | v0.1.2 | — | `document-editing-core` |
+| `ribbon-page-controls` | 页面级 5 控件 | TypeStory (BSL 1.1) / `RibbonPageControls.tsx:22` | main-ribbon:layout | 已启用·白名单批准 | ①②④ | v0.1.3 | — | `document-editing-core` |
+| `typk-single-file-lifecycle` | `.typk` 单文件全生命周期 | TypeStory (BSL 1.1) + typst-pack (MIT/Apache-2.0) + fflate (MIT) / `service.ts:1`, `window-lifecycle.ts:6` | main、ipc、backstage:save-as、file-association | 已启用·白名单批准 | ③：产品硬红线 | v0.1.3 | — | `document-editing-core` |
+| `backstage-v013-slots` | Backstage 归属位置 | TypeStory (BSL 1.1) / `BackstageControls.tsx:1` | backstage:info/save-as/change-type | 已启用·白名单批准 | ②③：单文件生命周期归 Backstage | v0.1.3 | `typk-single-file-lifecycle` | `typk-single-file-lifecycle` |
+| `appearance-theme` | 三皮肤三模式 | TypeStory (BSL 1.1) / `appearance.ts:30` | main-ribbon:appearance、first-frame | 已启用·白名单批准 | ③：两层 token 单一解析层 | v0.1.2 | — | — |
+| `single-instance` | 单实例与文件转发 | Tylina (MIT) / `window-lifecycle.ts:13` | main、open-file、second-instance | 已启用·白名单批准 | ③ | v0.1.0 | — | `typk-single-file-lifecycle` |
+| `presentation-refinement` | 下拉/浮层呈现层精修 | TypeStory (BSL 1.1) / `shell.css:1` | main-ribbon、backstage | 已启用·白名单批准 | ③：只改呈现 token | v0.1.4 | — | `appearance-theme` |
+| `ai-assistant` | AI 对话侧栏 / 魔法星入口 | Tylina (MIT) / `workspace-agent/runtime.tsx:1`, `chrome.tsx:229` | chrome:agentButton、getting-started:onAgent、interaction-shell:agentApi、settings:agent、quick-insert:ai、command:menu.agent、route:workspace-agent | **未启用·隔离** | ①③：无 Typst 语法模型、需外部服务与密钥，冲突单文件与真源 | v0.2.0 特色线 | 真源与权限边界确认、无外部密钥请求 | `workspaceAgent` preload；摘除零影响 |
+| `split-source-surface` | 双栏 / 源码默认入口 | Tylina (MIT) / `App.tsx:591`, `chrome.tsx:263`, `app-surface.tsx:152` | chrome:modeButton、app-surface:ConnectedSourcePane、editor-state:mode、command:mode.switch、settings:source | **未启用·隔离** | ③⑨：默认路径不接触源码；源码入口保留「高级/需要时」 | v0.1.5 复核 | 显式高级入口与源码边界确认 | `ConnectedSourcePane`；摘除零影响 |
+| `workspace-sidebar` | 工作区目录侧栏 | Tylina (MIT) / `chrome.tsx:274`, `app-surface.tsx:105,112` | chrome:workspaceSidebarTopToggle、app-surface:WorkspaceSidebar、getting-started:onWorkspace | **未启用·隔离** | ③⑧：目录型工作区泄漏破 `.typk` 红线 | 永久排除（用户可见层） | 不恢复 | workspace persistence；摘除零影响 |
+| `slides-mode` | 演示 / 幻灯片模式 | Tylina (MIT) / `chrome.tsx:241` | chrome:slidesModeButton、command:slides.mode、route:slides | **未启用·隔离** | ②④：Word 范式非常驻位、非基础必需 | v0.2.0 特色线 | 演示互通方案确认 | `slidesWorkspace`；摘除零影响 |
+| `version-history` | 版本历史记录按钮 | Tylina (MIT) / `chrome.tsx:252` | chrome:historyButton、backstage:info:version-history、command:history.open | **未启用·隔离** | ②④：非基础必需，单文件历史需另案 | v0.2.x 特色线 | 单文件历史方案确认 | `workspaceHistoryService`；摘除零影响 |
+| `review-comment-controls` | 审阅批注/修订浮层控件 | Tylina (MIT) / `selection-toolbar.tsx:186`, `chrome.tsx:205` | selection-toolbar:agent、backstage:info:protect-document、command:review | **未启用·隔离** | ①④：Typst 无原生修订标记，`state` 只存锚点与补丁提案 | v0.1.9 | 审阅 sidecar 方案与权限确认 | `documentIntelligence`；摘除零影响 |
+| `selection-agent-menu` | 选区 AI 魔法星菜单 | Tylina (MIT) / `selection-agent-menu.tsx:39` | selection-toolbar:documentSelectionAgentControl、shortcut:agent | **未启用·隔离** | ①③：同 `ai-assistant` | v0.2.0 特色线 | 同 `ai-assistant` | `workspaceAgent`；摘除零影响 |
+| `quick-insert-ai` | 快速插入 AI 入口 | Tylina (MIT) / `quick-insert/runtime.tsx:123` | quick-insert:runtime、shortcut:quickInsert | **未启用·隔离** | ①③：AI 入口未批准，非 AI 语法插入由 Ribbon 承担 | v0.2.0 特色线 | 同 `ai-assistant` | `workspaceAgent`；摘除零影响 |
+| `agent-settings` | 外部 Agent 连接设置 | Tylina (MIT) / `settings/agent-settings.tsx:30` | settings:agent、onManageAgentConnections | **未启用·隔离** | ③⑦：不接外部密钥/网络/SDK | v0.2.0 特色线 | 权限模型确认 | `workspaceAgent`；摘除零影响 |
+| `template-gallery-onboarding` | 首启「浏览模板库」按钮 | Tylina (MIT) / `getting-started.tsx:44`, `app-surface.tsx:289` | getting-started:onTemplates、command:templates.browse | **未启用·隔离** | ②④：非基础必需，云端模板冲突单文件 | v0.2.0 特色线 | 本地模板包方案确认 | `templateGallery`；摘除零影响 |
+| `topbar-search-autosave` | 顶栏搜索与自动保存指示 | Tylina (MIT) / `chrome.tsx:165` | chrome:titlebar、topbar:search | **未启用·隔离** | ②③：Word 顶栏不属 Ribbon 范式；保存由 `.typk` 原子写回承担 | v0.1.10 办公收尾层 | 收尾层方案确认 | —；摘除零影响 |
+
+## 2. 白名单一致性断言输出
+
+`npm run verify:all` → `component.shell-ssr` → `verify-feature-atoms.mjs`：
+
+```
+[feature-atoms] PASS mountPoints=12
+```
+
+- 批准原子（白名单）= 10；隔离原子 = 11；`assertFeatureRegistryConsistency().violations = []`。
+- 未启用原子在所有挂载点（含诊断/测试态弹窗）的**注册点 = 0**；已批准原子入口齐全（29 + 12 + 5 控件、Backstage 6 处、`.typk` 生命周期、3×3 外观）。
+
+## 3. 残影根因与五项摘注册实证（P0-1B / P0-1D）
+
+| 残影 | 根因（文件+行号） | 判定 | 五项摘注册前后实测 |
+|---|---|---|---|
+| AI 对话侧栏 / 魔法星 | `chrome.tsx:229` `agentButton`（IconSparkles）、`getting-started.tsx:47` `打开 AI 助手`、`app-surface.tsx:115,295` `workspaceAgent` 接线、`selection-toolbar.tsx:185` 选区 AI 菜单、`settings:agent` | **应用内诊断/引导面板曾挂底座一等入口**（非一次性留证夹具；冷启动留证图如实记录该残影） | 摘前：DOM `.agentButton` + 引导「打开 AI 助手」+ 选区 AI 菜单存在；摘后：五项（DOM 入口 / 命令注册 / 快捷键 / 状态存储 / 路由）= 0，白名单 `ai-assistant` 隔离 |
+| 双栏 / 源码入口 | `chrome.tsx:263` `modeButton`（IconColumns2）、`App.tsx:591` `editorState.mode === 'split' \|\| 'source'`、`app-surface.tsx:152` `SplitSurface` | 应用内常驻入口（同属底座一等入口） | 摘前：`shouldShowSplitSurface` 可真、`chrome.modeButton` 存在；摘后：五项 = 0，源码入口仍保留为「高级/需要时」底座能力 |
+| 冒烟弹窗五枚按钮（单栏/页面、双栏、版本历史、批注/审阅、AI 魔法星） | `chrome.tsx:229,241,252,263,274` 的 `AppTitlebar` 控制列 + `getting-started.tsx:44,47,50` | **应用内诊断/引导面板挂了底座功能入口**（不是测试脚本注入夹具；`coldstart-smoke.mjs` 仅读 DOM，见 `:71`） | 摘前：`AppTitlebar` 功能按钮 5 枚、引导页功能动作 3 个；摘后：`AppTitlebar` 功能按钮 = 0（仅纯缩放诊断复位保留），引导页为**纯诊断态、功能入口数 = 0**（仅「知道了」），五项全部隔离 |
+
+## 4. 挂载点覆盖表
+
+| 挂载点类别 | 覆盖位置 | 白名单控制方式 |
+|---|---|---|
+| 主 Ribbon | `ShellSkeleton.tsx` 7 选项卡 / 29 + 12 + 5 控件 | 批准原子实现；无未启用入口 |
+| Backstage | `ShellSkeleton.tsx` 4 页 / v0.1.3 点亮 6 处 | 未归属位置 `aria-disabled` + `data-owner`，零功能按钮 |
+| 侧栏 / 浮层 | `chrome.tsx`、`app-surface.tsx`、`selection-toolbar.tsx`、`getting-started.tsx` | `isFeatureEnabled` 注册点门禁 |
+| 快捷键 / 命令 / 路由 | `App.tsx`、`typestory-ribbon.ts` 命令枚举、preload IPC | 未启用原子不出现在 TypeStory 命令枚举/路由 |
+| 诊断与测试态弹窗 | `getting-started.tsx`（纯诊断态）、`AppTitlebar`（功能控制列 0） | `chrome.tsx` 五项 `isFeatureEnabled` 门禁 + `getting-started.tsx` 回调摘除 |
+
+## 5. 资料资产（只登记不实现，继承）
+
+内置 AI 对话框、API 接口、稳定版「检查更新」入口与官网下载链接（v0.1.10）均为文字登记；无空壳命令、占位 API、隐藏可点假入口、新依赖或密钥/网络请求配置。

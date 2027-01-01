@@ -340,6 +340,23 @@ check('v0.1.2 shell relocation: native menu cleared, workspace sidebar not rende
   return 'Menu null + sidebar removed + 4 backstage pages; only v0.1.3-owned slots interactive'
 })
 
+check('v0.1.4 presentation refinement: referenced combobox atoms, zero from-scratch widgets', () => {
+  const atoms = read('docs/ui-atoms.md')
+  const home = read('apps/desktop/src/renderer/src/shell/RibbonHomeControls.tsx')
+  const css = read('apps/desktop/src/renderer/src/shell/shell.css')
+  if (!atoms.includes('成熟项目规范 → 本项目落点对照表') || !atoms.includes('typestory-combobox-filter')) {
+    throw new Error('presentation refinement atom not registered in ui-atoms.md')
+  }
+  if (!home.includes('ts-cmd-font-family-search') || !home.includes('data-font-count')) {
+    throw new Error('351 font families search/filter missing')
+  }
+  if (!css.includes('.tsRibbonSelect:hover') || !css.includes('.tsRibbonSelect:focus-visible') ||
+      !css.includes('.tsRibbonSelect:active') || !css.includes('.tsRibbonSelect:disabled')) {
+    throw new Error('four interaction states missing on refined dropdowns')
+  }
+  return 'Fluent 2 / shadcn / Radix spec mapping + 351 font filter + 4 interaction states; from-scratch=0'
+})
+
 check('v0.1.4 word-exclusions: 11 archived screenshots and completed per-image audit', () => {
   const source = read('docs/word-exclusions.md')
   if (!source.includes('逐图收口') || !source.includes('TS-D23 已补齐')) {

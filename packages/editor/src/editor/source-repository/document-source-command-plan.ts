@@ -44,6 +44,23 @@ export function transformSelectionForSourceCommand(
   selection: SourceSelection,
   plan: SourceCommandPlan
 ): SourceSelection {
+  // 包裹型纯函数语法命令（#text(...)[...] / #align(...)[...]）显式把选区放在
+  // 内容括号 `[` 之后；采用该计划选区，使按钮态源码反查有确定上下文。
+  // 底座 insert-menu 的相对偏移（如 #link URL 内选区）不走此分支，保留原映射。
+  if (plan.edits.length === 1 && typeof plan.selectionStartOffset === 'number') {
+    const edit = plan.edits[0]
+    const start = plan.selectionStartOffset
+    const end = plan.selectionEndOffset ?? start
+    if (
+      selection.start >= edit.startOffset &&
+      selection.end <= edit.endOffset &&
+      start > edit.startOffset &&
+      end <= edit.startOffset + edit.replacement.length &&
+      edit.replacement[start - edit.startOffset - 1] === '['
+    ) {
+      return { start, end }
+    }
+  }
   return {
     start: transformOffsetForSourceCommand(selection.start, plan),
     end: transformOffsetForSourceCommand(selection.end, plan)

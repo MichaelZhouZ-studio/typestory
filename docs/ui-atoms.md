@@ -35,6 +35,7 @@ License layers (route consensus #5):
 | `fflate` ZIP read/write (MIT, existing desktop dependency) | fflate 0.8.3 | `apps/desktop/src/main/typestory-package/service.ts` | ZIP bytes / entries | validated files | `.typk` open / atomic save / write-read digest verification | **Reused** (no new dependency) |
 | typst-pack v2 layout + `[[files]]` SHA-256 sidecar | typst-pack / typkit format spec (MIT/Apache-2.0); A0 `docs/reports/base-assessment.md` §2.1–2.2 | `packages/editor-host/src/typestory-package.ts`, `apps/desktop/src/main/typestory-package/ipc.ts` | manifest + declared files | `TypkOpenResult` / `TypkSaveResult` | Backstage v0.1.3 properties / open / save / save-as actions | **Reused** (standard container, no second document model) |
 | `TypeStoryRibbonState` page-level source readback | TypeStory own (BSL 1.1) | `packages/editor-host/src/typestory-ribbon-syntax.ts` | source + offsets | `pageMargin` / `pageLayout` / `documentTitle` / `activeCommands` | v0.1.3 `RibbonPageControls` 5 controls | **Reused** (same readback atom) |
+| `typestory-select` / `typestory-combobox-filter` (v0.1.4 呈现精修) | Fluent 2 Dropdown (MIT) + shadcn/ui Select/Combobox (MIT) + Radix UI Listbox (MIT) 规范思路；`@tabler/icons-react` 图标体系不变 | `apps/desktop/src/renderer/src/shell/RibbonHomeControls.tsx:134`, `RibbonPageControls.tsx`, `shell.css` | 选项集 + 过滤词 + 语义 token | 选中态回显、键盘导航、四类交互态 | 字体/字号/字重/行距/段距/样式/页面级/结构化下拉与 351 字体搜索 | **Reused** (规范挂接，零代码复制，原生 `<select>` 保留无障碍与键盘导航) |
 | `FontBrowserModal` | Tylina (MIT) | `packages/editor/src/fonts/ui.tsx` | session | — | existing tool modal (not Ribbon) | Kept as-is; Ribbon does not re-implement it |
 | Styling / typography / undo helpers | Tylina | `packages/editor/src/**` | — | — | — | Pending reuse (not attached this round) |
 
@@ -108,5 +109,16 @@ Verdict key: **A** = attach to existing atom; **B** = fix data source; **C** = s
 7. **标题按钮（#27–#29）**：同上，`setHeading1-3` AST 命令已复用，按钮壳自建。
 
 结论：**27 个例外无一存在"底座已有等价零件却不复用"的情况**——所有可复用的命令/变换/数据源原子均已复用（见第 1 节登记表），例外只发生在 Tylina 不具备 Ribbon 展示层这一事实上。v0.1.2 阶段二新增的结构化按钮同样遵循该结论：`createInsertMenuEdit`、底座表格编辑器、`TextColorControl`、FontBook、Lucide 图标全部复用，仅 Ribbon 按钮壳与 `RibbonStructuredControls` 展示层自建（已登记于第 1 节）。
+
+## 成熟项目规范 → 本项目落点对照表（v0.1.4 P0-2）
+
+| 成熟项目规范（仅借思路与规范，不复制代码/资产） | 本项目落点（文件与实测） |
+|---|---|
+| Fluent 2 Dropdown / Combobox（MIT）：列表密度、选中态、hover/pressed/selected/disabled 四态 | `shell.css` `.tsRibbonSelect` 四类交互态 + `RibbonHomeControls.tsx:134` `ToolSelect` 选中态回显；`classic` 硬边不退化 |
+| shadcn/ui Select / Combobox（MIT）：语义 token、过滤输入与无障碍标签 | `RibbonHomeControls.tsx` `ts-cmd-font-family-search`（`aria-label="搜索本机已安装字体"`，351 族实时过滤）+ `data-state-value` 源码反查回显 |
+| Radix UI Listbox（MIT）：键盘导航、焦点与 aria 语义 | 原生 `<select>` 的 ArrowUp/ArrowDown/Enter/Escape/输入前缀定位 + `aria-label` / `title` / `data-atom`，不另造可访问性更差的自定义列表 |
+| `awesome-design-md`（MIT/Apache）：`DESIGN.md` + `preview.html` + `preview-dark.html` 三件套验收规格写法 | `DESIGN.md` + `docs/reports/icon-candidates-preview.html` 亮暗对照；9 组合最低对比度 5.11:1（≥4.5:1） |
+
+**「无参考来源、从 0 自生成」的呈现零件数 = 0**：字体搜索过滤与下拉精修均挂接上述规范与既有 `text-color-control` / `FontBook` / `Ribbon*` 原子；`verify-contracts` 静态断言全部呈现零件已登记来源。
 
 **v0.1.3 向前核查补记**：覆盖全部 46 个已落地控件（29 文本段落 + 12 结构化 + 5 页面级），新增页面级 5 控件仅自建 Ribbon 展示层 `RibbonPageControls`，命令仍经 `TypeStoryRibbonCommand` → `preparePureSyntaxCommand` 唯一通路、按钮态仍由 `inspectTypstTextContext` 源码反查；`.typk` 生命周期复用既有 `fflate` 依赖与 typst-pack v2 标准布局，Backstage v0.1.3 点亮位置复用同一 `typestoryPackage` IPC 原子，无第二模型与第二套实现；「无参考自生成且未挂接原子、无台账原因」= **0**。

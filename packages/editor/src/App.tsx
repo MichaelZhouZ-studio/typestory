@@ -1,3 +1,4 @@
+import { isFeatureEnabled } from '@tylina/editor-host/typestory-feature-registry'
 import { EMPTY_TYLINA_OWNED_VIEWS } from '@tylina/editor-host/view-control'
 import { useRenameReferences } from './workspace/use-rename-references'
 import { createEditorWorkspaceInspection } from './document-tools/workspace-inspection'
@@ -588,7 +589,7 @@ export function useAppViewModel({ initialEditorState, editorSourceRuntime }: { i
       path
     })
   }, [setWorkspaceSidebarCollapsed])
-  const shouldShowSplitSurface = editorState.mode === 'split' || editorState.mode === 'source'
+  const shouldShowSplitSurface = isFeatureEnabled('split-source-surface') && (editorState.mode === 'split' || editorState.mode === 'source')
   useEffect(() => {
     applicationMenu?.updateDisplayState({
       splitView: shouldShowSplitSurface,

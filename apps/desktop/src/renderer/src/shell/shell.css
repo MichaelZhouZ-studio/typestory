@@ -512,6 +512,60 @@ html[data-skin='classic'] .tsRibbonInput {
   color: var(--ts-muted-foreground);
 }
 
+/* v0.1.4 呈现层精修：Fluent 2 Dropdown / shadcn Combobox / Radix 语义思路，
+   仅消费 --ts-* token，不引入第二布局引擎或外部组件代码。 */
+.tsRibbonSelect,
+.tsRibbonField select,
+.tsRibbonFontSearch input {
+  transition: background-color var(--ts-duration-fast), border-color var(--ts-duration-fast);
+}
+
+.tsRibbonSelect:hover,
+.tsRibbonField select:hover,
+.tsRibbonFontSearch input:hover {
+  border-color: var(--ts-accent);
+  background: var(--ts-hover, var(--ts-card));
+}
+
+.tsRibbonSelect:focus-visible,
+.tsRibbonField select:focus-visible,
+.tsRibbonFontSearch input:focus-visible {
+  outline: 2px solid var(--ts-accent);
+  outline-offset: 1px;
+  border-color: var(--ts-accent);
+}
+
+.tsRibbonSelect:active,
+.tsRibbonField select:active {
+  background: var(--ts-accent);
+  color: var(--ts-accent-foreground, var(--ts-foreground));
+}
+
+.tsRibbonSelect:disabled,
+.tsRibbonField select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.tsRibbonFontSearch {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--ts-text-xs);
+  color: var(--ts-muted-foreground);
+}
+
+.tsRibbonFontSearch input {
+  width: 140px;
+  height: 24px;
+  padding: 0 var(--ts-space-2);
+  border: 1px solid var(--ts-border);
+  border-radius: var(--ts-radius-xs);
+  background: var(--ts-card);
+  color: var(--ts-foreground);
+  font-size: var(--ts-text-xs);
+}
+
 .tsRibbonField select,
 .tsRibbonField input {
   height: 24px;

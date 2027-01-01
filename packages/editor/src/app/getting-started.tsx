@@ -32,7 +32,8 @@ export function GettingStarted({ locale, onWorkspace, onTemplates, onAgent }: {
     window.addEventListener('storage', synchronize)
     return () => window.removeEventListener('storage', synchronize)
   }, [])
-  if (acknowledged || expired || (!onWorkspace && !onTemplates && !onAgent)) return null
+  // 无功能回调时仍可呈现纯诊断/引导提示（仅「知道了」关闭按钮，功能入口为 0）。
+  if (acknowledged || expired) return null
   const zh = locale === 'zh-CN'
   return <SuggestionNotice as="aside" role="complementary" aria-label={zh ? '快速开始' : 'Quick start'}
     onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
