@@ -340,6 +340,20 @@ check('v0.1.2 shell relocation: native menu cleared, workspace sidebar not rende
   return 'Menu null + sidebar removed + 4 backstage pages; only v0.1.3-owned slots interactive'
 })
 
+check('v0.1.4 word-feature-coverage: explicit intersection and cannot-implement list with reasons', () => {
+  const source = read('docs/word-feature-coverage.md')
+  if (!source.includes('Word 必需交集逐项状态') || !source.includes('不能实现清单（显式产物 · 逐条原因）')) {
+    throw new Error('word-feature-coverage.md missing intersection or cannot-implement section')
+  }
+  for (const format of ['XPS', '*.doc', '*.odt', '*.dotx', '*.rtf', '*.mht', '*.txt']) {
+    if (!source.includes(format)) throw new Error(`missing cannot-implement format reason: ${format}`)
+  }
+  if (!source.includes('待用户人工拍板') || !source.includes('引擎限制') || !source.includes('待库支持') || !source.includes('永久排除')) {
+    throw new Error('cannot-implement reasons or pending user decision section missing')
+  }
+  return 'intersection + cannot-implement list (7 formats + engine/library/exclusion reasons) + pending decisions'
+})
+
 check('v0.1.4 presentation refinement: referenced combobox atoms, zero from-scratch widgets', () => {
   const atoms = read('docs/ui-atoms.md')
   const home = read('apps/desktop/src/renderer/src/shell/RibbonHomeControls.tsx')
