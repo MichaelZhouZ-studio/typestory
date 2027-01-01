@@ -6,6 +6,7 @@
  * Never uploads; publishing is a separate explicit `gh release` step.
  */
 import { spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, renameSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -13,9 +14,27 @@ const here = dirname(fileURLToPath(import.meta.url))
 const repoRoot = resolve(here, '..', '..')
 const isWindows = process.platform === 'win32'
 
+// electron-builder 在解包官方 Electron 分发前会 rm 旧 win-unpacked（上千文件），
+// 会被宿主批量删除保护拦截。沿用「旧缓存可逆移出」结论：先 rename 到仓库外暂存区。
+function movePreviousUnpackedAside() {
+  const staleRoot = join(repoRoot, '..', '_stale')
+  for (const name of ['win-unpacked', 'win-unpacked.tmp']) {
+    const dir = join(repoRoot, 'release', name)
+    if (!existsSync(dir)) continue
+    mkdirSync(staleRoot, { recursive: true })
+    const slot = join(staleRoot, `${name}-previous-${Date.now()}`)
+    renameSync(dir, slot)
+    console.log(`[release:win] previous ${name} moved reversibly to _stale/${slot.split(/[\\/]/).pop()}`)
+  }
+}
+
 function run(label, command, args, cwd = repoRoot) {
   console.log(`\n===== [release:win] ${label} =====`)
-  const result = spawnSync(command, args, {
+  const quotedCommand = isWindows && command.includes(' ') ? `"${command}"` : command
+  const quotedArgs = isWindows
+    ? args.map((arg) => (arg.includes(' ') && !arg.startsWith('"') ? `"${arg}"` : arg))
+    : args
+  const result = spawnSync(quotedCommand, quotedArgs, {
     cwd,
     stdio: 'inherit',
     shell: isWindows,
@@ -27,7 +46,9 @@ function run(label, command, args, cwd = repoRoot) {
   }
 }
 
+run('guard disk-workspace', process.execPath, ['scripts/build-guard.mjs'])
 run('build desktop', isWindows ? 'pnpm.cmd' : 'pnpm', ['--filter', '@tylina/desktop', 'build'])
+movePreviousUnpackedAside()
 run('electron-builder NSIS', isWindows ? 'pnpm.cmd' : 'pnpm', ['exec', 'electron-builder', '--win', '--publish', 'never'], join(repoRoot, 'apps', 'desktop'))
 run('sign installer + latest.json', process.execPath, ['scripts/typestory/prepare-release-assets.mjs'])
 console.log('\n[release:win] release assets prepared in release/')
