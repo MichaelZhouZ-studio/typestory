@@ -12,6 +12,7 @@ import '../theme/tokens.css'
 import './shell.css'
 import { LucideIcon } from './LucideIcon'
 import { RibbonHomeControls } from './RibbonHomeControls'
+import { RibbonStructuredControls, hasStructuredControls } from './RibbonStructuredControls'
 
 interface RibbonTab {
   id: string
@@ -21,7 +22,7 @@ interface RibbonTab {
 
 const RIBBON_TABS: RibbonTab[] = [
   { id: 'home', label: '开始', groups: ['剪贴板', '字体', '段落', '样式'] },
-  { id: 'insert', label: '插入', groups: ['页面', '表格', '插图', '符号'] },
+  { id: 'insert', label: '插入', groups: ['页面', '表格', '插图', '链接', '符号'] },
   { id: 'layout', label: '布局', groups: ['页面设置', '段落布局'] },
   { id: 'references', label: '引用', groups: ['目录', '文献', '交叉引用'] },
   { id: 'review', label: '审阅', groups: ['批注', '修订'] },
@@ -209,21 +210,26 @@ export function ShellSkeleton({
           data-testid="ts-ribbon-body"
           data-active-tab={active.id}
         >
-          {active.groups.map((group) => (
-            <section
-              key={group}
-              className="tsRibbonGroup"
-              data-testid={active.id === 'home' ? 'ts-ribbon-group' : 'ts-ribbon-group-placeholder'}
-              aria-label={group}
-            >
-              <span className="tsRibbonGroupLabel">{group}</span>
-              {active.id === 'home' ? (
-                <RibbonHomeControls group={group} />
-              ) : (
-                <div className="tsRibbonGroupBlank" aria-hidden="true" />
-              )}
-            </section>
-          ))}
+          {active.groups.map((group) => {
+            const functional = active.id === 'home' || hasStructuredControls(active.id, group)
+            return (
+              <section
+                key={group}
+                className="tsRibbonGroup"
+                data-testid={functional ? 'ts-ribbon-group' : 'ts-ribbon-group-placeholder'}
+                aria-label={group}
+              >
+                <span className="tsRibbonGroupLabel">{group}</span>
+                {active.id === 'home' ? (
+                  <RibbonHomeControls group={group} />
+                ) : functional ? (
+                  <RibbonStructuredControls tab={active.id} group={group} />
+                ) : (
+                  <div className="tsRibbonGroupBlank" aria-hidden="true" />
+                )}
+              </section>
+            )
+          })}
         </div>
       </header>
 

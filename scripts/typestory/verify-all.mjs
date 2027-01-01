@@ -55,9 +55,9 @@ if (!e2eOnly) {
 if (!staticOnly) {
   if (!e2eOnly) {
     run('build.desktop', isWindows ? 'pnpm.cmd' : 'pnpm', ['--filter', '@tylina/desktop', 'build'])
-    run('package.desktop-dir', isWindows ? 'pnpm.cmd' : 'pnpm', ['exec', 'electron-builder', '--dir', '--publish', 'never'], {
-      cwd: join(repoRoot, 'apps', 'desktop')
-    })
+    // 止血加固：包装 electron-builder --dir —— 打包前断言 out/main 已生成，
+    // 打包后断言 app.asar 内含主进程入口且为本轮产物（阶段名不变）。
+    run('package.desktop-dir', process.execPath, ['scripts/typestory/package-desktop-dir.mjs'], { shell: false })
   }
   run('smoke.coldstart', process.execPath, ['apps/desktop/tests/typestory/coldstart-smoke.mjs'], { shell: false })
   run('e2e.runtime-single-instance', process.execPath, ['apps/desktop/tests/typestory/electron-runtime-e2e.mjs'], { shell: false })

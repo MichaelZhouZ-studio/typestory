@@ -367,6 +367,64 @@ check('v0.1.2 atoms: one color picker implementation, fonts from FontBook', () =
   return 'single TextColorControl atom + FontBook source + 29-row audit'
 })
 
+check('v0.1.2 structured elements: pure syntax path, base insert atoms reused, no fake controls', () => {
+  const ribbonHost = read('packages/editor-host/src/typestory-ribbon.ts')
+  for (const kind of [
+    'insertTable', 'setTableColumns', 'insertImage', 'setImageWidth', 'insertFigureCaption',
+    'insertMath', 'insertLink', 'insertFootnote', 'insertReference', 'insertLabel', 'insertToc'
+  ]) {
+    if (!ribbonHost.includes(`'${kind}'`)) throw new Error(`ribbon contract missing structured command ${kind}`)
+  }
+  if (!ribbonHost.includes('parseTableSize') || !ribbonHost.includes('parseTypeStoryImageInsert') ||
+      !ribbonHost.includes('isPlausibleCaption')) {
+    throw new Error('structured value validators missing from ribbon contract')
+  }
+  const syntax = read('packages/editor-host/src/typestory-ribbon-syntax.ts')
+  for (const marker of ['insertBlockPlan', 'rewriteTableColumns', 'rewriteImageWidth', 'insertFigureCaptionPlan',
+    'findEnclosingArgsCall', 'mathDelimiterState', 'tokenSpans']) {
+    if (!syntax.includes(marker)) throw new Error(`syntax module missing ${marker}`)
+  }
+  if (/describe\(/.test(syntax)) throw new Error('syntax module must stay pure')
+  const hook = read('packages/editor/src/app/use-typestory-ribbon.ts')
+  if (!hook.includes("from '../editor/insert-menu'") || !hook.includes('createInsertMenuEdit')) {
+    throw new Error('ribbon hook does not reuse the base insert-menu atom')
+  }
+  for (const mapping of ["insertLink: 'link'", "insertFootnote: 'footnote'", "insertReference: 'reference'", "insertLabel: 'label'", "insertToc: 'outline'"]) {
+    if (!hook.includes(mapping)) throw new Error(`ribbon hook missing base insert mapping ${mapping}`)
+  }
+  if (!hook.includes('preparePureSyntaxCommand') || !hook.includes('validateDocumentSourceCommandCandidate') ||
+      !hook.includes('applySourceCommandPlanPreservingSelection')) {
+    throw new Error('structured commands do not go through the single validated syntax patch path')
+  }
+  const controls = read('apps/desktop/src/renderer/src/shell/RibbonStructuredControls.tsx')
+  for (const id of [
+    'insert-table', 'edit-table', 'image-path', 'image-width', 'insert-image', 'image-width-set',
+    'insert-caption', 'insert-label', 'insert-link', 'insert-math-inline', 'insert-math-block',
+    'insert-toc', 'insert-footnote', 'insert-reference'
+  ]) {
+    if (!controls.includes(`'${id}'`) && !controls.includes(`-${id}`)) throw new Error(`structured control ${id} missing`)
+  }
+  for (const testId of ['ts-cmd-edit-table', 'ts-cmd-table-columns', 'ts-cmd-image-path',
+    'ts-cmd-image-width', 'ts-cmd-insert-image', 'ts-cmd-image-width-set']) {
+    if (!controls.includes(`data-testid="${testId}"`)) throw new Error(`structured test id ${testId} missing`)
+  }
+  if (!controls.includes('data-testid={`ts-cmd-${spec.id}`}')) throw new Error('spec-driven structured test ids missing')
+  const shell = read('apps/desktop/src/renderer/src/shell/ShellSkeleton.tsx')
+  if (!shell.includes('hasStructuredControls') || !shell.includes('RibbonStructuredControls')) {
+    throw new Error('shell does not mount structured controls in insert/references tabs')
+  }
+  const app = read('packages/editor/src/App.tsx')
+  if (!app.includes("'typestory:open-table-editor'") || !app.includes('tableEditorController.openSelectedTable')) {
+    throw new Error('edit-table ribbon control is not bridged to the base TableEditorModal')
+  }
+  const ui = read('packages/editor/src/table-editor/ui.tsx')
+  const grid = read('packages/editor/src/table-editor/spreadsheet-grid.tsx')
+  if (!ui.includes('TableSpreadsheetGrid') || !grid.includes('createTableCellRange') || !grid.includes('dragSelection')) {
+    throw new Error('base table editor (cell edit + cross-cell drag selection) is missing')
+  }
+  return '11 structured commands + base insert-menu reuse + single patch path + table editor atom'
+})
+
 if (failures.length) {
   console.error(`[contracts] FAILED: ${failures.length} check(s) failed, ${passed} passed`)
   process.exit(1)

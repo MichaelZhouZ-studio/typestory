@@ -38,6 +38,13 @@ import heading1 from '../assets/icons/lucide/heading-1.svg?raw'
 import heading2 from '../assets/icons/lucide/heading-2.svg?raw'
 import heading3 from '../assets/icons/lucide/heading-3.svg?raw'
 import baseline from '../assets/icons/lucide/baseline.svg?raw'
+import table from '../assets/icons/lucide/table.svg?raw'
+import image from '../assets/icons/lucide/image.svg?raw'
+import link from '../assets/icons/lucide/link.svg?raw'
+import sigma from '../assets/icons/lucide/sigma.svg?raw'
+import listTree from '../assets/icons/lucide/list-tree.svg?raw'
+import bookText from '../assets/icons/lucide/book-text.svg?raw'
+import quote from '../assets/icons/lucide/quote.svg?raw'
 
 export const LUCIDE_SVGS = {
   bold, check, 'chevron-down': chevronDown, highlighter, indent,
@@ -48,7 +55,7 @@ export const LUCIDE_SVGS = {
   'align-left': alignLeft, 'align-center': alignCenter,
   'align-right': alignRight, 'align-justify': alignJustify,
   'heading-1': heading1, 'heading-2': heading2, 'heading-3': heading3,
-  baseline
+  baseline, table, image, link, sigma, 'list-tree': listTree, 'book-text': bookText, quote
 } as const
 
 export type LucideName = keyof typeof LUCIDE_SVGS

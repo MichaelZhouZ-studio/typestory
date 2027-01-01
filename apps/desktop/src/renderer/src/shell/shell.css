@@ -276,6 +276,34 @@
   border-color: var(--ts-border);
 }
 
+/* 结构化元素：图片路径输入（同一字段尺度，与 select/按钮同高） */
+.tsRibbonInput {
+  border: 1px solid var(--ts-border-subtle);
+  border-radius: var(--ts-radius-xs);
+  background: var(--ts-surface-1);
+  color: var(--ts-foreground);
+  font: inherit;
+  font-size: var(--ts-text-xs);
+  height: 24px;
+  width: 104px;
+  padding: 0 var(--ts-space-1);
+}
+
+.tsRibbonInput::placeholder {
+  color: var(--ts-muted-foreground);
+}
+
+.tsRibbonInput:focus-visible {
+  outline: 2px solid var(--ts-ring);
+  outline-offset: 1px;
+}
+
+html[data-skin='classic'] .tsRibbonSelect,
+html[data-skin='classic'] .tsRibbonInput {
+  border-radius: 0;
+  border-color: var(--ts-border);
+}
+
 .tsEditorHost {
   position: relative;
   flex: 1 1 auto;

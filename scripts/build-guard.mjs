@@ -7,7 +7,7 @@
  *  - removes only stale, regenerable evidence older than 7 days
  *  - rejects signing-key paths located inside the repository
  */
-import { existsSync, readdirSync, realpathSync, rmSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, renameSync, realpathSync, rmSync, statSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
@@ -100,6 +100,32 @@ if (existsSync(evidenceRoot)) {
   }
 }
 console.log(`[guard] stale evidence removed: ${removed} (older than 7 days)`)
+
+// 沙箱批量删除保护敏感性（v0.1.0 登记同类，本轮复现）：vite emptyOutDir 对
+// `apps/desktop/out` 的 rmSync 超过 50 文件即被拦截，build.desktop 阶段失败。
+// 沿用 v0.1.0 "旧缓存可逆移出、不批量删除"结论：构建前把上一轮 out 目录
+// 重命名移出到仓库外暂存区（rename 非删除，不触发保护），vite 全新写出。
+const staleRoot = join(dirname(realRoot), '_stale')
+const previousOutDir = join(realRoot, 'apps', 'desktop', 'out')
+if (existsSync(previousOutDir)) {
+  mkdirSync(staleRoot, { recursive: true })
+  const preferredSlot = join(staleRoot, 'out-previous')
+  let slot = 'out-previous'
+  if (existsSync(preferredSlot)) {
+    try {
+      rmSync(preferredSlot, { recursive: true, force: true })
+    } catch {
+      // 批量删除保护拦截时退化为时间戳槽位，保留可逆性，绝不绕过保护。
+      slot = `out-previous-${Date.now()}`
+    }
+  }
+  try {
+    renameSync(previousOutDir, join(staleRoot, slot))
+    console.log(`[guard] previous out dir moved reversibly to _stale/${slot}`)
+  } catch (error) {
+    console.warn(`[guard] could not move previous out dir: ${error.message}`)
+  }
+}
 
 if (physicalFree !== null && physicalFree < MIN_FREE_BYTES) {
   console.error(

@@ -476,6 +476,12 @@ export function useAppViewModel({ initialEditorState, editorSourceRuntime }: { i
     mermaid: mermaidEditorController,
     documentSetup: documentSetupController
   } = visualSourceTools
+  // Ribbon 编辑表格按钮 → 底座表格编辑器（单元格原地编辑 / 跨格选区 / 行列与合并）。
+  useEffect(() => {
+    const openTableEditor = (): void => tableEditorController.openSelectedTable()
+    window.addEventListener('typestory:open-table-editor', openTableEditor)
+    return () => window.removeEventListener('typestory:open-table-editor', openTableEditor)
+  }, [tableEditorController])
   const handleEditorHistory = useEditorHistoryCommand({
     tableEditor: tableEditorController, sourceLensDraftRef,
     requestSourceLensHistory, editorStateRef, editorSourceRuntimeRef, getMainlessHistoryTarget

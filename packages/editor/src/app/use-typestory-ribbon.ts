@@ -11,13 +11,15 @@ import type { SourceCommandKind, SourceCommandPlan } from '@tylina/document-inte
 import type { TylinaApi } from '@tylina/editor-host/document-intelligence'
 import {
   TYPESTORY_AST_COMMANDS,
-  type TypeStoryRibbonCommand,
-  type TypeStorySyntaxCommand
+  type TypeStoryRibbonCommand
 } from '@tylina/editor-host/typestory-ribbon'
+import type { InsertMarkupCommand } from '@tylina/editor-host/editor-commands'
 import {
   inspectTypstTextContext,
-  preparePureSyntaxCommand
+  preparePureSyntaxCommand,
+  type TypeStoryPureCommand
 } from '@tylina/editor-host/typestory-ribbon-syntax'
+import { createInsertMenuEdit } from '../editor/insert-menu'
 import type { EditorState } from '../editor/types'
 import type { DocumentSourceCommands } from '../editor/source-repository/document-source-commands'
 import type { MonacoWorkspaceSourceRepository } from '../editor/source-repository/monaco-workspace-source-repository'
@@ -33,6 +35,18 @@ import type { SourceEditorDocument } from '../source-editor/model'
 import type { SourceEditorLanguageServiceSession } from '../source-editor/language-service/session'
 
 const AST_COMMAND_SET: ReadonlySet<string> = new Set(TYPESTORY_AST_COMMANDS)
+
+/**
+ * 结构化元素里底座 `createInsertMenuEdit` 已有等价原子的命令：
+ * 直接复用同一纯函数变换，不另写一套等价语法生成。
+ */
+const BASE_INSERT_MARKUP: Readonly<Record<string, InsertMarkupCommand>> = {
+  insertLink: 'link',
+  insertFootnote: 'footnote',
+  insertReference: 'reference',
+  insertLabel: 'label',
+  insertToc: 'outline'
+}
 
 interface RibbonHookOptions {
   typestoryRibbon: TylinaApi['typestoryRibbon'] | undefined
@@ -127,7 +141,6 @@ export function useTypeStoryRibbon({
         if (cancelled) return
         const names = normalizeFontResource(resource).map((family) => family.name).filter(Boolean)
         if (names.length === 0) throw new Error('empty FontBook')
-        ;(globalThis as { __tsFontScan?: unknown }).__tsFontScan = { ok: true, count: names.length }
         if (names.join('\n') === fontFamiliesRef.current.join('\n')) return
         fontFamiliesRef.current = names
         const state = editorStateRef.current
@@ -142,7 +155,6 @@ export function useTypeStoryRibbon({
         if (cancelled) return
         fontScannedSessionRef.current = null
         attempts += 1
-        ;(globalThis as { __tsFontScan?: unknown }).__tsFontScan = { ok: false, attempts, error: String((error as { message?: string })?.message ?? error) }
         // FontBook 暂不可用：下拉退回静态兜底表，稍后重试；不阻断编辑。
         if (attempts < 5) retryTimer = setTimeout(scan, 1000 * attempts)
       })
@@ -180,20 +192,39 @@ export function useTypeStoryRibbon({
     }
 
     const applyPureSyntax = async (command: TypeStoryRibbonCommand): Promise<boolean> => {
-      if (!documentIntelligence || command.value === undefined) return false
+      if (!documentIntelligence) return false
       const state = editorStateRef.current
       const repository = editorSourceRuntimeRef.current.repository
       const documentCommands = documentSourceCommandsRef.current
       if (!documentCommands || state.sourceComposition || state.documentNodeDragPreview) return false
       const selection = currentSelection(state, repository)
       if (!selection) return false
-      const plan = preparePureSyntaxCommand({
-        source: selection.source,
-        startOffset: selection.startOffset,
-        endOffset: selection.endOffset,
-        kind: command.kind as TypeStorySyntaxCommand,
-        value: command.value
-      })
+      let plan: SourceCommandPlan | null = null
+      const baseMarkup: InsertMarkupCommand | undefined = command.kind === 'insertMath'
+        ? (command.value === 'block' ? 'block-math' : command.value === 'inline' ? 'inline-math' : undefined)
+        : BASE_INSERT_MARKUP[command.kind]
+      if (baseMarkup) {
+        // 复用底座 insert-menu 原子（与原生插入菜单同一纯函数变换）。
+        const edit = createInsertMenuEdit({
+          command: baseMarkup,
+          source: selection.source,
+          start: selection.startOffset,
+          end: selection.endOffset
+        })
+        plan = {
+          edits: [{ startOffset: edit.start, endOffset: edit.end, replacement: edit.replacement }],
+          selectionStartOffset: edit.selectionStart,
+          selectionEndOffset: edit.selectionEnd
+        }
+      } else if (command.value !== undefined) {
+        plan = preparePureSyntaxCommand({
+          source: selection.source,
+          startOffset: selection.startOffset,
+          endOffset: selection.endOffset,
+          kind: command.kind as TypeStoryPureCommand,
+          value: command.value
+        })
+      }
       if (!plan) return false
       const snapshot = repository.getSnapshot()
       if (
@@ -213,10 +244,13 @@ export function useTypeStoryRibbon({
         validatedSnapshot.sourceRevision !== selection.revision ||
         validatedSnapshot.files.get(selection.filePath)?.text.getText() !== selection.source
       ) return false
-      const applied = documentCommands.applySourceCommandPlanPreservingSelection({
+      // 每次 Ribbon 语法命令都是一次完整撤销步：连续两次命令（如先插图再改宽度）不合并进同一 Monaco undo 组。
+      const appliedResult = documentCommands.applySourceCommandPlanPreservingSelection({
         expectedSource: selection.source,
-        plan
-      })?.status === 'applied'
+        plan,
+        historyGroup: 'finish'
+      })
+      const applied = appliedResult?.status === 'applied'
       if (applied) publish(plan)
       return applied
     }

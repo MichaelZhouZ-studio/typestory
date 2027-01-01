@@ -53,6 +53,38 @@ export const TYPESTORY_SYNTAX_COMMANDS = [
 ] as const
 
 export type TypeStorySyntaxCommand = (typeof TYPESTORY_SYNTAX_COMMANDS)[number]
+
+/**
+ * 结构化元素能力（v0.1.2 阶段二）。
+ * 有值命令由 TypeStory 纯函数语法变换生成补丁（typestory-ribbon-syntax.ts）；
+ * 无值命令与 insertMath 复用底座 `createInsertMenuEdit`（insert-menu.ts）同一变换，
+ * 统一经 use-typestory-ribbon.ts 的唯一语法补丁通路落到源码。
+ */
+export const TYPESTORY_STRUCTURED_VALUE_COMMANDS = [
+  'insertTable',
+  'setTableColumns',
+  'insertImage',
+  'setImageWidth',
+  'insertFigureCaption',
+  'insertMath'
+] as const
+export const TYPESTORY_STRUCTURED_VALUELESS_COMMANDS = [
+  'insertLink',
+  'insertFootnote',
+  'insertReference',
+  'insertLabel',
+  'insertToc'
+] as const
+export const TYPESTORY_STRUCTURED_COMMANDS = [
+  ...TYPESTORY_STRUCTURED_VALUE_COMMANDS,
+  ...TYPESTORY_STRUCTURED_VALUELESS_COMMANDS
+] as const
+export type TypeStoryStructuredCommand = (typeof TYPESTORY_STRUCTURED_COMMANDS)[number]
+export type TypeStoryStructuredValueCommand = (typeof TYPESTORY_STRUCTURED_VALUE_COMMANDS)[number]
+
+export const TABLE_COLUMN_TRACKS = ['equal', 'first-wide', 'last-wide'] as const
+export const IMAGE_WIDTHS = ['25%', '50%', '75%', '100%'] as const
+export const MATH_MODES = ['inline', 'block'] as const
 /** 由编辑面按当前上下文分派的缩进命令（列表内走 AST 列表缩进，正文走行缩进）。 */
 export const TYPESTORY_DISPATCH_COMMANDS = ['increaseIndent', 'decreaseIndent'] as const
 export type TypeStoryDispatchCommand = (typeof TYPESTORY_DISPATCH_COMMANDS)[number]
@@ -60,6 +92,7 @@ export type TypeStoryRibbonCommandKind =
   | TypeStoryAstCommand
   | TypeStorySyntaxCommand
   | TypeStoryDispatchCommand
+  | TypeStoryStructuredCommand
 
 export interface TypeStoryRibbonCommand {
   kind: TypeStoryRibbonCommandKind
@@ -84,6 +117,12 @@ export interface TypeStoryRibbonState {
   snippet: string
   /** 本机 FontBook（Tinymist getResources(/fonts)）真实字体族；缺省时下拉退回 FONT_FAMILIES 静态表。 */
   fontFamilies?: string[]
+  /** 光标位于 `#image(...)` 参数内时的宽度参数（从源码反查）；不在图片内为空串。 */
+  imageWidth: string
+  /** 光标位于 `#table(...)` 内时的列宽分布（equal / first-wide / last-wide / custom）。 */
+  tableColumns: string
+  /** 光标位于 `#figure(...)` 内时的题注文本（从源码反查）。 */
+  figureCaption: string
 }
 
 export interface TypeStoryRibbonApi {
@@ -117,7 +156,8 @@ export const PARAGRAPH_SPACINGS = ['0em', '0.5em', '1em', '1.5em'] as const
 const ALL_KINDS: readonly string[] = [
   ...TYPESTORY_AST_COMMANDS,
   ...TYPESTORY_SYNTAX_COMMANDS,
-  ...TYPESTORY_DISPATCH_COMMANDS
+  ...TYPESTORY_DISPATCH_COMMANDS,
+  ...TYPESTORY_STRUCTURED_COMMANDS
 ]
 
 const VALUE_REQUIRED: ReadonlySet<TypeStoryRibbonCommandKind> = new Set([
@@ -127,7 +167,13 @@ const VALUE_REQUIRED: ReadonlySet<TypeStoryRibbonCommandKind> = new Set([
   'setFontWeight',
   'setTextAlign',
   'setParagraphLineSpacing',
-  'setParagraphSpacing'
+  'setParagraphSpacing',
+  'insertTable',
+  'setTableColumns',
+  'insertImage',
+  'setImageWidth',
+  'insertFigureCaption',
+  'insertMath'
 ])
 
 const VALUE_ALLOWLISTS: Partial<Record<TypeStoryRibbonCommandKind, readonly string[]>> = {
@@ -136,7 +182,50 @@ const VALUE_ALLOWLISTS: Partial<Record<TypeStoryRibbonCommandKind, readonly stri
   setFontWeight: FONT_WEIGHTS,
   setTextAlign: TEXT_ALIGNMENTS,
   setParagraphLineSpacing: LINE_SPACINGS,
-  setParagraphSpacing: PARAGRAPH_SPACINGS
+  setParagraphSpacing: PARAGRAPH_SPACINGS,
+  setTableColumns: TABLE_COLUMN_TRACKS,
+  setImageWidth: IMAGE_WIDTHS,
+  insertMath: MATH_MODES
+}
+
+/** 表格尺寸 `RxC`（行 1–20，列 1–10），纯语法约束，不含语义模型。 */
+export function parseTableSize(value: unknown): { rows: number; cols: number } | null {
+  if (typeof value !== 'string') return null
+  const match = /^([1-9]|1[0-9]|20)x([1-9]|10)$/.exec(value)
+  if (!match) return null
+  return { rows: Number(match[1]), cols: Number(match[2]) }
+}
+
+/** 题注文本：单行、非空、≤120 字，不含 Typst 内容块定界符。 */
+export function isPlausibleCaption(value: unknown): value is string {
+  if (typeof value !== 'string') return false
+  const trimmed = value.trim()
+  if (trimmed.length === 0 || trimmed.length > 120) return false
+  return !/[\[\]\r\n\t\u0000-\u001f]/.test(trimmed)
+}
+
+export interface TypeStoryImageInsert {
+  path: string
+  width: string
+}
+
+/** `insertImage` 的取值是 JSON `{"path":"...","width":"50%"}`；路径只作 Typst 字符串字面量。 */
+export function parseTypeStoryImageInsert(value: unknown): TypeStoryImageInsert | null {
+  if (typeof value !== 'string' || value.length > 512) return null
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(value)
+  } catch {
+    return null
+  }
+  if (typeof parsed !== 'object' || parsed === null) return null
+  const record = parsed as Record<string, unknown>
+  if (typeof record.path !== 'string' || typeof record.width !== 'string') return null
+  const path = record.path.trim()
+  if (path.length === 0 || path.length > 240) return null
+  if (/["\r\n\t\u0000-\u001f]/.test(path)) return null
+  if (!(IMAGE_WIDTHS as readonly string[]).includes(record.width)) return null
+  return { path, width: record.width }
 }
 
 /** 字体族名合法性：任意可写入 Typst 字符串字面量的非空名称（不作为“已安装”判定）。 */
@@ -158,6 +247,9 @@ export function normalizeTypeStoryRibbonCommand(
   if (VALUE_REQUIRED.has(kind)) {
     if (typeof record.value !== 'string') return null
     if (kind === 'setFontFamily') return isPlausibleFontFamilyName(record.value) ? { kind, value: record.value.trim() } : null
+    if (kind === 'insertTable') return parseTableSize(record.value) ? { kind, value: record.value } : null
+    if (kind === 'insertImage') return parseTypeStoryImageInsert(record.value) ? { kind, value: record.value } : null
+    if (kind === 'insertFigureCaption') return isPlausibleCaption(record.value) ? { kind, value: record.value.trim() } : null
     if (allowed) return allowed.includes(record.value) ? { kind, value: record.value } : null
     if (!/^#[0-9a-fA-F]{6}$/.test(record.value)) return null
     return { kind, value: record.value.toUpperCase() }

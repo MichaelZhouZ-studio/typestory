@@ -164,6 +164,221 @@ for (const bad of ['', '   ', 'Bad"Name', 'Bad\nName', 'A'.repeat(129)]) {
   }) === null, 'invalid font family accepted: ' + JSON.stringify(bad))
 }
 
+// ---- v0.1.2 阶段二 结构化元素：纯函数语法变换与反查闭环 ----
+function inversePlan(source, plan) {
+  return {
+    edits: plan.edits.map((edit) => ({
+      startOffset: edit.startOffset,
+      endOffset: edit.startOffset + edit.replacement.length,
+      replacement: source.slice(edit.startOffset, edit.endOffset)
+    })),
+    selectionStartOffset: 0,
+    selectionEndOffset: 0
+  }
+}
+
+const structuredLoop = []
+{
+  // 表格：插入 3x3
+  const plan = syntax.preparePureSyntaxCommand({
+    source: base, startOffset: start, endOffset: start, kind: 'insertTable', value: '3x3'
+  })
+  assert(plan !== null, 'insertTable produced no plan')
+  if (plan) {
+    const patched = applyPlan(base, plan)
+    assert(patched.includes('#table(\n  columns: 3,'), 'insertTable did not emit #table block: ' + patched)
+    assert((patched.match(/\[Cell\]/g) ?? []).length === 9, 'insertTable 3x3 must emit 9 cells')
+    assert(patched.includes('stroke: 0.5pt'), 'insertTable missing visible stroke')
+    const state = syntax.inspectTypstTextContext({
+      source: patched, startOffset: plan.selectionStartOffset, endOffset: plan.selectionEndOffset, revision: 1
+    })
+    assert(state.activeCommands.includes('insertTable'), 'insertTable readback failed: ' + JSON.stringify(state.activeCommands))
+    assert(state.activeCommands.includes('setTableColumns:equal'), 'table columns readback failed: ' + JSON.stringify(state.activeCommands))
+    structuredLoop.push({ kind: 'insertTable', readback: true })
+    // 列宽轨迹：首列加宽
+    const widen = syntax.preparePureSyntaxCommand({
+      source: patched, startOffset: plan.selectionStartOffset, endOffset: plan.selectionStartOffset,
+      kind: 'setTableColumns', value: 'first-wide'
+    })
+    assert(widen !== null, 'setTableColumns produced no plan')
+    if (widen) {
+      const widened = applyPlan(patched, widen)
+      assert(widened.includes('columns: (2fr, 1fr, 1fr)'), 'setTableColumns first-wide failed: ' + widened)
+      const widenedState = syntax.inspectTypstTextContext({
+        source: widened, startOffset: widen.selectionStartOffset, endOffset: widen.selectionEndOffset, revision: 1
+      })
+      assert(widenedState.tableColumns === 'first-wide', 'table column kind readback failed: ' + widenedState.tableColumns)
+      const lastWide = syntax.preparePureSyntaxCommand({
+        source: widened, startOffset: widen.selectionStartOffset, endOffset: widen.selectionStartOffset,
+        kind: 'setTableColumns', value: 'last-wide'
+      })
+      assert(lastWide && applyPlan(widened, lastWide).includes('columns: (1fr, 1fr, 2fr)'), 'setTableColumns last-wide failed')
+      structuredLoop.push({ kind: 'setTableColumns', readback: true })
+    }
+    const restored = applyPlan(patched, inversePlan(base, plan))
+    assert(restored === base, 'insertTable inverse patch did not restore source')
+  }
+  // 图片：插入 + 宽度改写
+  const imageValue = JSON.stringify({ path: 'pixel.png', width: '50%' })
+  const imagePlan = syntax.preparePureSyntaxCommand({
+    source: base, startOffset: start, endOffset: start, kind: 'insertImage', value: imageValue
+  })
+  assert(imagePlan !== null, 'insertImage produced no plan')
+  if (imagePlan) {
+    const patched = applyPlan(base, imagePlan)
+    assert(patched.includes('#image("pixel.png", width: 50%)'), 'insertImage syntax unexpected: ' + patched)
+    const state = syntax.inspectTypstTextContext({
+      source: patched, startOffset: imagePlan.selectionStartOffset, endOffset: imagePlan.selectionEndOffset, revision: 1
+    })
+    assert(state.activeCommands.includes('insertImage'), 'insertImage readback failed')
+    assert(state.imageWidth === '50%', 'image width readback failed: ' + state.imageWidth)
+    assert(state.activeCommands.includes('setImageWidth:50%'), 'image width active command missing')
+    const resized = syntax.preparePureSyntaxCommand({
+      source: patched, startOffset: imagePlan.selectionStartOffset, endOffset: imagePlan.selectionStartOffset,
+      kind: 'setImageWidth', value: '75%'
+    })
+    assert(resized !== null, 'setImageWidth produced no plan')
+    if (resized) {
+      const next = applyPlan(patched, resized)
+      assert(next.includes('width: 75%') && !next.includes('width: 50%'), 'setImageWidth did not rewrite width: ' + next)
+      const resizedState = syntax.inspectTypstTextContext({
+        source: next, startOffset: resized.selectionStartOffset, endOffset: resized.selectionEndOffset, revision: 1
+      })
+      assert(resizedState.imageWidth === '75%', 'resized width readback failed: ' + resizedState.imageWidth)
+      structuredLoop.push({ kind: 'setImageWidth', readback: true })
+    }
+    structuredLoop.push({ kind: 'insertImage', readback: true })
+  }
+  // 运行时回归：底座 apply 后选区覆盖整个插入块（[edit.start, edit.end + replacement.length]），
+  // 此时 setImageWidth / setTableColumns 必须按“选区与调用相交”解析，而不是只看折叠光标。
+  {
+    const imageInsert = syntax.preparePureSyntaxCommand({
+      source: base, startOffset: start, endOffset: start, kind: 'insertImage', value: imageValue
+    })
+    assert(imageInsert !== null, 'block-selection image insert produced no plan')
+    if (imageInsert) {
+      const edit = imageInsert.edits[0]
+      const blockStart = edit.startOffset
+      const blockEnd = edit.startOffset + edit.replacement.length
+      const patched = applyPlan(base, imageInsert)
+      assert(patched.slice(blockStart, blockEnd) === edit.replacement, 'block selection fixture mismatch')
+      assert(
+        syntax.inspectTypstTextContext({ source: patched, startOffset: blockStart, endOffset: blockEnd, revision: 1 }).imageWidth === '50%',
+        'block-selection image readback failed'
+      )
+      const resized = syntax.preparePureSyntaxCommand({
+        source: patched, startOffset: blockStart, endOffset: blockEnd, kind: 'setImageWidth', value: '75%'
+      })
+      assert(resized !== null, 'setImageWidth must resolve an image covered by a non-collapsed selection')
+      if (resized) {
+        const next = applyPlan(patched, resized)
+        assert(next.includes('width: 75%'), 'block-selection setImageWidth did not rewrite width')
+        assert(
+          syntax.inspectTypstTextContext({
+            source: next, startOffset: resized.selectionStartOffset, endOffset: resized.selectionEndOffset, revision: 1
+          }).imageWidth === '75%',
+          'block-selection resized width readback failed'
+        )
+      }
+    }
+    const tableInsert = syntax.preparePureSyntaxCommand({
+      source: base, startOffset: start, endOffset: start, kind: 'insertTable', value: '2x2'
+    })
+    assert(tableInsert !== null, 'block-selection table insert produced no plan')
+    if (tableInsert) {
+      const edit = tableInsert.edits[0]
+      const blockStart = edit.startOffset
+      const blockEnd = edit.startOffset + edit.replacement.length
+      const patched = applyPlan(base, tableInsert)
+      const widened = syntax.preparePureSyntaxCommand({
+        source: patched, startOffset: blockStart, endOffset: blockEnd, kind: 'setTableColumns', value: 'last-wide'
+      })
+      assert(widened !== null, 'setTableColumns must resolve a table covered by a non-collapsed selection')
+      if (widened) {
+        const next = applyPlan(patched, widened)
+        assert(next.includes('columns: (1fr, 2fr)'), 'block-selection setTableColumns failed: ' + next)
+        assert(
+          syntax.inspectTypstTextContext({
+            source: next, startOffset: widened.selectionStartOffset, endOffset: widened.selectionEndOffset, revision: 1
+          }).tableColumns === 'last-wide',
+          'block-selection table column readback failed'
+        )
+      }
+    }
+  }
+  // 题注：选区包裹成 figure
+  const captionPlan = syntax.preparePureSyntaxCommand({
+    source: base, startOffset: start, endOffset: end, kind: 'insertFigureCaption', value: '图 1'
+  })
+  assert(captionPlan !== null, 'insertFigureCaption produced no plan')
+  if (captionPlan) {
+    const patched = applyPlan(base, captionPlan)
+    assert(patched.includes('#figure([Hello TypeStory], caption: [图 1])'), 'caption syntax unexpected: ' + patched)
+    const state = syntax.inspectTypstTextContext({
+      source: patched, startOffset: captionPlan.selectionStartOffset, endOffset: captionPlan.selectionEndOffset, revision: 1
+    })
+    assert(state.activeCommands.includes('insertFigureCaption'), 'figure caption readback missing')
+    assert(state.figureCaption === '图 1', 'figure caption text readback failed: ' + state.figureCaption)
+    const restored = applyPlan(patched, inversePlan(base, captionPlan))
+    assert(restored === base, 'caption inverse patch did not restore source')
+    structuredLoop.push({ kind: 'insertFigureCaption', readback: true })
+  }
+}
+
+// 结构化元素反查（底座 insert-menu 原子产物 + 纯函数产物）
+const structuredReadback = [
+  { name: 'footnote', source: '#footnote[Note]', offset: 11, expected: 'insertFootnote' },
+  { name: 'link', source: '#link("https://")[text]', offset: 21, expected: 'insertLink' },
+  { name: 'reference', source: 'See @intro for', offset: 7, expected: 'insertReference' },
+  { name: 'label', source: 'Text <sec:intro>', offset: 8, expected: 'insertLabel' },
+  { name: 'outline', source: '#outline()', offset: 4, expected: 'insertToc' },
+  { name: 'math-inline', source: '$x + y$', offset: 2, expected: 'insertMath:inline' },
+  { name: 'math-block', source: '$ x + y $', offset: 3, expected: 'insertMath:block' },
+  { name: 'figure', source: '#figure([Hello], caption: [图 1])', offset: 11, expected: 'insertFigureCaption' },
+  { name: 'image', source: '#image("a.png", width: 60%)', offset: 6, expected: 'setImageWidth:60%' },
+  { name: 'table', source: '#table(\n  columns: (1fr, 2fr),\n  [A], [B],\n)', offset: 15, expected: 'setTableColumns:last-wide' }
+]
+for (const item of structuredReadback) {
+  const state = syntax.inspectTypstTextContext({
+    source: item.source, startOffset: item.offset, endOffset: item.offset, revision: 1
+  })
+  assert(state.activeCommands.includes(item.expected), `structured readback failed for ${item.name}: ${JSON.stringify(state.activeCommands)}`)
+}
+const inlineMathState = syntax.inspectTypstTextContext({ source: '$x + y$', startOffset: 2, endOffset: 2, revision: 1 })
+assert(inlineMathState.activeCommands.includes('insertMath'), 'insertMath active command missing')
+// 选区覆盖整块（底座 apply 后选区扩展为整段替换结果）时，行内 / 块级公式仍须反查正确
+const inlineCovered = syntax.inspectTypstTextContext({ source: 'ab\n$Hello TypeS$\ncd', startOffset: 2, endOffset: 16, revision: 1 })
+assert(inlineCovered.activeCommands.includes('insertMath:inline'), 'covered inline math readback failed: ' + JSON.stringify(inlineCovered.activeCommands))
+const blockCoveredSource = 'ab\n$ Hello TypeS $\ncd'
+const blockCovered = syntax.inspectTypstTextContext({ source: blockCoveredSource, startOffset: 2, endOffset: 18, revision: 1 })
+assert(blockCovered.activeCommands.includes('insertMath:block'), 'covered block math readback failed: ' + JSON.stringify(blockCovered.activeCommands))
+const insideBlock = syntax.inspectTypstTextContext({ source: blockCoveredSource, startOffset: 7, endOffset: 12, revision: 1 })
+assert(insideBlock.activeCommands.includes('insertMath:block'), 'inside block math readback failed: ' + JSON.stringify(insideBlock.activeCommands))
+
+// 结构化元素非法输入必须拒绝（不产生语法补丁）
+const badStructured = [
+  { kind: 'insertTable', value: '0x3' },
+  { kind: 'insertTable', value: '3x11' },
+  { kind: 'insertTable', value: 'abc' },
+  { kind: 'setTableColumns', value: 'weird' },
+  { kind: 'insertImage', value: 'not-json' },
+  { kind: 'insertImage', value: JSON.stringify({ path: '', width: '50%' }) },
+  { kind: 'insertImage', value: JSON.stringify({ path: 'a"b.png', width: '50%' }) },
+  { kind: 'insertImage', value: JSON.stringify({ path: 'a.png', width: '33%' }) },
+  { kind: 'setImageWidth', value: '33%' },
+  { kind: 'insertFigureCaption', value: '' },
+  { kind: 'insertFigureCaption', value: 'bad]caption' },
+  { kind: 'insertFigureCaption', value: 'line1\nline2' }
+]
+for (const bad of badStructured) {
+  assert(syntax.preparePureSyntaxCommand({
+    source: base, startOffset: start, endOffset: end, kind: bad.kind, value: bad.value
+  }) === null, `invalid structured input accepted: ${bad.kind}=${JSON.stringify(bad.value)}`)
+}
+// setTableColumns / setImageWidth 在没有对应上下文时不产生补丁
+assert(syntax.preparePureSyntaxCommand({ source: base, startOffset: start, endOffset: start, kind: 'setTableColumns', value: 'equal' }) === null, 'setTableColumns outside table must be rejected')
+assert(syntax.preparePureSyntaxCommand({ source: base, startOffset: start, endOffset: start, kind: 'setImageWidth', value: '50%' }) === null, 'setImageWidth outside image must be rejected')
+
 // 非法输入必须拒绝（不产生语法补丁）
 assert(syntax.preparePureSyntaxCommand({ source: base, startOffset: 0, endOffset: 3, kind: 'setFontSize', value: '99pt' }) === null, 'invalid size accepted')
 assert(syntax.preparePureSyntaxCommand({ source: base, startOffset: -1, endOffset: 3, kind: 'setFontSize', value: '12pt' }) === null, 'negative offset accepted')
@@ -175,10 +390,12 @@ const summary = {
   ok: failures.length === 0,
   syntaxCases: closedLoop.length,
   readbackCases: inspectCases.length,
+  structuredCases: structuredLoop.length,
+  structuredReadback: structuredReadback.length,
   failures
 }
 writeFileSync(join(outDir, 'ribbon-syntax.json'), `${JSON.stringify(summary, null, 2)}\n`, 'utf8')
-console.log(`[ribbon-syntax] ${summary.ok ? 'PASS' : 'FAIL'} closedLoop=${summary.syntaxCases} readback=${summary.readbackCases}`)
+console.log(`[ribbon-syntax] ${summary.ok ? 'PASS' : 'FAIL'} closedLoop=${summary.syntaxCases} readback=${summary.readbackCases} structured=${summary.structuredCases} structuredReadback=${summary.structuredReadback}`)
 if (failures.length) {
   for (const failure of failures) console.error(`  - ${failure}`)
   process.exit(1)

@@ -33,7 +33,10 @@ const EMPTY_STATE: TypeStoryRibbonState = {
   revision: 0,
   selectionStart: 0,
   selectionEnd: 0,
-  snippet: ''
+  snippet: '',
+  imageWidth: '',
+  tableColumns: '',
+  figureCaption: ''
 }
 
 interface ToolButtonSpec {

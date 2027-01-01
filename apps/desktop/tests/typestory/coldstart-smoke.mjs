@@ -21,6 +21,21 @@ if (!existsSync(exePath)) {
   console.error(`[coldstart] packaged app not found: ${exePath}`)
   process.exit(1)
 }
+// 止血加固：被测 asar 必须包含主进程入口（防止"可双击却崩"的坏产物冒充本轮产物）。
+const asarPath = join(repoRoot, 'release', 'win-unpacked', 'resources', 'app.asar')
+let asarMainEntryPresent = false
+try {
+  const { createRequire } = await import('node:module')
+  const asar = createRequire(import.meta.url)('@electron/asar')
+  const entries = asar.listPackage(asarPath).map((entry) => entry.replace(/\\/g, '/'))
+  asarMainEntryPresent = entries.includes('/out/main/index.js')
+} catch (error) {
+  console.error(`[coldstart] could not inspect asar: ${error.message}`)
+}
+if (!asarMainEntryPresent) {
+  console.error(`[coldstart] FAIL: app.asar does not contain out/main/index.js — refuse to smoke-test a broken artifact`)
+  process.exit(1)
+}
 
 const tempRoot = mkdtempSync(join(tmpdir(), 'typestory-coldstart-'))
 const userData = join(tempRoot, 'user-data')
@@ -34,7 +49,7 @@ const env = {
 // 使被测应用以 Node 模式启动并立刻退出；冒烟进程必须显式清除。
 delete env.ELECTRON_RUN_AS_NODE
 
-const result = { schemaVersion: 1, executable: exePath, ok: false }
+const result = { schemaVersion: 1, executable: exePath, ok: false, asarMainEntry: asarMainEntryPresent }
 let app
 try {
   const startedAt = performance.now()
@@ -53,7 +68,10 @@ try {
       ribbonTabs: ribbon ? ribbon.querySelectorAll('[role="tab"]').length : -1,
       ribbonBodyControls: document
         .querySelector('[data-testid="ts-ribbon-body"]')
-        ?.querySelectorAll('button, input, select, textarea').length ?? -1
+        ?.querySelectorAll('button, input, select, textarea').length ?? -1,
+      // 主进程真正起来的证据：preload 桥（由主进程注入的 ipcRenderer 通道）可用。
+      mainBridgeAlive: typeof window.tylina?.typestoryRibbon?.execute === 'function' &&
+        typeof window.tylina?.documentIntelligence?.renderedPositionsForSourceOffset === 'function'
     }
   })
   await win.screenshot({ path: join(artifactDir, 'coldstart.png') })
@@ -65,6 +83,7 @@ try {
   if (windowTitle !== 'TypeStory') throw new Error(`cold-start window title is not TypeStory: ${JSON.stringify(windowTitle)}`)
   if (documentTitle !== 'TypeStory') throw new Error(`cold-start document title is not TypeStory: ${JSON.stringify(documentTitle)}`)
   if (windowCount !== 1) throw new Error(`expected 1 window, got ${windowCount}`)
+  if (!shell.mainBridgeAlive) throw new Error(`main-process bridge is not alive: ${JSON.stringify(shell)}`)
   if (shell.shellVersion !== '0.1.1' || shell.ribbonTabs !== 7 || shell.ribbonBodyControls !== 29) {
     throw new Error(`cold-start shell audit failed: ${JSON.stringify(shell)}`)
   }
@@ -107,7 +126,7 @@ try {
   }
   result.ok = true
   writeFileSync(join(artifactDir, 'result.json'), `${JSON.stringify(result, null, 2)}\n`, 'utf8')
-  console.log(`[coldstart] PASS title="${windowTitle}" windows=${windowCount} tabs=${shell.ribbonTabs} controls=${shell.ribbonBodyControls} persistence=ink/dark`)
+  console.log(`[coldstart] PASS title="${windowTitle}" windows=${windowCount} tabs=${shell.ribbonTabs} controls=${shell.ribbonBodyControls} mainBridge=alive asarMainEntry=true persistence=ink/dark`)
 } catch (error) {
   result.error = error instanceof Error ? error.stack ?? error.message : String(error)
   try {

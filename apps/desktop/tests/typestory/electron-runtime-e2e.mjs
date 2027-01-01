@@ -45,7 +45,10 @@ const secondFile = join(workspace, 'second.typ')
 const initialSource = [
   '#set page(width: 420pt, height: 260pt, margin: 24pt)',
   '#set text(size: 20pt)',
-  '= TypeStory 叙页',
+  // 交叉引用闭环需要可引用的标签宿主：Typst 中附着于纯文本的 <label> 被 @ 引用会
+  // 报错 cannot reference text（sidecar 候选校验如实拒绝）；编号标题可被引用。
+  '#set heading(numbering: "1.")',
+  '= TypeStory 叙页 <label>',
   '',
   'Hello TypeStory editable text.',
   ''
@@ -59,6 +62,11 @@ const secondSource = [
 ].join('\n')
 writeFileSync(mainFile, initialSource, 'utf8')
 writeFileSync(secondFile, secondSource, 'utf8')
+// 1x1 PNG fixture for structured image insertion / resize loop (real compile, real render).
+writeFileSync(
+  join(workspace, 'pixel.png'),
+  Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
+)
 
 const env = {
   ...process.env,
@@ -200,8 +208,9 @@ try {
   result.checks.shellVersion = await win.evaluate(
     () => document.querySelector('[data-testid="typestory-shell"]')?.getAttribute('data-typestory-version')
   )
-  if (result.checks.shellVersion !== '0.1.1') {
-    throw new Error(`shell version mismatch: ${result.checks.shellVersion}`)
+  const expectedShellVersion = '0.1.1'
+  if (result.checks.shellVersion !== expectedShellVersion) {
+    throw new Error(`shell version mismatch: got ${result.checks.shellVersion}, expected ${expectedShellVersion}`)
   }
 
   // --- 2 skins x 3 modes + single resolution layer + first-frame attributes ---
@@ -308,8 +317,16 @@ try {
   if (ribbonAudit.tabs.length !== 7) {
     throw new Error(`expected 7 ribbon tabs (File + 6), got ${JSON.stringify(ribbonAudit.tabs)}`)
   }
-  const expectedTabs = ['insert', 'layout', 'references', 'review', 'view']
-  for (const tab of expectedTabs) {
+  // 插入 / 引用：v0.1.2 阶段二结构化元素控件（其余分组仍是位置占位）
+  const tabLayout = {
+    insert: { controls: 10, placeholders: 1 },
+    layout: { controls: 0, placeholders: 2 },
+    references: { controls: 5, placeholders: 0 },
+    review: { controls: 0, placeholders: 2 },
+    view: { controls: 0, placeholders: 2 }
+  }
+  const structuredTabAudit = {}
+  for (const [tab, expected] of Object.entries(tabLayout)) {
     await win.click(`[data-testid="ts-tab-${tab}"]`)
     const state = await win.evaluate(() => {
       const body = document.querySelector('[data-testid="ts-ribbon-body"]')
@@ -319,13 +336,15 @@ try {
         controls: body?.querySelectorAll('button, input, select, textarea').length ?? -1
       }
     })
-    if (state.active !== tab || state.placeholders < 1 || state.controls !== 0) {
-      throw new Error(`ribbon tab ${tab} failed audit: ${JSON.stringify(state)}`)
+    if (state.active !== tab || state.placeholders !== expected.placeholders || state.controls !== expected.controls) {
+      throw new Error(`ribbon tab ${tab} failed audit: ${JSON.stringify({ state, expected })}`)
     }
+    structuredTabAudit[tab] = state
   }
   await win.click('[data-testid="ts-tab-home"]')
   result.checks.ribbonTabs = ribbonAudit.tabs
   result.checks.ribbonBodyButtons = ribbonAudit.bodyButtonCount
+  result.checks.structuredTabAudit = structuredTabAudit
 
   await win.click('[data-testid="ts-tab-file"]')
   await win.waitForSelector('[data-testid="typestory-backstage"]', { timeout: 5_000 })
@@ -657,6 +676,154 @@ try {
     await waitForFile((text) => text === before, 20_000, 'font family undo restores source')
   }
 
+  // --- 结构化元素按钮闭环（v0.1.2 阶段二）：插入 / 引用 ---
+  async function clickTabAndWait(tab) {
+    await win.click(`[data-testid="ts-tab-${tab}"]`)
+    await win.waitForFunction(
+      (t) => document.querySelector('[data-testid="ts-ribbon-body"]')?.getAttribute('data-active-tab') === t,
+      tab,
+      { timeout: 5_000 }
+    )
+  }
+  const structuredCases = [
+    {
+      label: 'insert-table', tab: 'insert', testId: 'ts-cmd-insert-table', action: 'click',
+      expect: /#table\([\s\S]*columns: 3,[\s\S]*stroke: 0\.5pt/,
+      readback: () => document.querySelector('[data-testid="ts-cmd-insert-table"]')?.getAttribute('aria-pressed') === 'true'
+    },
+    {
+      label: 'insert-image', tab: 'insert', action: 'image',
+      expect: /#image\("pixel\.png", width: 50%\)/,
+      readback: () => document.querySelector('[data-testid="ts-cmd-image-width-set"]')?.value === '50%'
+    },
+    {
+      label: 'image-resize', tab: 'insert', action: 'image-resize', value: '75%',
+      expect: /#image\("pixel\.png", width: 75%\)/,
+      readback: () => document.querySelector('[data-testid="ts-cmd-image-width-set"]')?.value === '75%'
+    },
+    {
+      label: 'table-columns', tab: 'insert', action: 'table-columns', value: 'first-wide',
+      expect: /columns: \(2fr, 1fr, 1fr\)/,
+      readback: () => document.querySelector('[data-testid="ts-cmd-table-columns"]')?.value === 'first-wide'
+    },
+    {
+      label: 'insert-caption', tab: 'references', testId: 'ts-cmd-insert-caption', action: 'click',
+      expect: /#figure\(\[[^\]]+\], caption: \[图 1\]\)/,
+      readback: () => document.querySelector('[data-testid="ts-cmd-insert-caption"]')?.getAttribute('aria-pressed') === 'true'
+    },
+    {
+      label: 'insert-math-inline', tab: 'insert', testId: 'ts-cmd-insert-math-inline', action: 'math',
+      expect: /\$[^$\n]+\$/,
+      readback: () => document.querySelector('[data-testid="ts-cmd-insert-math-inline"]')?.getAttribute('aria-pressed') === 'true'
+    },
+    {
+      label: 'insert-math-block', tab: 'insert', testId: 'ts-cmd-insert-math-block', action: 'math',
+      expect: /\$ [^$\n]+ \$/,
+      readback: () => document.querySelector('[data-testid="ts-cmd-insert-math-block"]')?.getAttribute('aria-pressed') === 'true'
+    },
+    {
+      label: 'insert-link', tab: 'insert', testId: 'ts-cmd-insert-link', action: 'click',
+      expect: /#link\("https:\/\/"\)\[[^\]]+\]/,
+      readback: () => document.querySelector('[data-testid="ts-cmd-insert-link"]')?.getAttribute('aria-pressed') === 'true'
+    },
+    {
+      label: 'insert-footnote', tab: 'references', testId: 'ts-cmd-insert-footnote', action: 'click',
+      expect: /#footnote\[[^\]]+\]/,
+      readback: () => document.querySelector('[data-testid="ts-cmd-insert-footnote"]')?.getAttribute('aria-pressed') === 'true'
+    },
+    {
+      label: 'insert-reference', tab: 'references', testId: 'ts-cmd-insert-reference', action: 'reference',
+      expect: /@[A-Za-z][A-Za-z0-9_:-]*/,
+      readback: () => document.querySelector('[data-testid="ts-cmd-insert-reference"]')?.getAttribute('aria-pressed') === 'true'
+    },
+    {
+      label: 'insert-label', tab: 'references', testId: 'ts-cmd-insert-label', action: 'click',
+      expect: /<label>/,
+      readback: () => document.querySelector('[data-testid="ts-cmd-insert-label"]')?.getAttribute('aria-pressed') === 'true'
+    },
+    {
+      label: 'insert-toc', tab: 'references', testId: 'ts-cmd-insert-toc', action: 'click',
+      expect: /#outline\(\)/,
+      readback: () => document.querySelector('[data-testid="ts-cmd-insert-toc"]')?.getAttribute('aria-pressed') === 'true'
+    }
+  ]
+  const structuredClosedLoop = []
+  for (const item of structuredCases) {
+    const before = normalizeEol(readFileSync(mainFile, 'utf8'))
+    // 公式：选单个字母（$S$ 是合法的行内数学变量；多字母未知名会被候选校验拒绝），其余案例选正文词段。
+    if (item.action === 'math') {
+      await clickEditTarget(win)
+      await win.keyboard.press('Shift+ArrowRight')
+    } else {
+      await selectBodyRun()
+    }
+    await clickTabAndWait(item.tab)
+    let undoCount = 1
+    if (item.action === 'click' || item.action === 'math') {
+      await win.click(`[data-testid="${item.testId}"]`)
+    } else if (item.action === 'image') {
+      await win.fill('[data-testid="ts-cmd-image-path"]', 'pixel.png')
+      await win.selectOption('[data-testid="ts-cmd-image-width"]', '50%')
+      await win.click('[data-testid="ts-cmd-insert-image"]')
+    } else if (item.action === 'image-resize') {
+      await win.fill('[data-testid="ts-cmd-image-path"]', 'pixel.png')
+      await win.selectOption('[data-testid="ts-cmd-image-width"]', '50%')
+      await win.click('[data-testid="ts-cmd-insert-image"]')
+      await waitForFile((text) => text !== before && /#image\("pixel\.png", width: 50%\)/.test(text), 20_000, 'image before resize')
+      await waitForRenderedDocument(win, { timeout: 25_000 })
+      await win.selectOption('[data-testid="ts-cmd-image-width-set"]', item.value)
+      undoCount = 2
+    } else if (item.action === 'table-columns') {
+      await win.click('[data-testid="ts-cmd-insert-table"]')
+      await waitForFile((text) => text !== before && text.includes('columns: 3,'), 20_000, 'table before column resize')
+      await waitForRenderedDocument(win, { timeout: 25_000 })
+      await win.selectOption('[data-testid="ts-cmd-table-columns"]', item.value)
+      undoCount = 2
+    } else if (item.action === 'reference') {
+      // 夹具标题行已带 <label>（附着编号标题可被引用；附着纯文本的标签引用会报
+      // cannot reference text）。点击正文重新获焦并折叠选区，End 到正文行尾，
+      // 再插入 @label 引用编号标题，文档保持可编译。
+      await clickEditTarget(win)
+      await win.keyboard.press('End')
+      await win.waitForTimeout(200)
+      await win.click(`[data-testid="${item.testId}"]`)
+    }
+    const patched = await waitForFile(
+      (text) => text !== before && item.expect.test(text),
+      20_000,
+      `structured ${item.label} syntax patch`
+    )
+    await waitForRenderedDocument(win, { timeout: 25_000 })
+    try {
+      await win.waitForFunction(item.readback, null, { timeout: 12_000 })
+    } catch (error) {
+      const debug = await win.evaluate(() => ({
+        pressed: [...document.querySelectorAll('[data-testid^="ts-cmd-"]')]
+          .filter((node) => node.getAttribute('aria-pressed') === 'true')
+          .map((node) => node.getAttribute('data-testid')),
+        ribbonState: window.__tsRibbonLastState
+      }))
+      throw new Error(`structured ${item.label} button-state readback failed; patched=${JSON.stringify(patched.split('\n').slice(3, 12))}; dom=${JSON.stringify(debug)}; ${error}`)
+    }
+    structuredClosedLoop.push({
+      label: item.label,
+      syntaxObserved: true,
+      rendered: true,
+      buttonStateReadback: true,
+      patchedSourceLine: patched.split('\n').find((line) => item.expect.test(line)) ?? ''
+    })
+    await clickTabAndWait('home')
+    for (let i = 0; i < undoCount; i += 1) {
+      await win.click('[data-testid="ts-cmd-undo"]')
+      if (i === undoCount - 1) {
+        await waitForFile((text) => text === before, 20_000, `structured ${item.label} undo restores source`)
+      } else {
+        await win.waitForTimeout(400)
+      }
+    }
+  }
+  result.checks.structuredClosedLoop = structuredClosedLoop
+
   // 重做后仍可回退，证明按钮走的是 Monaco canonical undo 栈
   await selectBodyRun()
   await win.click('[data-testid="ts-cmd-bold"]')
@@ -664,8 +831,15 @@ try {
   await win.click('[data-testid="ts-cmd-undo"]')
   await win.click('[data-testid="ts-cmd-redo"]')
   await waitForFile((text) => /\*[^*]+\*|#strong\[/.test(text), 20_000, 'redo reapplies bold syntax')
+  // redo 会把选区折叠到粗体标记之外，重新选中正文 run 使按钮态回显有确定选区。
+  await selectBodyRun()
+  await win.waitForFunction(
+    () => document.querySelector('[data-testid="ts-cmd-bold"]')?.getAttribute('aria-pressed') === 'true',
+    null,
+    { timeout: 12_000 }
+  )
 
-  // 2 皮肤 × 2 外观组合下按钮态与图标可读（语义 token 生效且不重挂）
+  // 3 皮肤 × 2 外观组合下按钮态与图标可读（语义 token 生效且不重挂）
   const ribbonAppearance = []
   for (const skin of ['paper', 'ink', 'classic']) {
     await win.click(`[data-testid="ts-skin-${skin}"]`)
@@ -686,6 +860,25 @@ try {
       if (observed.skin !== skin || observed.mode !== mode || observed.pressed !== 'true' || !observed.color || !observed.token) {
         throw new Error(`ribbon appearance readback failed (${skin}/${mode}): ${JSON.stringify(observed)}`)
       }
+      // 结构化元素按钮在 9 组合下的呈现与图标可读（v0.1.2 阶段二）
+      await win.click('[data-testid="ts-tab-insert"]')
+      const insertStyle = await win.evaluate(() => {
+        const button = document.querySelector('[data-testid="ts-cmd-insert-table"]')
+        const style = button ? getComputedStyle(button) : null
+        return { color: style?.color ?? '', icon: Boolean(button?.querySelector('.tsIcon svg')) }
+      })
+      await win.click('[data-testid="ts-tab-references"]')
+      const referencesStyle = await win.evaluate(() => {
+        const button = document.querySelector('[data-testid="ts-cmd-insert-toc"]')
+        const style = button ? getComputedStyle(button) : null
+        return { color: style?.color ?? '', icon: Boolean(button?.querySelector('.tsIcon svg')) }
+      })
+      if (!insertStyle.color || !insertStyle.icon || !referencesStyle.color || !referencesStyle.icon) {
+        throw new Error(`structured ribbon appearance failed (${skin}/${mode}): ${JSON.stringify({ insertStyle, referencesStyle })}`)
+      }
+      observed.structuredColor = insertStyle.color
+      observed.referenceColor = referencesStyle.color
+      await win.click('[data-testid="ts-tab-home"]')
       ribbonAppearance.push(observed)
     }
   }
