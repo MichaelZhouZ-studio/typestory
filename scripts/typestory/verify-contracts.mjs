@@ -1,0 +1,281 @@
+#!/usr/bin/env node
+/**
+ * TypeStory static contracts (BSL 1.1).
+ * These are repository-level guardrails, not substitutes for runtime E2E.
+ */
+import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync, statSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
+const failures = []
+let passed = 0
+
+function check(name, fn) {
+  try {
+    const detail = fn()
+    passed += 1
+    console.log(`  ok  ${name}${detail ? ` — ${detail}` : ''}`)
+  } catch (error) {
+    failures.push({ name, message: error instanceof Error ? error.message : String(error) })
+    console.error(`FAIL  ${name}: ${error instanceof Error ? error.message : String(error)}`)
+  }
+}
+
+function read(relPath) {
+  return readFileSync(join(repoRoot, relPath), 'utf8')
+}
+
+function mustInclude(text, tokens, label) {
+  for (const token of tokens) {
+    if (!text.includes(token)) throw new Error(`${label} is missing required text: ${token}`)
+  }
+}
+
+function gitLines(args) {
+  const out = execFileSync('git', args, { cwd: repoRoot, encoding: 'utf8' })
+  return out.split('\n').map((line) => line.trim()).filter(Boolean)
+}
+
+console.log('[contracts] repository truth & license contracts')
+
+check('required docs exist', () => {
+  const required = [
+    'docs/naming.md',
+    'docs/capability-map.md',
+    'docs/roadmap.md',
+    'docs/tech-debt.md',
+    'docs/verify-guide.md',
+    'docs/word-reference.md',
+    'docs/reports/base-assessment.md',
+    'docs/prompts/v0.1.0.md',
+    'docs/release-signing.md',
+    'README.md',
+    'CHANGELOG.md',
+    'NOTICE.md',
+    'LICENSE',
+    'third_party/tylina/LICENSE',
+    'third_party/tinymist/LICENSE'
+  ]
+  const missing = required.filter((rel) => !existsSync(join(repoRoot, rel)))
+  if (missing.length) throw new Error(`missing: ${missing.join(', ')}`)
+  return `${required.length} files`
+})
+
+check('prompt text verbatim in repository', () => {
+  const prompt = read('docs/prompts/v0.1.0.md')
+  mustInclude(prompt, ['TypeStory v0.1.0', 'A0 四问', '单文件交付', '.typk', '再止损判定线'], 'prompt')
+  if (statSync(join(repoRoot, 'docs/prompts/v0.1.0.md')).size < 15000) {
+    throw new Error('prompt file is unexpectedly short')
+  }
+  return `${Buffer.byteLength(prompt)} bytes`
+})
+
+check('BSL 1.1 parameters are filled', () => {
+  const license = read('LICENSE')
+  mustInclude(license, ['Business Source License 1.1', 'Additional Use Grant:'], 'LICENSE')
+  const required = [
+    [/Licensor:\s+Zhou Michael\b/, 'Licensor: Zhou Michael'],
+    [/Licensed Work:\s+TypeStory 0\.1\.0\b/, 'Licensed Work: TypeStory 0.1.0'],
+    [/Change Date:\s+2031-01-01\b/, 'Change Date: 2031-01-01'],
+    [/Change License:\s+Apache License,? Version 2\.0\b/, 'Change License: Apache License, Version 2.0']
+  ]
+  for (const [pattern, label] of required) {
+    if (!pattern.test(license)) throw new Error(`LICENSE is missing required parameter: ${label}`)
+  }
+  if (/<[^>\n]*(licensor|licensed work|change date)[^>\n]*>/i.test(license)) {
+    throw new Error('LICENSE still contains angle-bracket placeholders')
+  }
+  return 'Licensor Zhou Michael / Licensed Work TypeStory 0.1.0 / Additional Use Grant / Change Date 2031-01-01 / Apache-2.0'
+})
+
+check('third-party notices and attribution', () => {
+  const notice = read('NOTICE.md')
+  mustInclude(
+    notice,
+    [
+      'Tylina',
+      'MIT',
+      'Typst',
+      'Tinymist',
+      'Apache-2.0',
+      'typkit',
+      '.typk',
+      'flatflax/typst-editor',
+      'Texpile',
+      'PPTist',
+      'typst-wysiwyg',
+      'Typewave for Typst'
+    ],
+    'NOTICE.md'
+  )
+  mustInclude(read('third_party/tylina/LICENSE'), ['MIT License', 'Tylina contributors'], 'Tylina LICENSE')
+  return 'Tylina MIT retained; Typst/Tinymist Apache-2.0; exclusions registered'
+})
+
+check('naming freeze is populated', () => {
+  const naming = read('docs/naming.md')
+  mustInclude(
+    naming,
+    ['TypeStory', '叙页', 'MichaelZhouZ-studio/typestory', '.typk', '.typstyle', '单文件', 'BSL 1.1'],
+    'docs/naming.md'
+  )
+  return 'product / repo / container / style extension registered'
+})
+
+check('capability map has five columns', () => {
+  const map = read('docs/capability-map.md')
+  const header = map.split('\n').find((line) => line.startsWith('|') && line.includes('---'))
+  if (!header) {
+    const firstRow = map.split('\n').find((line) => line.startsWith('|'))
+    if (!firstRow) throw new Error('no table found')
+  }
+  mustInclude(map, ['能力面', '编辑面节点', '状态', '不能实现原因'], 'docs/capability-map.md')
+  const firstTable = map.split('\n').find((line) => line.startsWith('|'))
+  const columns = firstTable.split('|').length - 2
+  if (columns !== 5) throw new Error(`expected 5 columns, found ${columns}`)
+  return `${columns} columns`
+})
+
+check('roadmap keeps the mandated release order', () => {
+  const roadmap = read('docs/roadmap.md')
+  mustInclude(
+    roadmap,
+    ['v0.1.0', 'v0.1.1', 'v0.1.3', 'v0.1.4', 'v0.1.6', 'v0.2.0', '入口已预留', '实现方案待逐条确认'],
+    'docs/roadmap.md'
+  )
+  return 'v0.1.1 → v0.1.3 → v0.1.4 → v0.1.6 → v0.2.0'
+})
+
+check('README contains scope, limitations, manual acceptance', () => {
+  const readme = read('README.md')
+  mustInclude(readme, ['## 1.', '## 8.', '## 9.', 'J1', 'J2', 'J3', 'J4', 'J5', 'J6', 'J7', '待用户补验'], 'README.md')
+  return 'sections 1 / 8 / 9 present'
+})
+
+check('CHANGELOG has v0.1.0 entry', () => {
+  mustInclude(read('CHANGELOG.md'), ['[0.1.0]', 'TypeStory'], 'CHANGELOG.md')
+  return 'v0.1.0'
+})
+
+check('documented source facts: no second rich-text model / CSS layout layer', () => {
+  const ownedFiles = [
+    'apps/desktop/src/renderer/src/shell/ShellSkeleton.tsx',
+    'apps/desktop/src/renderer/src/shell/shell.css',
+    'apps/desktop/src/renderer/src/main.tsx'
+  ]
+  const forbidden = [
+    /prosemirror/i,
+    /slate-react/i,
+    /tiptap/i,
+    /lexical/i,
+    /quill/i,
+    /contentEditable\s*=\s*\{?true/i,
+    /<iframe\b/i,
+    /<webview\b/i
+  ]
+  for (const rel of ownedFiles) {
+    const text = read(rel)
+    for (const pattern of forbidden) {
+      if (pattern.test(text)) throw new Error(`${rel} matches forbidden pattern ${pattern}`)
+    }
+  }
+  const rootModule = JSON.parse(read('package.json'))
+  const deps = { ...rootModule.dependencies, ...rootModule.devDependencies }
+  for (const banned of ['prosemirror-state', 'prosemirror-view', 'slate', 'slate-react', '@tiptap/core', 'lexical', 'quill']) {
+    if (banned in deps) throw new Error(`root package.json adds ${banned}`)
+  }
+  return 'thin shell has no rich-text model, iframe, or HTML layout engine'
+})
+
+check('no excluded-license dependencies in TypeStory-owned packages', () => {
+  const manifest = JSON.parse(read('apps/desktop/package.json'))
+  const allDeps = Object.keys({
+    ...manifest.dependencies,
+    ...manifest.devDependencies
+  }).map((name) => name.toLowerCase())
+  const banned = ['typst-editor', 'texpile', 'pptist', 'typst-wysiwyg', 'typewave', 'typdoc']
+  for (const name of banned) {
+    if (allDeps.some((dep) => dep.includes(name))) throw new Error(`forbidden dependency: ${name}`)
+  }
+  return 'no GPL/AGPL/no-LICENSE project packages'
+})
+
+check('no build artifacts tracked by git', () => {
+  const tracked = gitLines(['ls-files'])
+  const forbidden = tracked.filter((path) => {
+    if (/^(release|artifacts|e2e-artifacts|node_modules)\//.test(path)) return true
+    if (/^(out|dist|target)\//.test(path)) return true
+    if (/\.(exe|sig|asar|msi|nupkg|dmg|deb|AppImage)$/i.test(path)) return true
+    if (/(^|\/)node_modules\//.test(path)) return true
+    return false
+  })
+  if (forbidden.length) throw new Error(`tracked artifacts: ${forbidden.slice(0, 8).join(', ')}`)
+  return `${tracked.length} tracked files checked`
+})
+
+check('no private keys or tokens tracked', () => {
+  const textExtensions = /\.(ts|tsx|js|mjs|cjs|json|md|yml|yaml|toml|txt|css|html|sh|ps1|cjs)$/i
+  const tracked = gitLines(['ls-files']).filter((path) => textExtensions.test(path))
+  const patterns = [
+    // Actual PEM key body, not a source-code assertion string that names the marker.
+    /-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----[ \t]*\r?\n[A-Za-z0-9+/=]{20,}/,
+    /\bghp_[A-Za-z0-9]{30,}\b/,
+    /\bgithub_pat_[A-Za-z0-9_]{20,}\b/,
+    /\bsk-[A-Za-z0-9]{24,}\b/
+  ]
+  for (const rel of tracked) {
+    const text = readFileSync(join(repoRoot, rel), 'utf8')
+    for (const pattern of patterns) {
+      if (pattern.test(text)) throw new Error(`possible secret in ${rel}`)
+    }
+  }
+  return `${tracked.length} text files scanned`
+})
+
+check('release signing public key is present and private key is absent', () => {
+  const publicKey = read('docs/release-signing.md')
+  mustInclude(publicKey, ['BEGIN PUBLIC KEY', 'Ed25519', 'TYPESTORY_SIGNING_KEY_PATH'], 'docs/release-signing.md')
+  const tracked = gitLines(['ls-files'])
+  if (tracked.some((path) => /signing-key\.pem$/i.test(path) || /private-key/i.test(path))) {
+    throw new Error('a private key path appears tracked')
+  }
+  return 'public key documented; private key outside git'
+})
+
+check('version lockstep across manifests and docs', () => {
+  const rootPkg = JSON.parse(read('package.json'))
+  const desktopPkg = JSON.parse(read('apps/desktop/package.json'))
+  if (rootPkg.version !== '0.1.0' || desktopPkg.version !== '0.1.0') {
+    throw new Error(`versions: root=${rootPkg.version}, desktop=${desktopPkg.version}`)
+  }
+  mustInclude(read('apps/desktop/electron-builder.yml'), ['appId: studio.michaelzhou.typestory', 'productName: TypeStory', 'executableName: TypeStory'], 'electron-builder.yml')
+  mustInclude(read('README.md'), ['`0.1.0`'], 'README.md')
+  return '0.1.0 across package.json / desktop / builder / README / CHANGELOG'
+})
+
+check('update endpoint points at the GitHub Release asset channel', () => {
+  const source = read('packages/editor-host/src/application-update.ts')
+  mustInclude(
+    source,
+    ['https://github.com/MichaelZhouZ-studio/typestory/releases/latest/download/latest.json'],
+    'application-update.ts'
+  )
+  if (/raw\.githubusercontent\.com|github\.com\/[^'"\n]*\/blob\//.test(source)) {
+    throw new Error('update endpoint uses a branch file URL')
+  }
+  return 'releases/latest/download/latest.json'
+})
+
+check('Tylina base lock is documented', () => {
+  const notice = read('NOTICE.md')
+  mustInclude(notice, ['v0.15.2', 'f72db2176f5daceffe1ff97bf43386640282aaee'], 'NOTICE.md')
+  return 'Tylina v0.15.2 / f72db217…'
+})
+
+if (failures.length) {
+  console.error(`[contracts] FAILED: ${failures.length} check(s) failed, ${passed} passed`)
+  process.exit(1)
+}
+console.log(`[contracts] PASS: ${passed} checks`)

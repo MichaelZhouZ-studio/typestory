@@ -1,0 +1,477 @@
+#!/usr/bin/env node
+/**
+ * TypeStory runtime E2E (BSL 1.1) — one packaged Electron instance.
+ *
+ * Covers the real runtime contract, not a mock:
+ *   cold start with a file → real Tinymist compile → rendered SVG pages →
+ *   click rendered text → typing writes a minimal Typst syntax patch → recompile
+ *   refreshes the rendered editing surface; theme switching; error degradation
+ *   (diagnostic + last successful preview + input still accepted); shell skeleton
+ *   with zero ribbon function buttons; second launch forwards to the first
+ *   instance and exits.
+ *
+ * Reproducible evidence (screenshots + result JSON) is written to e2e-artifacts/
+ * and is intentionally gitignored (one-off evidence, not runtime code).
+ */
+import { _electron as electron } from '@playwright/test'
+import { spawn } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const repoRoot = resolve(here, '..', '..', '..', '..')
+const exePath = process.env.TYPESTORY_E2E_EXE?.trim() || join(repoRoot, 'release', 'win-unpacked', 'TypeStory.exe')
+const artifactDir = join(repoRoot, 'e2e-artifacts', 'latest')
+const nativeDialogVerified = false
+
+if (!existsSync(exePath)) {
+  console.error(`[e2e] packaged app not found: ${exePath}`)
+  process.exit(1)
+}
+
+rmSync(artifactDir, { recursive: true, force: true })
+mkdirSync(artifactDir, { recursive: true })
+
+const tempRoot = mkdtempSync(join(tmpdir(), 'typestory-e2e-'))
+const userData = join(tempRoot, 'user-data')
+const workspace = join(tempRoot, 'workspace')
+mkdirSync(userData, { recursive: true })
+mkdirSync(workspace, { recursive: true })
+
+const mainFile = join(workspace, 'main.typ')
+const secondFile = join(workspace, 'second.typ')
+const initialSource = [
+  '#set page(width: 420pt, height: 260pt, margin: 24pt)',
+  '#set text(size: 20pt)',
+  '= TypeStory 叙页',
+  '',
+  'Hello TypeStory editable text.',
+  ''
+].join('\n')
+const secondSource = [
+  '#set page(width: 420pt, height: 260pt, margin: 24pt)',
+  '#set text(size: 20pt)',
+  '= Second Story',
+  '',
+  'Forwarded to the first instance.'
+].join('\n')
+writeFileSync(mainFile, initialSource, 'utf8')
+writeFileSync(secondFile, secondSource, 'utf8')
+
+const env = {
+  ...process.env,
+  TYLINA_USER_DATA_DIR: userData,
+  TYPESTORY_DISABLE_UPDATE_CHECK: '1'
+}
+// 避免 Electron 宿主环境的 ELECTRON_RUN_AS_NODE 被子进程继承。
+delete env.ELECTRON_RUN_AS_NODE
+
+const result = {
+  schemaVersion: 1,
+  startedAt: new Date().toISOString(),
+  executable: exePath,
+  nativeDialogVerified,
+  timings: {},
+  checks: {},
+  screenshots: []
+}
+
+let app
+let failure = null
+const startedAt = performance.now()
+
+function normalizeEol(text) {
+  return text.replace(/\r\n/g, '\n')
+}
+
+function waitForFile(predicate, timeoutMs, label) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    try {
+      const value = readFileSync(mainFile, 'utf8')
+      if (predicate(normalizeEol(value))) return normalizeEol(value)
+    } catch {
+      // The atomic writer may briefly replace the file; retry until deadline.
+    }
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50)
+  }
+  throw new Error(`Timed out waiting for file condition: ${label}`)
+}
+
+/**
+ * Proves a source patch is minimal: `after` must equal `before` with exactly
+ * one character inserted. Returns { index, char }. The exact caret position is
+ * decided by the real rendered-page hit test, not assumed by the test.
+ */
+function singleInsertion(before, after) {
+  if (after.length !== before.length + 1) return null
+  let prefix = 0
+  while (prefix < before.length && before[prefix] === after[prefix]) prefix += 1
+  let suffix = 0
+  while (
+    suffix < before.length - prefix &&
+    before[before.length - 1 - suffix] === after[after.length - 1 - suffix]
+  ) {
+    suffix += 1
+  }
+  if (prefix + suffix !== before.length) return null
+  return { index: prefix, char: after[prefix] }
+}
+
+async function dismissOnboarding(win) {
+  for (let round = 0; round < 3; round += 1) {
+    const clicked = await win.evaluate(() => {
+      const labels = new Set(['知道了', 'Got it', '不再提示', "Don't show again"])
+      let count = 0
+      for (const button of document.querySelectorAll('button')) {
+        const text = (button.textContent ?? '').trim()
+        if (labels.has(text)) {
+          button.click()
+          count += 1
+        }
+      }
+      return count
+    })
+    if (clicked === 0) return
+    await win.waitForTimeout(350)
+  }
+}
+
+async function waitForRenderedDocument(win, { expectedTitlePart, text, timeout = 60_000 } = {}) {
+  await win.waitForFunction(
+    ({ expectedTitlePart, text }) => {
+      const root = document.querySelector('[data-testid="tylina-root"]')
+      const svg = document.querySelector('.typstIncrementalSvgRoot svg')
+      const pages = document.querySelectorAll('.typst-page-inner')
+      const foreign = document.querySelectorAll('.typstIncrementalSvgRoot foreignObject')
+      const titleOk = !expectedTitlePart || document.title.includes(expectedTitlePart)
+      const textOk = !text || document.querySelector('.typstIncrementalSvgRoot')?.textContent?.includes(text)
+      return Boolean(root?.dataset.compileStatus === 'success' && svg && pages.length > 0 && foreign.length > 0 && titleOk && textOk)
+    },
+    { expectedTitlePart, text },
+    { timeout }
+  )
+}
+
+async function clickEditTarget(win) {
+  const pageRect = await win.locator('.typst-page-inner[data-page-number="0"]').boundingBox()
+  if (!pageRect || pageRect.width < 10 || pageRect.height < 10) {
+    throw new Error('Cannot locate the rendered first page')
+  }
+  // Page points chosen inside the word "TypeStory" of the body paragraph
+  // (verified against the real page: 420pt x 260pt fixture, margin 24pt).
+  const x = pageRect.x + pageRect.width * (139.3 / 420)
+  const y = pageRect.y + pageRect.height * (80 / 260)
+  await win.mouse.click(x, y)
+  await win.waitForFunction(
+    () => document.activeElement?.getAttribute('data-testid') === 'document-input-bridge',
+    null,
+    { timeout: 5_000 }
+  )
+  return { x, y, pageRect }
+}
+
+async function screenshot(win, name) {
+  const target = join(artifactDir, name)
+  await win.screenshot({ path: target, fullPage: false })
+  result.screenshots.push(target.replace(/\\/g, '/'))
+  return target
+}
+
+try {
+  const launchStarted = performance.now()
+  app = await electron.launch({
+    executablePath: exePath,
+    args: [mainFile],
+    env,
+    timeout: 90_000
+  })
+  const win = await app.firstWindow({ timeout: 90_000 })
+  result.timings.launchMs = Math.round(performance.now() - launchStarted)
+
+  await waitForRenderedDocument(win, { expectedTitlePart: 'main.typ', text: 'TypeStory' })
+  await dismissOnboarding(win)
+  await win.waitForTimeout(700)
+  await waitForRenderedDocument(win, { expectedTitlePart: 'main.typ', text: 'TypeStory' })
+
+  // --- static shell skeleton: tabs + placeholders only, zero function buttons ---
+  result.checks.shellVersion = await win.evaluate(
+    () => document.querySelector('[data-testid="typestory-shell"]')?.getAttribute('data-typestory-version')
+  )
+  if (result.checks.shellVersion !== '0.1.0') {
+    throw new Error(`shell version mismatch: ${result.checks.shellVersion}`)
+  }
+  const ribbonAudit = await win.evaluate(() => {
+    const ribbon = document.querySelector('[data-testid="typestory-ribbon"]')
+    const body = document.querySelector('[data-testid="ts-ribbon-body"]')
+    const tabs = ribbon ? [...ribbon.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent?.trim()) : []
+    return {
+      tabs,
+      bodyButtonCount: body ? body.querySelectorAll('button, input, select, textarea').length : -1,
+      bodyText: body?.textContent?.trim() ?? ''
+    }
+  })
+  if (ribbonAudit.bodyButtonCount !== 0) {
+    throw new Error(`ribbon body contains ${ribbonAudit.bodyButtonCount} interactive controls; expected zero placeholders`)
+  }
+  if (ribbonAudit.tabs.length !== 7) {
+    throw new Error(`expected 7 ribbon tabs (File + 6), got ${JSON.stringify(ribbonAudit.tabs)}`)
+  }
+  const expectedTabs = ['home', 'insert', 'layout', 'references', 'review', 'view']
+  for (const tab of expectedTabs) {
+    await win.click(`[data-testid="ts-tab-${tab}"]`)
+    const state = await win.evaluate(() => {
+      const body = document.querySelector('[data-testid="ts-ribbon-body"]')
+      return {
+        active: body?.getAttribute('data-active-tab'),
+        placeholders: body?.querySelectorAll('[data-testid="ts-ribbon-group-placeholder"]').length ?? -1,
+        controls: body?.querySelectorAll('button, input, select, textarea').length ?? -1
+      }
+    })
+    if (state.active !== tab || state.placeholders < 1 || state.controls !== 0) {
+      throw new Error(`ribbon tab ${tab} failed audit: ${JSON.stringify(state)}`)
+    }
+  }
+  await win.click('[data-testid="ts-tab-home"]')
+  result.checks.ribbonTabs = ribbonAudit.tabs
+  result.checks.ribbonBodyButtons = 0
+
+  await win.click('[data-testid="ts-tab-file"]')
+  await win.waitForSelector('[data-testid="typestory-backstage"]', { timeout: 5_000 })
+  const backstage = await win.evaluate(() => {
+    const root = document.querySelector('[data-testid="typestory-backstage"]')
+    return {
+      placeholders: root?.querySelectorAll('[data-testid="ts-backstage-placeholder"]').length ?? -1,
+      functionalButtons: root
+        ? [...root.querySelectorAll('button')].filter((button) => button.getAttribute('data-testid') !== 'ts-backstage-close').length
+        : -1,
+      mentionsSingleFile: root?.textContent?.includes('.typk') ?? false
+    }
+  })
+  if (backstage.placeholders !== 9 || backstage.functionalButtons !== 0 || !backstage.mentionsSingleFile) {
+    throw new Error(`Backstage shell audit failed: ${JSON.stringify(backstage)}`)
+  }
+  await screenshot(win, '01-shell-backstage.png')
+  await win.click('[data-testid="ts-backstage-close"]')
+  await win.waitForSelector('[data-testid="typestory-backstage"]', { state: 'detached', timeout: 5_000 })
+  result.checks.backstage = backstage
+
+  const capabilities = await win.evaluate(() => ({
+    exportApi: typeof window.tylina?.export?.writeResult === 'function' && typeof window.tylina?.export?.chooseDestination === 'function',
+    documentIntelligenceApi: typeof window.tylina?.documentIntelligence?.renderedPositionsForSourceOffset === 'function',
+    editorSettingsApi: typeof window.tylina?.editorSettings?.updateColorTheme === 'function',
+    applicationUpdateApi: typeof window.tylina?.applicationUpdate?.check === 'function'
+  }))
+  if (!capabilities.exportApi || !capabilities.documentIntelligenceApi || !capabilities.editorSettingsApi) {
+    throw new Error(`preload capability missing: ${JSON.stringify(capabilities)}`)
+  }
+  result.checks.capabilities = capabilities
+
+  // --- click rendered text → type → minimal syntax patch → recompile → refreshed surface ---
+  const clickPoint = await clickEditTarget(win)
+  result.checks.clickPoint = { x: clickPoint.x, y: clickPoint.y }
+  const beforeEdit = normalizeEol(readFileSync(mainFile, 'utf8'))
+  const editStarted = performance.now()
+  await win.keyboard.type('Q')
+  const afterEdit = waitForFile(
+    (text) => singleInsertion(beforeEdit, text)?.char === 'Q',
+    20_000,
+    'minimal single-character Q insertion into the Typst source'
+  )
+  const qInsertion = singleInsertion(beforeEdit, afterEdit)
+  result.timings.syntaxPatchMs = Math.round(performance.now() - editStarted)
+  const editedLine = afterEdit.split('\n').find((line) => line.includes('Q') && line.includes('editable text.'))
+  if (!editedLine) throw new Error('could not locate edited body line in source')
+  const patchObservedAt = performance.now()
+  await win.waitForFunction(
+    (expectedLine) => {
+      const rendered = (document.querySelector('.typstIncrementalSvgRoot')?.textContent ?? '')
+        .replace(/\s+/g, ' ')
+      return rendered.includes(expectedLine.replace(/\s+/g, ' '))
+    },
+    editedLine.trim(),
+    { timeout: 20_000 }
+  )
+  await win.waitForFunction(
+    () => document.querySelector('[data-testid="tylina-root"]')?.dataset.compileStatus === 'success',
+    null,
+    { timeout: 20_000 }
+  )
+  result.timings.recompileRefreshMs = Math.round(performance.now() - patchObservedAt)
+  const nonBlank = await win.evaluate(() => ({
+    svgCount: document.querySelectorAll('.typstIncrementalSvgRoot svg').length,
+    pageCount: document.querySelectorAll('.typst-page-inner').length,
+    foreignObjectCount: document.querySelectorAll('.typstIncrementalSvgRoot foreignObject').length,
+    svgTextLength: document.querySelector('.typstIncrementalSvgRoot')?.textContent?.length ?? 0
+  }))
+  if (nonBlank.svgCount < 1 || nonBlank.pageCount < 1 || nonBlank.foreignObjectCount < 1 || nonBlank.svgTextLength < 10) {
+    throw new Error(`rendered surface is blank after edit: ${JSON.stringify(nonBlank)}`)
+  }
+  // Prove the patch is a minimal source patch: exactly one inserted character, nothing else.
+  result.checks.afterEditSource = afterEdit
+  result.checks.syntaxPatchDelta = {
+    kind: 'single-character-insertion',
+    char: qInsertion.char,
+    offset: qInsertion.index,
+    editedLine: editedLine.trim(),
+    fileBytesDelta: Buffer.byteLength(afterEdit) - Buffer.byteLength(beforeEdit)
+  }
+  result.checks.renderedNonBlank = nonBlank
+  await screenshot(win, '02-after-edit.png')
+
+  // --- theme: dark / light / system ---
+  await win.evaluate(() => window.tylina.editorSettings.updateColorTheme('dark'))
+  await win.waitForFunction(() => document.documentElement.dataset.theme === 'dark', null, { timeout: 8_000 })
+  await win.waitForTimeout(300)
+  const darkBackground = await win.evaluate(() => getComputedStyle(document.body).backgroundColor)
+  await screenshot(win, '03-theme-dark.png')
+  await win.evaluate(() => window.tylina.editorSettings.updateColorTheme('light'))
+  await win.waitForFunction(() => document.documentElement.dataset.theme === 'light', null, { timeout: 8_000 })
+  await win.evaluate(() => window.tylina.editorSettings.updateColorTheme('system'))
+  const systemPrefersDark = await win.evaluate(() => window.matchMedia('(prefers-color-scheme: dark)').matches)
+  const expectedSystemTheme = systemPrefersDark ? 'dark' : 'light'
+  await win.waitForFunction(
+    (expected) => document.documentElement.dataset.theme === expected,
+    expectedSystemTheme,
+    { timeout: 8_000 }
+  )
+  await win.evaluate(() => window.tylina.editorSettings.updateColorTheme('light'))
+  await win.waitForFunction(() => document.documentElement.dataset.theme === 'light', null, { timeout: 8_000 })
+  result.checks.theme = {
+    darkApplied: true,
+    lightApplied: true,
+    systemPrefersDark,
+    systemResolved: expectedSystemTheme,
+    darkBackground
+  }
+
+  // --- compile failure: diagnostic + last successful preview + input still accepted ---
+  await clickEditTarget(win)
+  await win.keyboard.type('#let bad = (')
+  await win.waitForFunction(
+    () => document.querySelector('[data-testid="tylina-root"]')?.dataset.compileStatus === 'failed',
+    null,
+    { timeout: 15_000 }
+  )
+  await win.waitForFunction(() => {
+    const text = document.body.innerText
+    return text.includes('编译失败') || text.includes('failed to compile')
+  }, null, { timeout: 8_000 })
+  const errorState = await win.evaluate(() => ({
+    status: document.querySelector('[data-testid="tylina-root"]')?.dataset.compileStatus,
+    pageCount: document.querySelectorAll('.typst-page-inner').length,
+    foreignObjectCount: document.querySelectorAll('.typstIncrementalSvgRoot foreignObject').length,
+    hasDiagnostic: document.body.innerText.includes('编译失败') || document.body.innerText.includes('failed to compile'),
+    previewStillShowsEditorText: false
+  }))
+  errorState.previewStillShowsEditorText = await win.evaluate((expectedLine) => {
+    const rendered = (document.querySelector('.typstIncrementalSvgRoot')?.textContent ?? '')
+      .replace(/\s+/g, ' ')
+    return rendered.includes(expectedLine.replace(/\s+/g, ' '))
+  }, editedLine.trim())
+  if (errorState.status !== 'failed' || errorState.pageCount < 1 || errorState.foreignObjectCount < 1 || !errorState.hasDiagnostic || !errorState.previewStillShowsEditorText) {
+    throw new Error(`compile-failure degradation failed: ${JSON.stringify(errorState)}`)
+  }
+  await win.keyboard.type('Z')
+  await win.waitForFunction(() => /bad\s*=\s*\(Z/.test(document.body.innerText), null, { timeout: 8_000 })
+  const inputAccepted = await win.evaluate(() => /bad\s*=\s*\(Z/.test(document.body.innerText))
+  if (!inputAccepted) throw new Error('editor input was not accepted during compile failure')
+  await screenshot(win, '04-compile-error.png')
+  result.checks.compileError = { ...errorState, inputAcceptedDuringError: inputAccepted }
+  await win.keyboard.press('Escape')
+  await win.waitForFunction(
+    () => document.querySelector('[data-testid="tylina-root"]')?.dataset.compileStatus === 'success',
+    null,
+    { timeout: 15_000 }
+  )
+
+  // Recovered editor still accepts a normal on-page edit.
+  const beforeRecovery = normalizeEol(readFileSync(mainFile, 'utf8'))
+  await clickEditTarget(win)
+  await win.keyboard.type('W')
+  const afterRecovery = await waitForFile(
+    (text) => singleInsertion(beforeRecovery, text)?.char === 'W',
+    20_000,
+    'single-character W insertion after cancelling the broken inline lens'
+  )
+  const recoveryLine = afterRecovery.split('\n').find((line) => line.includes('editable text.'))
+  if (!recoveryLine) throw new Error('could not locate recovered body line in source')
+  await win.waitForFunction(
+    (expectedLine) => {
+      const rendered = (document.querySelector('.typstIncrementalSvgRoot')?.textContent ?? '')
+        .replace(/\s+/g, ' ')
+      return rendered.includes(expectedLine.replace(/\s+/g, ' '))
+    },
+    recoveryLine.trim(),
+    { timeout: 20_000 }
+  )
+  result.checks.recoveryAfterError = {
+    source: afterRecovery,
+    insertion: singleInsertion(beforeRecovery, afterRecovery)
+  }
+  await screenshot(win, '05-recovered-edit.png')
+
+  // --- single instance: second launch forwards its file and exits ---
+  const secondLaunchStarted = performance.now()
+  const second = spawn(exePath, [secondFile], { env, stdio: 'ignore', windowsHide: true })
+  const secondExit = await new Promise((resolveExit, rejectExit) => {
+    const timer = setTimeout(() => {
+      second.kill()
+      rejectExit(new Error('Second instance did not exit within 20s'))
+    }, 20_000)
+    second.once('exit', (code, signal) => {
+      clearTimeout(timer)
+      resolveExit({ code, signal })
+    })
+    second.once('error', (error) => {
+      clearTimeout(timer)
+      rejectExit(error)
+    })
+  })
+  result.timings.secondInstanceExitMs = Math.round(performance.now() - secondLaunchStarted)
+  await win.waitForFunction(() => document.title.includes('second.typ'), null, { timeout: 20_000 })
+  await waitForRenderedDocument(win, { expectedTitlePart: 'second.typ', text: 'Second Story' })
+  await dismissOnboarding(win)
+  const windowCount = app.windows().length
+  if (windowCount !== 1) throw new Error(`expected one BrowserWindow after second launch, got ${windowCount}`)
+  result.checks.singleInstance = {
+    secondExit,
+    windowCount,
+    forwardedToFirstWindow: true,
+    title: await win.title()
+  }
+
+  result.ok = true
+  result.finishedAt = new Date().toISOString()
+  result.durationMs = Math.round(performance.now() - startedAt)
+  writeFileSync(join(artifactDir, 'result.json'), `${JSON.stringify(result, null, 2)}\n`, 'utf8')
+  console.log(`[e2e] PASS in ${result.durationMs} ms`)
+  console.log(JSON.stringify(result, null, 2))
+} catch (error) {
+  failure = error
+  result.ok = false
+  result.error = error instanceof Error ? error.stack ?? error.message : String(error)
+  result.finishedAt = new Date().toISOString()
+  result.durationMs = Math.round(performance.now() - startedAt)
+  try {
+    if (app) {
+      const windows = app.windows()
+      if (windows[0]) await windows[0].screenshot({ path: join(artifactDir, 'failure.png') }).catch(() => {})
+    }
+  } catch {
+    // ignore diagnostics errors
+  }
+  try {
+    writeFileSync(join(artifactDir, 'result.json'), `${JSON.stringify(result, null, 2)}\n`, 'utf8')
+  } catch {
+    // ignore diagnostics errors
+  }
+  console.error(`[e2e] FAIL: ${error instanceof Error ? error.stack ?? error.message : String(error)}`)
+} finally {
+  if (app) await app.close().catch(() => {})
+  rmSync(tempRoot, { recursive: true, force: true })
+}
+
+process.exit(failure ? 1 : 0)
