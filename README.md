@@ -5,18 +5,18 @@
 TypeStory 是一个以 **Typst 语法为唯一真源、编译结果为唯一视觉真源** 的桌面文档编辑器。编辑表面直接盖在真实排版后的页面上：点击文档里的字就能改，改动落成 Typst 语法补丁，随后增量重编译并刷新页面。不维护第二份富文本模型，不存在“HTML/CSS 近似层 + 导出另算”的第二套排版。
 
 - 仓库：`MichaelZhouZ-studio/typestory`（默认分支 `main`）
-- 版本：`0.1.1`（定皮轮）
+- 版本：`0.1.2`（外壳归位 + 经典蓝皮 + 结构化元素轮）
 - 许可证：BSL 1.1（保留署名），见 `LICENSE`；第三方许可见 `NOTICE.md`
 - 底座：Tylina v0.15.2（MIT），见 `NOTICE.md`
 
-## 1. 本轮范围（v0.1.1 定皮轮）
+## 1. 本轮范围（v0.1.2 外壳归位 + 结构化元素）
 
-按路线图顺序推进 v0.1.1 两阶段，不插队、不跳号：
+按路线图顺序推进 v0.1.2 两阶段，不插队、不跳号：
 
-- **阶段一（设计系统定稿）**：`DESIGN.md` 与两层 token（Global / Semantic），`paper`（纸页）/ `ink`（墨夜）两套皮肤 × `system` / `light` / `dark` 三种模式；唯一首帧主题解析层、首帧无闪与原生窗口外观跟随；外壳重皮（7 个选项卡名称与顺序冻结）；原创品牌图标母版 + 多尺寸 PNG/ICO/social preview，功能图标统一 Lucide (ISC)。
-- **阶段二（能力面按钮化①）**：按「图纸拼图判据」在「开始」选项卡落地剪贴板/字体/段落/样式共 29 个真实控件；每个按钮只发出 `TypeStoryRibbonCommand`，落成纯函数 Typst 语法补丁 → 编译校验 → 增量重编译 → 源码反查按钮态；`docs/capability-map.md` 五列台账更新。
-- **回归**：`npm run verify:all` 沿用 8 阶段名称与检查范围，新增断言并入既有阶段；v0.1.0 全部能力回归，`nativeDialogVerified=false` 如实保留。
-- **发版**：`TypeStory-0.1.1-win-x64.exe` + 两枚 `.sig` + `updates/latest.json`（Release 资产通道）。
+- **阶段一（外壳归位与原子化复用）**：新增 `classic`（经典蓝）第三组 Global 取值，三套皮肤 × 三模式共 9 组合；移除原生菜单栏与「工作区」侧栏；全参考库原子台账 `docs/ui-atoms.md` + 29 个已落地控件向前核查；Ribbon 字色收敛到底座 `TextColorControl` 原子、字体下拉数据源改为 FontBook 真实枚举；Backstage 四页位置骨架与资料资产登记（内置 AI 对话框 / API 接口只登记不实现）。
+- **阶段二（能力面按钮化②）**：按「图纸拼图判据」在「插入」/「引用」选项卡落地 12 项结构化闭环（表格插入/列轨/底座表格编辑器桥接、插图与宽度改写、题注、行内/块公式、链接、脚注、标签、交叉引用、目录）；复用底座 `createInsertMenuEdit` 与表格编辑器原子，新增 7 枚 Lucide (ISC) 图标（共 41 枚）；`docs/capability-map.md` 五列台账更新。
+- **回归**：`npm run verify:all` 沿用 8 阶段名称与检查范围，新增断言并入既有阶段；v0.1.0 / v0.1.1 全部能力回归，`nativeDialogVerified=false` 如实保留。
+- **发版**：`TypeStory-0.1.2-win-x64.exe` + 两枚 `.sig` + `updates/latest.json`（Release 资产通道）。
 
 明确**不做**：`.typk` 双击打开（v0.1.3）、docx 双向（v0.1.6）、任何特色功能、Typst 升 0.15、审阅重做；不新增选项卡、不改 7 选项卡顺序、不放假按钮。
 
@@ -88,7 +88,7 @@ npm run verify:update-endpoints
 TypeStory 自有部分：Business Source License 1.1（保留署名），`LICENSE`。
 Tylina 底座：MIT，`third_party/tylina/LICENSE`。其他第三方见 `NOTICE.md`。
 
-## 8. 已知限制（v0.1.1）
+## 8. 已知限制（v0.1.2）
 
 - 「开始」选项卡已落地文本/段落 29 个真实控件；Backstage 9 项与「插入/布局/引用/审阅/视图」5 个选项卡仍为分组占位，无功能按钮（符合本轮范围，逐条原因与归属轮次见 `docs/capability-map.md`）。
 - 字体族/字号/字重/对齐采用 `#text(...)` / `#align(...)` 包裹，行距/段距/两端对齐采用 `#set par(...)`；跨段落选区的作用域语义与 Word 未必完全等价（见 `docs/tech-debt.md` TS-D14）。

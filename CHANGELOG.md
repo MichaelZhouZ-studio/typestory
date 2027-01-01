@@ -2,6 +2,24 @@
 
 本项目的版本号只跟“有没有变动并打包”走：每一轮推进 = 一个版本号 = 一次打包 + 一个 tag + 一个 Release。
 
+## [0.1.2] - 2027-01-01
+
+外壳归位 + 经典蓝皮 + 原子化复用 + 结构化元素按钮轮（两阶段提交，统一发版）：
+
+阶段一（外壳归位 / 经典蓝 / 原子化复用 / 向前核查）：
+
+- `classic`（经典蓝）作为第三组 Global 取值：3 皮肤 × 3 模式 = 9 组合，硬朗边缘（0–2px 圆角、1px 实描边、扁平实色块状态、0ms 动效），最小对比度 ≥ 5.11:1；沿用两层 token 与唯一首帧主题解析层。
+- 移除 Electron 原生应用菜单栏与「工作区」侧栏；文档生命周期归 Backstage 位置骨架；Backstage 四页（信息 / 另存为 / 导出 / 更改文件类型）仅摆不可交互占位，无假按钮。
+- 新建全参考库原子台账 `docs/ui-atoms.md` 与 29 个已落地控件「Legacy Audit」向前核查；Ribbon 字色收敛到底座 `TextColorControl` 原子（唯一取色实现），字体下拉数据源改为 FontBook 真实枚举（`tinymist.getResources('/fonts')` → `normalizeFontResource`）。
+- 资料资产登记：内置 AI 对话框 / API 接口只登记文字资料与归属，无空壳命令、占位 API 或新依赖；Word 打叉判读基线 `docs/word-exclusions.md`；`docs/tech-debt.md` 记录 TS-D16–D20。
+
+阶段二（能力面按钮化② · 结构化元素）：
+
+- 「插入」/「引用」选项卡落地 12 项结构化闭环：表格插入/列轨改写/底座表格编辑器桥接、插图与宽度改写、题注、行内与块公式、链接、脚注、标签、交叉引用、目录；全部经 `preparePureSyntaxCommand` / 底座 `createInsertMenuEdit` → 校验 → 唯一语法补丁通路，按钮态从源码反查。
+- 复用底座 `createInsertMenuEdit` 与表格编辑器原子、FontBook、文字颜色控件；Lucide (ISC) 图标由 34 枚扩至 41 枚，登记于 `NOTICE.md` 与 `DESIGN.md`。
+- preload `onState` 订阅回放最后一次按钮态，修复控件重挂载回落空态；旧 `out` / `win-unpacked` 可逆移出避开宿主批量删除保护，包装断言本轮 asar 证据并支持 `TYPESTORY_ELECTRON_DIST` 离线 Electron 二进制。
+- 门禁仍为 8 阶段：`npm run verify:all` 全绿（12 项结构化真机闭环、3 皮肤 × 3 模式、7 项文本段落闭环、9 组合 token 与外观回读、单实例转发）；`nativeDialogVerified=false` 如实保留。
+
 ## [0.1.1] - 2027-01-01
 
 定皮轮（阶段一 + 阶段二）：
