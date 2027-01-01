@@ -2,8 +2,9 @@
 /**
  * TypeStory component structure stage (BSL 1.1).
  * Bundles the real ShellSkeleton React component with esbuild and renders it
- * through react-dom/server, then audits the static markup: tabs, placeholder
- * groups, zero interactive controls inside the Ribbon body, Backstage hint.
+ * through react-dom/server, then audits the static markup: tabs, functional
+ * home groups, placeholder groups on other tabs, Backstage hint, and calls
+ * verify-design-tokens + verify-ribbon-syntax.
  * This is a structure check, not a substitute for runtime E2E.
  */
 import { spawnSync } from 'node:child_process'
@@ -77,7 +78,8 @@ function assert(condition, message) {
 }
 
 const tabCount = (html.match(/role="tab"/g) ?? []).length
-const groupCount = (html.match(/data-testid="ts-ribbon-group-placeholder"/g) ?? []).length
+const placeholderGroupCount = (html.match(/data-testid="ts-ribbon-group-placeholder"/g) ?? []).length
+const homeGroupCount = (html.match(/data-testid="ts-ribbon-group"/g) ?? []).length
 const bodyMatch = html.match(/<div[^>]*data-testid="ts-ribbon-body"[^>]*>([\s\S]*?)<\/div>\s*<\/header>/)
 
 assert(html.includes('data-testid="typestory-shell"'), 'shell root missing')
@@ -89,9 +91,24 @@ assert(tabCount === 7, `expected 7 tab buttons, got ${tabCount}`)
 for (const id of ['file', 'home', 'insert', 'layout', 'references', 'review', 'view']) {
   assert(html.includes(`data-testid="ts-tab-${id}"`), `tab ${id} missing`)
 }
-assert(groupCount === 4, `expected 4 placeholder groups on default home tab, got ${groupCount}`)
+assert(homeGroupCount === 4, `expected 4 functional groups on default home tab, got ${homeGroupCount}`)
+assert(placeholderGroupCount === 0, `home tab still exposes ${placeholderGroupCount} placeholder groups`)
 for (const group of ['剪贴板', '字体', '段落', '样式']) {
   assert(html.includes(`>${group}<`), `group label ${group} missing`)
+  assert(html.includes(`data-testid="ts-group-controls-${group}"`), `group controls ${group} missing`)
+}
+const expectedControls = [
+  'ts-cmd-undo', 'ts-cmd-redo', 'ts-cmd-select-all',
+  'ts-cmd-font-family', 'ts-cmd-font-size', 'ts-cmd-font-weight',
+  'ts-cmd-bold', 'ts-cmd-italic', 'ts-cmd-underline', 'ts-cmd-strike',
+  'ts-cmd-highlight', 'ts-cmd-raw', 'ts-cmd-superscript', 'ts-cmd-subscript', 'ts-cmd-text-color',
+  'ts-cmd-align-left', 'ts-cmd-align-center', 'ts-cmd-align-right', 'ts-cmd-align-justify',
+  'ts-cmd-bullet-list', 'ts-cmd-numbered-list', 'ts-cmd-indent-increase', 'ts-cmd-indent-decrease',
+  'ts-cmd-line-spacing', 'ts-cmd-paragraph-spacing',
+  'ts-cmd-style', 'ts-cmd-heading-1', 'ts-cmd-heading-2', 'ts-cmd-heading-3'
+]
+for (const testId of expectedControls) {
+  assert(html.includes(`data-testid="${testId}"`), `ribbon control ${testId} missing`)
 }
 assert(html.includes('data-testid="typestory-editor-host"'), 'editor host missing')
 assert(html.includes('data-testid="editor-mount"'), 'children not rendered')
@@ -101,23 +118,26 @@ assert(bodyMatch, 'ribbon body could not be isolated')
 if (bodyMatch) {
   const body = bodyMatch[1]
   const controls = body.match(/<(?:button|input|select|textarea)\b/g) ?? []
-  assert(controls.length === 0, `phase-1 ribbon body contains ${controls.length} interactive controls`)
+  assert(controls.length === expectedControls.length,
+    `expected ${expectedControls.length} functional home controls, got ${controls.length}`)
 }
 assert(!html.includes('data-testid="typestory-backstage"'), 'backstage must be closed initially')
 
-const tokenCheck = spawnSync(process.execPath, [join(here, 'verify-design-tokens.mjs')], { stdio: 'inherit' })
-if (tokenCheck.status !== 0) failures.push('design token contract failed')
+for (const script of ['verify-design-tokens.mjs', 'verify-ribbon-syntax.mjs']) {
+  const check = spawnSync(process.execPath, [join(here, script)], { stdio: 'inherit' })
+  if (check.status !== 0) failures.push(`${script} failed`)
+}
 
 const summary = {
   ok: failures.length === 0,
   tabs: tabCount,
-  placeholderGroupsOnHome: groupCount,
+  functionalGroupsOnHome: homeGroupCount,
   ribbonBodyControls: bodyMatch ? (bodyMatch[1].match(/<(?:button|input|select|textarea)\b/g) ?? []).length : -1,
   htmlBytes: Buffer.byteLength(html),
   failures
 }
 writeFileSync(join(outDir, 'result.json'), `${JSON.stringify(summary, null, 2)}\n`, 'utf8')
-console.log(`[shell-ssr] ${summary.ok ? 'PASS' : 'FAIL'} tabs=${summary.tabs} groups=${summary.placeholderGroupsOnHome} controls=${summary.ribbonBodyControls}`)
+console.log(`[shell-ssr] ${summary.ok ? 'PASS' : 'FAIL'} tabs=${summary.tabs} groups=${summary.functionalGroupsOnHome} controls=${summary.ribbonBodyControls}`)
 if (failures.length) {
   for (const failure of failures) console.error(`  - ${failure}`)
   process.exit(1)

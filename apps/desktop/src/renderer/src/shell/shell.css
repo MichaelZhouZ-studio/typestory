@@ -57,6 +57,7 @@
 .tsRibbonTab:focus-visible,
 .tsAppearanceOption:focus-visible,
 .tsRibbonControl:focus-visible,
+.tsRibbonSelect:focus-visible,
 .tsBackstageClose:focus-visible {
   outline: 2px solid var(--ts-ring);
   outline-offset: 1px;

@@ -1,17 +1,19 @@
-# TypeStory 能力面映射（v0.1.0 五列骨架）
+# TypeStory 能力面映射（v0.1.1 五列台账）
 
-> **本轮只登记、不实现、不新增按钮。** 上位集是 Typst 语法能力面：先有语法能力，再有编辑面节点，最后才有按钮 / 对话框 / 快捷键。Word 只用于选项卡分组与排布参照，不用来枚举功能。
+> 上位集 = **图纸 A（Typst 语法能力面）∩ 图纸 B（Word 选项卡划分与排布范式）**：先有语法能力，再有编辑面节点，最后才有按钮 / 对话框 / 快捷键。Word 只用于选项卡分组与排布参照，不用来枚举功能；不满足四条取舍判据的不放假按钮，逐条给出不能实现原因与归属轮次。
 >
 > 真源规则：Typst 语法是唯一真源；编译结果是唯一视觉真源；编辑动作落成语法补丁；不维护第二份富文本模型，不做第二套 CSS 排版引擎；`state` 私有数据只存审阅 / 批注 / 偏好。
+>
+> v0.1.1 阶段二已落地「开始」选项卡的文本 / 段落类按钮（共 29 个控件），每个按钮发出 `TypeStoryRibbonCommand`，由编辑面经 `executeSourceCommand` 或 `preparePureSyntaxCommand → validateDocumentSourceCommandCandidate → applySourceCommandPlanPreservingSelection` 落成语法补丁并增量重编译；按钮态由 `inspectTypstTextContext` 从 Typst 源码反查。
 
 | 能力面 | 编辑面节点 | 按钮·对话框·快捷键 | 状态 | 不能实现原因 |
 |---|---|---|---|---|
 | 正文文本 | 编译页面 `foreignObject` 文本节点 + `document-input-bridge` 输入桥 | 无（页面直接输入/选字）；`Ctrl/Cmd+Z` / `Shift+Ctrl/Cmd+Z` 走 Monaco undo | 已核实（底座）；v0.1.0 端到端已验点选改字 → 语法补丁 | — |
-| 标题 / 小节（`=`…`=====`） | 标题块节点、`source lens` 结构入口 | 待 v0.1.1：样式下拉 / 段落组 | 仅登记；节点已存在 | — |
-| 段落与段落切换 | 段落文本节点、Edit 模式 `~` → `\n\n` 收口 | Enter（段落）/ `Shift+Enter`（换行） | 已核实（底座契约）；未新增按钮 | — |
-| 粗体 / 斜体 / 行内代码等行内样式 | 文本 range 节点（`strong` / `emph` / `raw`） | 待 v0.1.1：字体组按钮 / 快捷键；`Ctrl/Cmd+B` / `I` | 仅登记；原生菜单已有基础能力，Ribbon 不填按钮 | — |
-| 列表（无序 / 有序 / 术语表） | 列表容器节点 + 列表项节点 | 待 v0.1.1：段落组列表按钮 | 仅登记 | — |
-| 对齐 / 缩进 / 行距 | 段落块节点 | 待 v0.1.1：段落组 | 仅登记 | — |
+| 标题 / 小节（`=`…`=====`） | 标题块节点、`source lens` 结构入口 | 开始 → 样式组：`ts-cmd-style`（正文 / 标题 1–6 / 三类列表）、`ts-cmd-heading-1..3`；`setHeading1..6` / `setParagraph` 语法补丁 | 已落地（v0.1.1 阶段二） | — |
+| 段落与段落切换 | 段落文本节点、Edit 模式 `~` → `\n\n` 收口 | Enter（段落）/ `Shift+Enter`（换行）；样式组「正文」=`setParagraph` | 已核实（底座契约）+ 已落地样式入口 | — |
+| 粗体 / 斜体 / 行内代码等行内样式 | 文本 range 节点（`strong` / `emph` / `raw`） | 开始 → 字体组：`ts-cmd-bold` / `italic` / `underline` / `strike` / `highlight` / `raw` / `superscript` / `subscript`；`toggle*` AST 语法补丁；原生 `Ctrl/Cmd+B` / `I` 保留 | 已落地（v0.1.1 阶段二） | — |
+| 列表（无序 / 有序 / 术语表） | 列表容器节点 + 列表项节点 | 开始 → 段落组：`ts-cmd-bullet-list` / `numbered-list` / `indent-increase` / `indent-decrease`；样式组术语列表；`set*List` / `indentList` / `outdentList` / `indentLines` / `outdentLines` | 已落地（v0.1.1 阶段二） | — |
+| 对齐 / 缩进 / 行距 / 段距 | 段落块节点 | 开始 → 段落组：`ts-cmd-align-left/center/right/justify`、`ts-cmd-indent-increase/decrease`、`ts-cmd-line-spacing`、`ts-cmd-paragraph-spacing`；`#align(...)` / `#set par(...)` 纯函数语法补丁 | 已落地（v0.1.1 阶段二） | — |
 | 链接 / 标签（`<label>`） | 链接节点、reference 节点 | 待 v0.1.1：插入组；`@` 触发 Lens | 仅登记 | — |
 | 图片 / 图形 | 图片块节点、资源文件 | 待 v0.1.1：插入组；拖入/粘贴路径已由底座支持 | 仅登记 | — |
 | 表格 | 表格块节点、单元格节点 | 待 v0.1.1：插入组表格入口；表格设计层明确延后（不在 v0.1.0 / 不属本轮） | 仅登记 | 表格设计层超出本轮；复杂合并/边线需先做能力面逐条映射 |
@@ -22,7 +24,8 @@
 | 交叉引用 / 目录（outline） | reference / outline 节点、大纲视图 | 待 v0.1.4：引用组 | 仅登记 | — |
 | 页面设置（纸张 / 边距 / 页边距可视化） | 页面节点、Preamble Area（前导源码区） | 待 v0.1.1 / v0.1.4：布局选项卡；`Ctrl/Cmd+P` 前导源码区（底座） | 仅登记（页面设置由 Typst `#set page` 表达） | 不用第二套 CSS 页面布局；只能在 Typst 源码语义内提供表单 |
 | 分页 / 分栏 / 页眉页脚 | 页面节点、`set page` 块 | 待 v0.1.4：布局选项卡 | 仅登记 | — |
-| 字体 / 字号 / 字重 | 文本 range 节点、`set text` 块 | 待 v0.1.1：字体组 | 仅登记 | 不改 Tylina 原生字体通路；本机字体与字体嵌入设置页属 v0.2.0 特色，入口已预留 / 实现方案待逐条确认 |
+| 字体 / 字号 / 字重 / 颜色 / 高亮 | 文本 range 节点、`#text` / `#set text` 块 | 开始 → 字体组：`ts-cmd-font-family` / `font-size` / `font-weight` / `text-color` / `highlight`；`#text(font, size, weight, fill)` 与 `setTextColor` AST 语法补丁 | 已落地（v0.1.1 阶段二） | 不改 Tylina 原生字体通路；本机字体扫描与字体嵌入设置页属 v0.2.0 特色，入口已预留 / 实现方案待逐条确认 |
+| 撤销 / 重做 / 全选（Ribbon 入口） | Monaco canonical model undo service（Tylina 现有） | 开始 → 剪贴板组：`ts-cmd-undo` / `redo` / `select-all`；复用底座命令通道，不另建快照栈 | 已落地（v0.1.1 阶段二） | 不另建独立文档快照栈 |
 | 样式包（`.typstyle`） | 样式包引用节点 | 无（本轮仅命名） | 入口已预留 / 实现方案待逐条确认 | 本轮禁止实现；语义与打包格式尚未逐条确认 |
 | 审阅 / 批注 / 修订 | 批注锚点（sidecar range + 源哈希）、修订提案（source patch） | 待 v0.2.0：审阅选项卡；批注/修订按钮不填 | 入口已预留 / 实现方案待逐条确认 | 不得存储第二份文档模型；只存 source offset/哈希与语法补丁，完整方案见 A0 报告 |
 | 撤销 / 重做 | Monaco canonical model undo service（Tylina 现有） | 原生 `Ctrl/Cmd+Z` / `Shift+Ctrl/Cmd+Z` / `Ctrl+Y`（底座菜单） | 已核实（底座实现）；Ribbon 不新增按钮 | 不另建独立文档快照栈；若需跨文档级审阅回退，复用同一 source repository 事务 |
@@ -39,6 +42,7 @@
 
 ## 状态词约定
 
+- **已落地（v0.1.1 阶段二）**：TypeStory 开始选项卡已有真实按钮，经唯一语法补丁通路执行并通过闭环断言（语法补丁 → 真实渲染 → 源码反查 → 按钮态回显）。
 - **已核实（底座）**：Tylina v0.15.2 源码已有实现，且已被本轮报告 / 端到端证据确认；不表示已经做成 TypeStory Ribbon 按钮。
 - **仅登记**：本轮只在此表占位，无 TypeStory 新实现。
 - **入口已预留 / 实现方案待逐条确认**：路线图特色波次占位，不代表已批准方案。

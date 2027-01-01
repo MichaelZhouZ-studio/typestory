@@ -148,7 +148,7 @@ export function ShellSkeleton({
             <section
               key={group}
               className="tsRibbonGroup"
-              data-testid="ts-ribbon-group-placeholder"
+              data-testid={active.id === 'home' ? 'ts-ribbon-group' : 'ts-ribbon-group-placeholder'}
               aria-label={group}
             >
               <span className="tsRibbonGroupLabel">{group}</span>

@@ -52,6 +52,7 @@ import { DocumentPane } from './document/document-pane'
 import { DocumentChromeSurface } from './app/chrome'
 import { EditorAvailabilityNotices } from './app/editor-availability-notices'
 import { useAppEditorRuntime, useAppSourceCommandActions, useQuickInsertRequest } from './app/use-app-editor-runtime'
+import { useTypeStoryRibbon } from './app/use-typestory-ribbon'
 import { useAppEditingPreferences } from './app/use-app-editing-preferences'
 import { EditorSourceRuntime } from './editor/source-repository/editor-source-runtime'
 import { useColorTheme } from './app/color-theme'
@@ -114,7 +115,8 @@ export function useAppViewModel({ initialEditorState, editorSourceRuntime }: { i
     applicationUpdate, documentIntelligence, sourceEditorLanguageService, sourceNavigation, editorSettings,
     workspacePersistence, workspaceHistory, templateGallery, exportApi,
     symbolPalette, editorTools, workspaceTerminal, workspaceAgent, documentToolControl,
-    applicationMenu, applicationLifecycle, presenterApi, contentImportApi, helpDocuments, editorCommands
+    applicationMenu, applicationLifecycle, presenterApi, contentImportApi, helpDocuments, editorCommands,
+    typestoryRibbon
   } = createAppHostServices(useEditorHost())
   const { preference: colorThemePreference, resolvedTheme } = useColorTheme(editorSettings)
   const { preference: localePreference, locale, t } = useI18n()
@@ -773,6 +775,14 @@ export function useAppViewModel({ initialEditorState, editorSourceRuntime }: { i
     onInsertMarkup: insertMarkup,
     onInsertImage: (command) => insertImageCommandRef.current(command),
     onTogglePreambleArea: () => toggleDocumentPreambleAreaRef.current()
+  })
+  useTypeStoryRibbon({
+    typestoryRibbon,
+    documentIntelligence,
+    editorState,
+    editorStateRef,
+    editorSourceRuntimeRef,
+    documentSourceCommandsRef
   })
   const documentInputHandlers = useDocumentInputHandlers({
     sourceSelection,

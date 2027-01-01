@@ -24,6 +24,7 @@ export function createAppHostServices(api: EditorHost | undefined) {
     presenterApi: api?.presenter,
     contentImportApi: api?.contentImport,
     helpDocuments: api?.helpDocuments,
-    editorCommands: api?.editorCommands
+    editorCommands: api?.editorCommands,
+    typestoryRibbon: api?.typestoryRibbon
   }
 }

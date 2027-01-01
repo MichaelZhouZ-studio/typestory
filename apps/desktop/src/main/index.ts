@@ -56,6 +56,11 @@ import {
 } from './template-gallery/materializer'
 import { createApplicationMenuTemplate } from './application/menu'
 import { EDITOR_COMMAND_CHANNELS } from '@tylina/editor-host/editor-commands'
+import {
+  TYPESTORY_RIBBON_CHANNELS,
+  isTypeStoryRibbonState,
+  normalizeTypeStoryRibbonCommand
+} from '@tylina/editor-host/typestory-ribbon'
 import type {
   DocumentContextMenuRequest,
   DocumentContextMenuResult
@@ -517,6 +522,17 @@ ipcMain.on(EXPORT_CHANNELS.updateQuickPptxAvailable, (_event, value: unknown) =>
   if (typeof value !== 'boolean' || value === quickPptxAvailable) return
   quickPptxAvailable = value
   void refreshApplicationMenu()
+})
+ipcMain.on(EDITOR_COMMAND_CHANNELS.undo, () => showRendererAction(EDITOR_COMMAND_CHANNELS.undo))
+ipcMain.on(EDITOR_COMMAND_CHANNELS.redo, () => showRendererAction(EDITOR_COMMAND_CHANNELS.redo))
+ipcMain.on(EDITOR_COMMAND_CHANNELS.selectAll, () => showRendererAction(EDITOR_COMMAND_CHANNELS.selectAll))
+// TypeStory 开始选项卡：外壳命令转发到编辑器唯一语法通路；按钮态回送到外壳。
+ipcMain.on(TYPESTORY_RIBBON_CHANNELS.execute, (_event, value: unknown) => {
+  const command = normalizeTypeStoryRibbonCommand(value)
+  if (command) showRendererAction(TYPESTORY_RIBBON_CHANNELS.apply, command)
+})
+ipcMain.on(TYPESTORY_RIBBON_CHANNELS.state, (_event, value: unknown) => {
+  if (isTypeStoryRibbonState(value)) showRendererAction(TYPESTORY_RIBBON_CHANNELS.state, value)
 })
 const templateGalleryService = createTemplateGalleryService({
   resolveTemplatePackage,

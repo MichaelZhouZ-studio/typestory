@@ -136,6 +136,9 @@ export type DocumentContextMenuResult =
   | null
 
 export interface EditorCommandsApi {
+  dispatchUndo(): void
+  dispatchRedo(): void
+  dispatchSelectAll(): void
   onUndo(handler: () => void): () => void
   onRedo(handler: () => void): () => void
   onSelectAll(handler: () => void): () => void

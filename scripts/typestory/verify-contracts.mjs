@@ -138,11 +138,15 @@ check('capability map has five columns', () => {
     const firstRow = map.split('\n').find((line) => line.startsWith('|'))
     if (!firstRow) throw new Error('no table found')
   }
-  mustInclude(map, ['能力面', '编辑面节点', '状态', '不能实现原因'], 'docs/capability-map.md')
+  mustInclude(map, ['能力面', '编辑面节点', '按钮·对话框·快捷键', '状态', '不能实现原因'], 'docs/capability-map.md')
   const firstTable = map.split('\n').find((line) => line.startsWith('|'))
   const columns = firstTable.split('|').length - 2
   if (columns !== 5) throw new Error(`expected 5 columns, found ${columns}`)
-  return `${columns} columns`
+  for (const capability of ['字体 / 字号 / 字重', '标题 / 小节', '对齐 / 缩进 / 行距', '列表（无序 / 有序 / 术语表）']) {
+    const row = map.split('\n').find((line) => line.startsWith('|') && line.includes(capability))
+    if (!row || !row.includes('已落地')) throw new Error(`capability ${capability} is not marked 已落地`)
+  }
+  return `${columns} columns; text/paragraph capabilities landed`
 })
 
 check('roadmap keeps the mandated release order', () => {
@@ -169,8 +173,11 @@ check('CHANGELOG has v0.1.0 and v0.1.1 entries', () => {
 check('documented source facts: no second rich-text model / CSS layout layer', () => {
   const ownedFiles = [
     'apps/desktop/src/renderer/src/shell/ShellSkeleton.tsx',
+    'apps/desktop/src/renderer/src/shell/RibbonHomeControls.tsx',
     'apps/desktop/src/renderer/src/shell/shell.css',
-    'apps/desktop/src/renderer/src/main.tsx'
+    'apps/desktop/src/renderer/src/main.tsx',
+    'packages/editor-host/src/typestory-ribbon.ts',
+    'packages/editor-host/src/typestory-ribbon-syntax.ts'
   ]
   const forbidden = [
     /prosemirror/i,

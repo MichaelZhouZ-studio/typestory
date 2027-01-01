@@ -196,7 +196,7 @@ try {
   await win.waitForTimeout(700)
   await waitForRenderedDocument(win, { expectedTitlePart: 'main.typ', text: 'TypeStory' })
 
-  // --- static shell skeleton: tabs + placeholders only, zero function buttons ---
+  // --- shell skeleton: frozen 7 tabs + 29 functional home controls ---
   result.checks.shellVersion = await win.evaluate(
     () => document.querySelector('[data-testid="typestory-shell"]')?.getAttribute('data-typestory-version')
   )
@@ -269,23 +269,35 @@ try {
     liveSystemLightToken: systemLightToken
   }
 
-  const ribbonAudit = await win.evaluate(() => {
+  const expectedHomeControls = [
+    'ts-cmd-undo', 'ts-cmd-redo', 'ts-cmd-select-all',
+    'ts-cmd-font-family', 'ts-cmd-font-size', 'ts-cmd-font-weight',
+    'ts-cmd-bold', 'ts-cmd-italic', 'ts-cmd-underline', 'ts-cmd-strike',
+    'ts-cmd-highlight', 'ts-cmd-raw', 'ts-cmd-superscript', 'ts-cmd-subscript', 'ts-cmd-text-color',
+    'ts-cmd-align-left', 'ts-cmd-align-center', 'ts-cmd-align-right', 'ts-cmd-align-justify',
+    'ts-cmd-bullet-list', 'ts-cmd-numbered-list', 'ts-cmd-indent-increase', 'ts-cmd-indent-decrease',
+    'ts-cmd-line-spacing', 'ts-cmd-paragraph-spacing',
+    'ts-cmd-style', 'ts-cmd-heading-1', 'ts-cmd-heading-2', 'ts-cmd-heading-3'
+  ]
+  const ribbonAudit = await win.evaluate((ids) => {
     const ribbon = document.querySelector('[data-testid="typestory-ribbon"]')
     const body = document.querySelector('[data-testid="ts-ribbon-body"]')
     const tabs = ribbon ? [...ribbon.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent?.trim()) : []
+    const missing = ids.filter((id) => !body?.querySelector(`[data-testid="${id}"]`))
     return {
       tabs,
       bodyButtonCount: body ? body.querySelectorAll('button, input, select, textarea').length : -1,
-      bodyText: body?.textContent?.trim() ?? ''
+      homeGroups: body?.querySelectorAll('[data-testid="ts-ribbon-group"]').length ?? -1,
+      missing
     }
-  })
-  if (ribbonAudit.bodyButtonCount !== 0) {
-    throw new Error(`ribbon body contains ${ribbonAudit.bodyButtonCount} interactive controls; expected zero placeholders`)
+  }, expectedHomeControls)
+  if (ribbonAudit.bodyButtonCount !== expectedHomeControls.length || ribbonAudit.homeGroups !== 4 || ribbonAudit.missing.length > 0) {
+    throw new Error(`home ribbon controls audit failed: ${JSON.stringify(ribbonAudit)}`)
   }
   if (ribbonAudit.tabs.length !== 7) {
     throw new Error(`expected 7 ribbon tabs (File + 6), got ${JSON.stringify(ribbonAudit.tabs)}`)
   }
-  const expectedTabs = ['home', 'insert', 'layout', 'references', 'review', 'view']
+  const expectedTabs = ['insert', 'layout', 'references', 'review', 'view']
   for (const tab of expectedTabs) {
     await win.click(`[data-testid="ts-tab-${tab}"]`)
     const state = await win.evaluate(() => {
@@ -302,7 +314,7 @@ try {
   }
   await win.click('[data-testid="ts-tab-home"]')
   result.checks.ribbonTabs = ribbonAudit.tabs
-  result.checks.ribbonBodyButtons = 0
+  result.checks.ribbonBodyButtons = ribbonAudit.bodyButtonCount
 
   await win.click('[data-testid="ts-tab-file"]')
   await win.waitForSelector('[data-testid="typestory-backstage"]', { timeout: 5_000 })
@@ -328,12 +340,18 @@ try {
     exportApi: typeof window.tylina?.export?.writeResult === 'function' && typeof window.tylina?.export?.chooseDestination === 'function',
     documentIntelligenceApi: typeof window.tylina?.documentIntelligence?.renderedPositionsForSourceOffset === 'function',
     editorSettingsApi: typeof window.tylina?.editorSettings?.updateColorTheme === 'function',
-    applicationUpdateApi: typeof window.tylina?.applicationUpdate?.check === 'function'
+    applicationUpdateApi: typeof window.tylina?.applicationUpdate?.check === 'function',
+    typestoryRibbonApi: typeof window.tylina?.typestoryRibbon?.execute === 'function' &&
+      typeof window.tylina?.typestoryRibbon?.onState === 'function'
   }))
-  if (!capabilities.exportApi || !capabilities.documentIntelligenceApi || !capabilities.editorSettingsApi) {
+  if (!capabilities.exportApi || !capabilities.documentIntelligenceApi || !capabilities.editorSettingsApi || !capabilities.typestoryRibbonApi) {
     throw new Error(`preload capability missing: ${JSON.stringify(capabilities)}`)
   }
   result.checks.capabilities = capabilities
+  await win.evaluate(() => {
+    window.__tsRibbonLastState = null
+    window.tylina.typestoryRibbon.onState((state) => { window.__tsRibbonLastState = state })
+  })
 
   // --- click rendered text → type → minimal syntax patch → recompile → refreshed surface ---
   const clickPoint = await clickEditTarget(win)
@@ -478,6 +496,129 @@ try {
     insertion: singleInsertion(beforeRecovery, afterRecovery)
   }
   await screenshot(win, '05-recovered-edit.png')
+
+  // --- 开始选项卡按钮闭环：按钮 → 语法补丁 → 真实渲染 → 反查 → 按钮态回显 ---
+  async function selectBodyRun() {
+    await clickEditTarget(win)
+    for (let i = 0; i < 5; i += 1) await win.keyboard.press('Shift+ArrowRight')
+  }
+
+  const ribbonCases = [
+    {
+      label: 'bold', testId: 'ts-cmd-bold', action: 'click',
+      expect: /\*[^*]+\*|#strong\[/,
+      readback: () => document.querySelector('[data-testid="ts-cmd-bold"]')?.getAttribute('aria-pressed') === 'true'
+    },
+    {
+      label: 'font-size', testId: 'ts-cmd-font-size', action: 'select', value: '24pt',
+      expect: /#text\(size:\s*24pt\)\[/,
+      readback: () => document.querySelector('[data-testid="ts-cmd-font-size"]')?.value === '24pt'
+    },
+    {
+      label: 'text-color', testId: 'ts-cmd-text-color', action: 'select', value: '#0969da',
+      expect: /#text\(fill:\s*rgb\("#0969da"\)\)\[/i,
+      readback: () => document.querySelector('[data-testid="ts-cmd-text-color"]')?.value === '#0969da'
+    },
+    {
+      label: 'align-center', testId: 'ts-cmd-align-center', action: 'click',
+      expect: /#align\(center\)\[/,
+      readback: () => document.querySelector('[data-testid="ts-cmd-align-center"]')?.getAttribute('aria-pressed') === 'true'
+    },
+    {
+      label: 'line-spacing', testId: 'ts-cmd-line-spacing', action: 'select', value: '1.5em',
+      expect: /#set par\(leading:\s*1\.5em\)/,
+      readback: () => document.querySelector('[data-testid="ts-cmd-line-spacing"]')?.value === '1.5em'
+    },
+    {
+      label: 'heading-2', testId: 'ts-cmd-style', action: 'select', value: 'heading2',
+      expect: /^==\s/m,
+      readback: () => document.querySelector('[data-testid="ts-cmd-style"]')?.value === 'heading2'
+    },
+    {
+      label: 'bullet-list', testId: 'ts-cmd-bullet-list', action: 'click',
+      expect: /^-\s/m,
+      readback: () => document.querySelector('[data-testid="ts-cmd-bullet-list"]')?.getAttribute('aria-pressed') === 'true'
+    }
+  ]
+
+  const ribbonClosedLoop = []
+  for (const item of ribbonCases) {
+    const before = normalizeEol(readFileSync(mainFile, 'utf8'))
+    await selectBodyRun()
+    if (item.action === 'select') {
+      await win.selectOption(`[data-testid="${item.testId}"]`, item.value)
+    } else {
+      await win.click(`[data-testid="${item.testId}"]`)
+    }
+    const patched = await waitForFile(
+      (text) => text !== before && item.expect.test(text),
+      20_000,
+      `ribbon ${item.label} syntax patch`
+    )
+    await waitForRenderedDocument(win, { timeout: 25_000 })
+    try {
+      await win.waitForFunction(item.readback, null, { timeout: 12_000 })
+    } catch (error) {
+      const debug = await win.evaluate(() => ({
+        pressed: [...document.querySelectorAll('[data-testid^="ts-cmd-"]')]
+          .filter((node) => node.getAttribute('aria-pressed') === 'true')
+          .map((node) => node.getAttribute('data-testid')),
+        selectValues: [...document.querySelectorAll('[data-testid^="ts-cmd-"]')]
+          .filter((node) => node.tagName === 'SELECT')
+          .map((node) => `${node.getAttribute('data-testid')}=${node.value}`),
+        ribbonState: window.__tsRibbonLastState
+      }))
+      throw new Error(`ribbon ${item.label} button-state readback failed; patched=${JSON.stringify(patched.split('\n').slice(4, 8))}; dom=${JSON.stringify(debug)}; ${error}`)
+    }
+    const stateReadback = await win.evaluate(item.readback)
+    if (!stateReadback) throw new Error(`ribbon ${item.label} button-state readback failed`)
+    ribbonClosedLoop.push({
+      label: item.label,
+      syntaxObserved: true,
+      rendered: true,
+      buttonStateReadback: true,
+      patchedSourceLine: patched.split('\n').find((line) => item.expect.test(line)) ?? ''
+    })
+    await win.click('[data-testid="ts-cmd-undo"]')
+    await waitForFile((text) => text === before, 20_000, `ribbon ${item.label} undo restores source`)
+  }
+  // 重做后仍可回退，证明按钮走的是 Monaco canonical undo 栈
+  await selectBodyRun()
+  await win.click('[data-testid="ts-cmd-bold"]')
+  await waitForFile((text) => /\*[^*]+\*|#strong\[/.test(text), 20_000, 'bold before redo check')
+  await win.click('[data-testid="ts-cmd-undo"]')
+  await win.click('[data-testid="ts-cmd-redo"]')
+  await waitForFile((text) => /\*[^*]+\*|#strong\[/.test(text), 20_000, 'redo reapplies bold syntax')
+
+  // 2 皮肤 × 2 外观组合下按钮态与图标可读（语义 token 生效且不重挂）
+  const ribbonAppearance = []
+  for (const skin of ['paper', 'ink']) {
+    await win.click(`[data-testid="ts-skin-${skin}"]`)
+    for (const mode of ['light', 'dark']) {
+      await win.click(`[data-testid="ts-mode-${mode}"]`)
+      const observed = await win.evaluate(() => {
+        const button = document.querySelector('[data-testid="ts-cmd-bold"]')
+        const style = button ? getComputedStyle(button) : null
+        return {
+          skin: document.documentElement.dataset.skin,
+          mode: document.documentElement.dataset.mode,
+          pressed: button?.getAttribute('aria-pressed'),
+          color: style?.color ?? '',
+          background: style?.backgroundColor ?? '',
+          token: getComputedStyle(document.documentElement).getPropertyValue('--ts-accent').trim()
+        }
+      })
+      if (observed.skin !== skin || observed.mode !== mode || observed.pressed !== 'true' || !observed.color || !observed.token) {
+        throw new Error(`ribbon appearance readback failed (${skin}/${mode}): ${JSON.stringify(observed)}`)
+      }
+      ribbonAppearance.push(observed)
+    }
+  }
+  await win.click('[data-testid="ts-skin-paper"]')
+  await win.click('[data-testid="ts-mode-light"]')
+  await screenshot(win, '06-ribbon-commands.png')
+  result.checks.ribbonClosedLoop = ribbonClosedLoop
+  result.checks.ribbonAppearance = ribbonAppearance
 
   // --- single instance: second launch forwards its file and exits ---
   const secondLaunchStarted = performance.now()

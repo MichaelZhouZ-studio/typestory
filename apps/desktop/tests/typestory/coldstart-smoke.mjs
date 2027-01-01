@@ -65,7 +65,7 @@ try {
   if (windowTitle !== 'TypeStory') throw new Error(`cold-start window title is not TypeStory: ${JSON.stringify(windowTitle)}`)
   if (documentTitle !== 'TypeStory') throw new Error(`cold-start document title is not TypeStory: ${JSON.stringify(documentTitle)}`)
   if (windowCount !== 1) throw new Error(`expected 1 window, got ${windowCount}`)
-  if (shell.shellVersion !== '0.1.1' || shell.ribbonTabs !== 7 || shell.ribbonBodyControls !== 0) {
+  if (shell.shellVersion !== '0.1.1' || shell.ribbonTabs !== 7 || shell.ribbonBodyControls !== 29) {
     throw new Error(`cold-start shell audit failed: ${JSON.stringify(shell)}`)
   }
 

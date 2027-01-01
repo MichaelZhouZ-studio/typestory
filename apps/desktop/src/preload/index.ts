@@ -69,6 +69,7 @@ import {
   normalizeApplicationUpdateRelease
 } from '@tylina/editor-host/application-update'
 import { createDocumentIntelligencePreloadApi } from './document-intelligence'
+import { createTypeStoryRibbonPreloadApi } from './typestory-ribbon'
 import { CITATION_METADATA_CHANNELS } from '@tylina/editor-host/citation-metadata'
 import { createManagedSkillsPreload } from './managed-skills'
 
@@ -233,7 +234,17 @@ const api: TylinaApi = {
       ipcRenderer.send(APPLICATION_MENU_CHANNELS.updateFileState, state)
     }
   },
+  typestoryRibbon: createTypeStoryRibbonPreloadApi(ipcRenderer),
   editorCommands: {
+    dispatchUndo() {
+      ipcRenderer.send(EDITOR_COMMAND_CHANNELS.undo)
+    },
+    dispatchRedo() {
+      ipcRenderer.send(EDITOR_COMMAND_CHANNELS.redo)
+    },
+    dispatchSelectAll() {
+      ipcRenderer.send(EDITOR_COMMAND_CHANNELS.selectAll)
+    },
     onUndo(handler) {
       const listener = (): void => handler()
       ipcRenderer.on(EDITOR_COMMAND_CHANNELS.undo, listener)

@@ -1,0 +1,165 @@
+/**
+ * TypeStory 自有代码（BSL 1.1，见仓库根 LICENSE）。
+ *
+ * 开始选项卡能力面命令契约（v0.1.1 阶段二）。
+ * 所有按钮只发出「命令 + 取值」，由编辑面在 Typst 唯一真源上执行纯函数语法变换，
+ * 经既有 SourceCommandPlan 校验与应用通路完成增量重编译；外壳不持有文档模型。
+ */
+import type { SourceCommandKind } from '@tylina/document-intelligence'
+
+export const TYPESTORY_RIBBON_CHANNELS = {
+  execute: 'typestory:ribbon:execute',
+  apply: 'typestory:ribbon:apply',
+  state: 'typestory:ribbon:state'
+} as const
+
+/** 直接复用 Tylina AST 命令（Tinymist sidecar 已实现）。 */
+export const TYPESTORY_AST_COMMANDS = [
+  'toggleStrong',
+  'toggleEmphasis',
+  'toggleUnderline',
+  'toggleStrikethrough',
+  'toggleRaw',
+  'toggleHighlight',
+  'toggleSuperscript',
+  'toggleSubscript',
+  'setTextColor',
+  'setParagraph',
+  'setHeading1',
+  'setHeading2',
+  'setHeading3',
+  'setHeading4',
+  'setHeading5',
+  'setHeading6',
+  'setBulletList',
+  'setNumberedList',
+  'setTermList',
+  'indentList',
+  'outdentList',
+  'indentLines',
+  'outdentLines'
+] as const satisfies readonly SourceCommandKind[]
+
+export type TypeStoryAstCommand = (typeof TYPESTORY_AST_COMMANDS)[number]
+
+/** TypeStory 纯函数语法变换（不依赖第二模型，直接构造 Typst 语法补丁）。 */
+export const TYPESTORY_SYNTAX_COMMANDS = [
+  'setFontFamily',
+  'setFontSize',
+  'setFontWeight',
+  'setTextAlign',
+  'setParagraphLineSpacing',
+  'setParagraphSpacing'
+] as const
+
+export type TypeStorySyntaxCommand = (typeof TYPESTORY_SYNTAX_COMMANDS)[number]
+/** 由编辑面按当前上下文分派的缩进命令（列表内走 AST 列表缩进，正文走行缩进）。 */
+export const TYPESTORY_DISPATCH_COMMANDS = ['increaseIndent', 'decreaseIndent'] as const
+export type TypeStoryDispatchCommand = (typeof TYPESTORY_DISPATCH_COMMANDS)[number]
+export type TypeStoryRibbonCommandKind =
+  | TypeStoryAstCommand
+  | TypeStorySyntaxCommand
+  | TypeStoryDispatchCommand
+
+export interface TypeStoryRibbonCommand {
+  kind: TypeStoryRibbonCommandKind
+  value?: string
+}
+
+export interface TypeStoryRibbonState {
+  activeCommands: string[]
+  fontFamily: string
+  fontSize: string
+  fontWeight: string
+  textColor: string
+  alignment: 'left' | 'center' | 'right' | 'justify'
+  lineSpacing: string
+  paragraphSpacing: string
+  heading: number
+  listKind: 'none' | 'bullet' | 'numbered' | 'term'
+  hasSelection: boolean
+  revision: number
+  selectionStart: number
+  selectionEnd: number
+  snippet: string
+}
+
+export interface TypeStoryRibbonApi {
+  execute(command: TypeStoryRibbonCommand): void
+  onApply(handler: (command: TypeStoryRibbonCommand) => void): () => void
+  publishState(state: TypeStoryRibbonState): void
+  onState(handler: (state: TypeStoryRibbonState) => void): () => void
+}
+
+export const FONT_FAMILIES = [
+  'New Byzantine',
+  'Noto Serif CJK SC',
+  'Noto Sans CJK SC',
+  'Linux Libertine',
+  'Source Han Sans SC'
+] as const
+
+export const FONT_SIZES = [
+  '10pt', '11pt', '12pt', '14pt', '16pt', '18pt', '20pt', '24pt', '28pt', '36pt'
+] as const
+
+export const FONT_WEIGHTS = ['regular', 'medium', 'bold'] as const
+export const TEXT_COLORS = [
+  '#24292f', '#cf222e', '#0969da', '#1a7f37', '#8250df', '#bc4c00'
+] as const
+export const TEXT_ALIGNMENTS = ['left', 'center', 'right', 'justify'] as const
+export const LINE_SPACINGS = ['1em', '1.25em', '1.5em', '2em'] as const
+export const PARAGRAPH_SPACINGS = ['0em', '0.5em', '1em', '1.5em'] as const
+
+const ALL_KINDS: readonly string[] = [
+  ...TYPESTORY_AST_COMMANDS,
+  ...TYPESTORY_SYNTAX_COMMANDS,
+  ...TYPESTORY_DISPATCH_COMMANDS
+]
+
+const VALUE_REQUIRED: ReadonlySet<TypeStoryRibbonCommandKind> = new Set([
+  'setTextColor',
+  'setFontFamily',
+  'setFontSize',
+  'setFontWeight',
+  'setTextAlign',
+  'setParagraphLineSpacing',
+  'setParagraphSpacing'
+])
+
+const VALUE_ALLOWLISTS: Partial<Record<TypeStoryRibbonCommandKind, readonly string[]>> = {
+  setFontFamily: FONT_FAMILIES,
+  setFontSize: FONT_SIZES,
+  setFontWeight: FONT_WEIGHTS,
+  setTextAlign: TEXT_ALIGNMENTS,
+  setParagraphLineSpacing: LINE_SPACINGS,
+  setParagraphSpacing: PARAGRAPH_SPACINGS
+}
+
+export function normalizeTypeStoryRibbonCommand(
+  value: unknown
+): TypeStoryRibbonCommand | null {
+  if (typeof value !== 'object' || value === null) return null
+  const record = value as Record<string, unknown>
+  if (typeof record.kind !== 'string' || !ALL_KINDS.includes(record.kind)) return null
+  const kind = record.kind as TypeStoryRibbonCommandKind
+  const allowed = VALUE_ALLOWLISTS[kind]
+  if (VALUE_REQUIRED.has(kind)) {
+    if (typeof record.value !== 'string') return null
+    if (allowed) return allowed.includes(record.value) ? { kind, value: record.value } : null
+    if (!/^#[0-9a-fA-F]{6}$/.test(record.value)) return null
+    return { kind, value: record.value.toUpperCase() }
+  }
+  if (record.value !== undefined) return null
+  return { kind }
+}
+
+export function isTypeStoryRibbonState(value: unknown): value is TypeStoryRibbonState {
+  if (typeof value !== 'object' || value === null) return false
+  const record = value as Record<string, unknown>
+  return (
+    typeof record.revision === 'number' &&
+    Array.isArray(record.activeCommands) &&
+    record.activeCommands.every((item) => typeof item === 'string')
+  )
+}
