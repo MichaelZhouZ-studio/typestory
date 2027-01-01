@@ -1,0 +1,101 @@
+# TypeStory（叙页）
+
+> 像写故事一样专注写作，认真对待书写的内容。
+
+TypeStory 是一个以 **Typst 语法为唯一真源、编译结果为唯一视觉真源** 的桌面文档编辑器。编辑表面直接盖在真实排版后的页面上：点击文档里的字就能改，改动落成 Typst 语法补丁，随后增量重编译并刷新页面。不维护第二份富文本模型，不存在“HTML/CSS 近似层 + 导出另算”的第二套排版。
+
+- 仓库：`MichaelZhouZ-studio/typestory`（默认分支 `main`）
+- 版本：`0.1.0`（底座定型轮）
+- 许可证：BSL 1.1（保留署名），见 `LICENSE`；第三方许可见 `NOTICE.md`
+- 底座：Tylina v0.15.2（MIT），见 `NOTICE.md`
+
+## 1. 本轮范围（v0.1.0）
+
+本轮只做“底座定型”：
+
+- **A0 四问书面结论**：`docs/reports/base-assessment.md`（审阅/批注/撤销栈、单文件容器、不暴露源码的边界、底座成熟度与二开成本，含“再止损判定线”）。
+- **最小可运行骨架**：接线 Tylina 底座，跑通“打开文档 → 真实编译结果呈现 → 在排版页面上点选改字 → 语法补丁 → 增量重编译 → 刷新编辑面”；保留本机字体、主题浅/深/跟随系统、单实例、诊断与编译出错仍可编辑、导出 PDF/PNG/SVG。
+- **Word 式 Ribbon / Backstage 外壳骨架**：只有选项卡与分组占位，**不填任何功能按钮**。
+- **门禁**：`npm run verify:all`（含真机端到端单实例阶段）。
+- **文档与台账**：`docs/naming.md`、`docs/capability-map.md`、`docs/roadmap.md`、`docs/tech-debt.md`、`docs/verify-guide.md`、`docs/word-reference.md`、`docs/prompts/v0.1.0.md`。
+- **发版**：安装包 + 两枚 `.sig` + `updates/latest.json`（Release 资产通道）。
+
+明确**不做**：填 Ribbon 功能按钮、docx 双向、升 Typst、实现 `.typk` 双击打开、任何特色功能（`.typstyle`、数学、版本历史、安装器美化等）。
+
+## 2. 单文件交付硬红线
+
+最终交付形态对标 `.docx`：用户可见层面永远是**一个可双击打开、可编辑、可保存回同一文件的单文件文档**。容器定为 `.typk`（单文件 ZIP）。
+
+- Tylina 的目录型工作区只是内部实现（相当于 Word 解压 `.docx` 的临时目录），对用户完全不可见。
+- 打开：单文件 → 内部临时工作区；保存：写回同一个单文件。
+- **禁止**把目录选择器 / 工作区选择器作为普通用户的默认打开方式；**禁止**把内部临时目录暴露给用户。
+- 本轮只在方案与门禁层面确认该链路（`docs/roadmap.md` 标注 v0.1.3 落地），**不实现双击打开**。
+
+## 3. 技术栈
+
+| 层 | 选型 |
+|---|---|
+| 桌面壳 | Electron 43 + electron-vite（继承 Tylina v0.15.2） |
+| 编辑器 | Tylina `@tylina/editor`（Document-first、source-backed、Monaco） |
+| 编译引擎 | Typst / Tinymist（Tylina 锁定的 `tylina-tinymist` 原生运行时 + `tinymist.exe` LSP） |
+| 语言 | TypeScript 6 / React 19 |
+| 打包 | electron-builder 26（NSIS，用户级安装） |
+| 门禁 | Node 脚本 + `@playwright/test`（Electron 单实例端到端） |
+
+## 4. 开发与构建
+
+```powershell
+# 环境：Node 22+、pnpm 11.9、Windows x64
+pnpm install --frozen-lockfile
+pnpm --filter @tylina/desktop build      # 构建主进程/预加载/渲染器
+pnpm --filter @tylina/desktop package:win # 生成 NSIS 安装包到 release/
+npm run verify:all                       # 一键门禁
+```
+
+原生运行时二进制（`tylina-tinymist.exe`、`tinymist.exe`）来自 Tylina v0.15.2 官方 Windows x64 发行包，按 `NOTICE.md` 保留许可后放入 `artifacts/native/`（不入库，`artifacts/` 已被 `.gitignore` 忽略）。
+
+## 5. 目录导航
+
+- `docs/naming.md` — 命名冻结表（唯一命名真源）
+- `docs/capability-map.md` — 语法能力面 → 编辑界面 → 按钮 五列骨架
+- `docs/roadmap.md` — 固定台账（本轮推进 / 还欠什么 / 后续版本顺序）
+- `docs/tech-debt.md` — 技术债台账
+- `docs/verify-guide.md` — `verify:all` 分层、阶段名与加断言位置
+- `docs/word-reference.md` — Word 功能列表对照与选项卡排布参照（只作参照）
+- `docs/reports/base-assessment.md` — A0 四问核实报告
+- `docs/prompts/v0.1.0.md` — 本轮提示词原文
+- `NOTICE.md` / `LICENSE` — 许可与署名
+
+## 6. 发版与更新
+
+- 更新清单：`https://github.com/MichaelZhouZ-studio/typestory/releases/latest/download/latest.json`（Release 资产通道，不放分支文件）。
+- 镜像：`https://ghproxy.net/` + Release 资产 URL（仅代理 release 资产与清单 JSON）。
+- 每个版本：`package.json` / 安装包名 / 关于页 / README / CHANGELOG 同步；tag 不覆盖旧 tag。
+- 签名：Ed25519，两枚 `.sig` 随 Release 上传（安装包 `.sig` 与 `latest.json.sig`）；私钥在仓库外安全目录，仅经环境变量进入构建。
+
+## 7. 许可
+
+TypeStory 自有部分：Business Source License 1.1（保留署名），`LICENSE`。
+Tylina 底座：MIT，`third_party/tylina/LICENSE`。其他第三方见 `NOTICE.md`。
+
+## 8. 已知限制（v0.1.0）
+
+- Ribbon / Backstage 只有外壳骨架，选项卡下没有功能按钮（符合本轮范围）。
+- `.typk` 单文件双击打开与保存回写尚未实现（方案见 `docs/reports/base-assessment.md`，计划 v0.1.3）。
+- 审阅 / 修订 / 批注 / 完整撤销栈尚未实现（方案与再止损判定线见报告）。
+- 默认界面仍继承 Tylina 的桌面布局：Split / Source Lens 作为“高级 / 需要时”入口保留，未完全降级为普通用户不可见的薄层。
+- 原生系统对话框、真实 Word/WPS 打开 `.docx`、NSIS 安装向导人工点击等无法自动化，标为人工验收项（`nativeDialogVerified=false`）。
+- 更新安装（下载并执行新版本）仅做清单与签名验证，不自动替换当前安装。
+- 仅提供 Windows x64 安装包。
+
+## 9. 人工验收清单（待用户补验）
+
+| 编号 | 验收项 | 状态 |
+|---|---|---|
+| J1 | `npm run verify:all` 一条命令全绿（含端到端阶段） | 待用户补验（自动阶段见 `docs/verify-guide.md` 实测输出） |
+| J2 | 安装 v0.1.0 → 打开文档 → 在排版后的页面上直接点选改字 → 写回后重编译结果一致 | 待用户补验（端到端阶段已自动覆盖运行时链路，安装向导人工点击不自动化） |
+| J3 | 故意写坏语法 → 编辑器仍可继续写字、不空白、有诊断 | 待用户补验（端到端阶段已自动覆盖降级，界面观感待人工） |
+| J4 | 主题浅/深/跟随系统、单实例二次启动转发、导出 PDF/PNG/SVG 正常 | 待用户补验（主题与单实例已进程级冒烟，导出对话框为原生界面 `nativeDialogVerified=false`） |
+| J5 | 全程无源码面板作为默认路径；Ribbon/Backstage 外壳骨架可见但无功能按钮 | 待用户补验 |
+| J6 | GitHub Release v0.1.0 带安装包 + 两枚 `.sig` + `updates/latest.json` | 待用户补验（已上传，链接见 Release 页） |
+| J7 | 普通用户打开与保存始终面向一个文件，无目录选择器作为默认路径 | 待用户补验（本轮为方案确认，v0.1.3 起实测） |
