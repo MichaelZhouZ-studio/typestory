@@ -39,7 +39,7 @@
 - docx 双向、Typst 升 0.15、审阅重做、特色波次与样式包 `.typstyle`。
 - 原生导出对话框与安装向导人工点击（`nativeDialogVerified=false`，待用户补验）；K1–K10 人工验收清单见 `README.md` §9。
 
-## v0.1.2 进行中（阶段一已完成，阶段二未落地）
+## v0.1.2 代码完成（阶段一 + 阶段二均已提交，待发版）
 
 - **阶段一（已提交）**：
   - `classic`（经典蓝）作为第三组 Global 取值：三套皮肤 `paper` / `ink` / `classic` × 三模式 = 9 组合，最小对比度 ≥ 5.11:1（classic light 6.38:1 / dark 6.55:1）；硬朗边缘取值逐项写入 `DESIGN.md`；`verify-design-tokens` 扩到 9 组合与 classic 硬边断言。
@@ -48,15 +48,15 @@
   - Backstage 四页位置骨架（信息 / 另存为 / 导出 / 更改文件类型）+ `docs/backstage-slots.md`（含资料资产：内置 AI 对话框、API 接口，只登记不实现）。
   - `docs/word-exclusions.md` 打叉判读基线（截图未到达，逐图编号列标注待补图）。
 
-- **阶段二（未完成，待继续）**：结构化元素按钮（表格单元格原地编辑 / 跨格选区 / 列宽拖拽、图片 resize、题注、公式、脚注、链接、引用、目录）+ 对应闭环断言 + capability-map 五列更新。
-- **v0.1.2 还欠什么**：阶段二全部；E2E 9 组合与字体/取色器闭环真机复跑；版本号 0.1.2 同步、安装包 `TypeStory-0.1.2-win-x64.exe` + 两枚 Ed25519 签名 + `latest.json`、tag `v0.1.2`、GitHub Release、终报 `docs/reports/v0.1.2-final.md`、人工验收 L1–L13。
+- **阶段二（已提交 `6320048`）**：结构化元素按钮 12 项真机闭环（插入表格 / 表格列轨 / 底座表格编辑器桥接、插图与宽度改写、题注、行内/块公式、链接、脚注、标签、交叉引用、目录）；`createInsertMenuEdit` 与底座表格编辑器原子复用；7 枚 Lucide (ISC) 图标；preload `onState` 重放修复；旧 `out` / `win-unpacked` 可逆移出与打包证据断言；`capability-map` 五列更新。
+- **v0.1.2 还欠什么**：版本号 0.1.2 同步、安装包 `TypeStory-0.1.2-win-x64.exe` + 两枚 Ed25519 签名 + `latest.json`、tag `v0.1.2`、GitHub Release、终报 `docs/reports/v0.1.2-final.md`、人工验收 L1–L13；`docs/word-exclusions.md` 逐图编号待用户补传截图。
 
 ## 后续版本顺序（固定，不跳号合并）
 
-### v0.1.2 — 结构化元素（阶段二，进行中）
+### v0.1.2 — 结构化元素（阶段二，已提交，待发版）
 
-- 沿 `docs/capability-map.md` 接入链接、图片、表格、列表嵌套等结构化元素的语法能力按钮；每个按钮保持"点击 → 语法补丁 → 重编译"闭环。
-- 阶段一（外壳归位 + classic 皮肤 + 原子化复用 + Backstage 位置骨架）已完成并提交。
+- 沿 `docs/capability-map.md` 接入链接、图片、表格、公式、题注、脚注、标签、交叉引用、目录的结构化元素语法能力按钮；每个按钮保持"点击 → 语法补丁 → 真实渲染 → 源码反查 → 按钮态回显"闭环（真机 12 项）。
+- 阶段一（外壳归位 + classic 皮肤 + 原子化复用 + Backstage 位置骨架）与阶段二均已提交；8 阶段门禁全绿。
 
 ### v0.1.3 — 单文件容器 `.typk` 双击打开与全生命周期（**产品硬红线**）
 

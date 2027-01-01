@@ -37,7 +37,7 @@
 | 动效 | `--ts-duration-fast: 0ms`、`--ts-duration-normal: 0ms` | 硬边状态切换，无过渡 |
 | 状态 | 实色块：hover `--ts-accent`、active/pressed `--ts-primary`；tab 选中 `inset 0 -2px 0 var(--ts-primary)` + 1px 边框；`--tsBackstage` 无 `backdrop-filter` | 与 Word 经典蓝皮一致的硬边 hover/pressed/selected |
 | 强调色 | 自取 `#1b5a94`（浅）/ `#7cb2e8`（深） | 不与微软品牌色逐值相同；不引入任何微软/Office/Fluent 资产 |
-| 字体 / 图标 | 继续使用同一套系统字体栈与 Lucide 34 枚 | 无新增图标资产 |
+| 字体 / 图标 | 继续使用同一套系统字体栈与 Lucide 41 枚 | v0.1.2 阶段二新增 7 枚结构化按钮图标 |
 | 选择器耦合 | `html[data-skin='classic']` 仅覆盖尺度；语义值写在 `[data-skin='classic'][data-theme='light|dark']` | paper / ink 不受影响 |
 
 ### 对比度实测（WCAG AA ≥ 4.5:1）
@@ -67,7 +67,7 @@
 
 - **品牌图标（自有原创）**：母版 `apps/desktop/src/renderer/src/assets/brand/type-story-mark.svg`；由 `scripts/typestory/generate-brand-icons.mjs` 生成 `resources/brand/type-story-{16,32,48,64,128,256}.png`、`type-story.ico`（6 负载 PNG 编码 ICO）与 `type-story-social-preview.png`（1280×640）。意象为"折角页 + 叙事线 + 笔尖 + 两行文字"；不基于、不改造、不临摹 Word / Fluent / Tylina / Typewave 或任何现成产品图标，无微软商标或 Office logo。
 - 候选与亮暗底预览：`docs/reports/icon-candidates-preview.html`（A 折角叙事页=本轮采用；B 墨夜笔尖；C 叠页叙事线）。
-- **功能图标（单一宽松许可库）**：Lucide `lucide-static` v1.98.0，ISC License；选中 34 枚 SVG 入库 `apps/desktop/src/renderer/src/assets/icons/lucide/`，许可全文 `third_party/lucide/LICENSE`；统一 24×24 网格、stroke-width 1.75，由 `shell/LucideIcon.tsx` 单点渲染。
+- **功能图标（单一宽松许可库）**：Lucide `lucide-static` v1.98.0，ISC License；选中 41 枚 SVG 入库 `apps/desktop/src/renderer/src/assets/icons/lucide/`（v0.1.2 阶段二新增 table / image / link / sigma / list-tree / book-text / quote），许可全文 `third_party/lucide/LICENSE`；统一 24×24 网格、stroke-width 1.75，由 `shell/LucideIcon.tsx` 单点渲染。
 
 ## 5. 参考落地对照表（仅借思路与规范，不复制受限制代码）
 

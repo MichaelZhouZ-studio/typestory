@@ -4,7 +4,7 @@
 >
 > 真源规则：Typst 语法是唯一真源；编译结果是唯一视觉真源；编辑动作落成语法补丁；不维护第二份富文本模型，不做第二套 CSS 排版引擎；`state` 私有数据只存审阅 / 批注 / 偏好。
 >
-> **v0.1.2 进度**：阶段一（外壳归位 / classic 皮肤 / 原子化复用 / 字体枚举 / 卡片骨架）已完成；阶段二（结构化元素按钮）**尚未落地**，下表对应行保持「仅登记」并注明归属。
+> **v0.1.2 进度**：阶段一（外壳归位 / classic 皮肤 / 原子化复用 / 字体枚举 / 卡片骨架）与阶段二（结构化元素按钮）均已完成；下表「已落地（v0.1.2 阶段二）」行为插入 / 引用选项卡的结构化按钮（表格、插图、题注、公式、脚注、链接、标签、交叉引用、目录），全部经 `preparePureSyntaxCommand → validateDocumentSourceCommandCandidate → applySourceCommandPlanPreservingSelection` 唯一通路落成语法补丁，按钮态由 `inspectTypstTextContext` 从源码反查（含 `imageWidth` / `tableColumns` / `figureCaption` 反查）。
 >
 > v0.1.1 阶段二已落地「开始」选项卡的文本 / 段落类按钮（共 29 个控件），每个按钮发出 `TypeStoryRibbonCommand`，由编辑面经 `executeSourceCommand` 或 `preparePureSyntaxCommand → validateDocumentSourceCommandCandidate → applySourceCommandPlanPreservingSelection` 落成语法补丁并增量重编译；按钮态由 `inspectTypstTextContext` 从 Typst 源码反查。
 
@@ -16,14 +16,14 @@
 | 粗体 / 斜体 / 行内代码等行内样式 | 文本 range 节点（`strong` / `emph` / `raw`） | 开始 → 字体组：`ts-cmd-bold` / `italic` / `underline` / `strike` / `highlight` / `raw` / `superscript` / `subscript`；`toggle*` AST 语法补丁；原生 `Ctrl/Cmd+B` / `I` 保留 | 已落地（v0.1.1 阶段二） | — |
 | 列表（无序 / 有序 / 术语表） | 列表容器节点 + 列表项节点 | 开始 → 段落组：`ts-cmd-bullet-list` / `numbered-list` / `indent-increase` / `indent-decrease`；样式组术语列表；`set*List` / `indentList` / `outdentList` / `indentLines` / `outdentLines` | 已落地（v0.1.1 阶段二） | — |
 | 对齐 / 缩进 / 行距 / 段距 | 段落块节点 | 开始 → 段落组：`ts-cmd-align-left/center/right/justify`、`ts-cmd-indent-increase/decrease`、`ts-cmd-line-spacing`、`ts-cmd-paragraph-spacing`；`#align(...)` / `#set par(...)` 纯函数语法补丁 | 已落地（v0.1.1 阶段二） | — |
-| 链接 / 标签（`<label>`） | 链接节点、reference 节点 | 待 v0.1.2 阶段二：插入组；`@` 触发 Lens | 仅登记（v0.1.2 阶段二 未落地） | v0.1.1 只按钮化文本/段落类；结构化插入按图纸拼图判据排布，归 v0.1.2 阶段二 |
-| 图片 / 图形 | 图片块节点、资源文件 | 待 v0.1.2：插入组；拖入/粘贴路径已由底座支持 | 仅登记 | 同上；资源路径与插入语义需独立映射 |
-| 表格 | 表格块节点、单元格节点 | 待 v0.1.2：插入组表格入口；表格设计层明确延后 | 仅登记 | v0.1.1 不按钮化结构化元素；表格设计层超出 v0.1.2，复杂合并/边线需先做能力面逐条映射 |
-| 数学公式（行内 / 块） | 公式节点、Math Lens（数学输入浮层） | 待 v0.2.0：插入组；`$` 触发局部 Lens | 仅登记（特色波次入口预留） | 实现方案待逐条确认；本轮不实现数学理科特色 |
+| 链接 / 标签（`<label>`） | 链接节点、reference 节点 | 插入 → 链接组：`ts-cmd-insert-link`（`#link("https://")[文本]`）；引用 → 文献组：`ts-cmd-insert-label`（`<label>`）；`@` 触发 Lens（底座既有） | 已落地（v0.1.2 阶段二） | — |
+| 图片 / 图形 | 图片块节点、资源文件 | 插入 → 插图组：`ts-cmd-insert-image`（路径输入 + 宽度下拉 → `#image("path", width: W%)`）、`ts-cmd-image-width-set`（改写已有 `width:`）、表格编辑入口旁的题注 `ts-cmd-insert-caption`（`#figure([...], caption: [...])`，references 选项卡）；拖入/粘贴路径已由底座支持 | 已落地（v0.1.2 阶段二） | 复杂图形（形状绘制）非 Typst 原生对象，不按钮化 |
+| 表格 | 表格块节点、单元格节点 | 插入 → 表格组：`ts-cmd-insert-table`（3×3 `#table(columns: 3, stroke: 0.5pt, [Cell]×9)`）、`ts-cmd-edit-table`（打开底座表格编辑器）、`ts-cmd-table-columns`（等宽/首列加宽/末列加宽 → `columns: (2fr, 1fr, ...)` 列轨改写）；单元格原地编辑与跨格选区由底座表格编辑器承担（`TableSpreadsheetGrid` / `createTableCellRange` / `dragSelection`） | 已落地（v0.1.2 阶段二） | 列宽拖拽为会话局部展示（`columnTrackOrigins`），不落源码；复杂合并/边线设计层延后，超出本轮能力面 |
+| 数学公式（行内 / 块） | 公式节点、Math Lens（数学输入浮层） | 插入 → 符号组：`ts-cmd-insert-math-inline`（`$x$`）/ `ts-cmd-insert-math-block`（`$ x $`）；`$` 触发局部 Lens（底座既有） | 已落地（v0.1.2 阶段二） | 理科特色（公式编辑器面板）归 v0.2.0 特色线，入口预留 |
 | 代码块 / raw | raw 块节点、语言高亮 | 源码入口（自定义包块 / `#show` / `#let` / 脚本 / 数据加载）与插入组；行内 `raw` 按钮已在字体组落地 | 仅登记（块级未落地） | 块级代码按 v0.1.2 P0-7 登记为 **v0.1.3 能力面源码入口**，本轮不实现 |
-| 引用 / 参考文献（`cite` / `bibliography`） | 引用节点、文献库配置节点、Citation Manager | 待 v0.1.4 评估：引用选项卡；管理器为底座高级能力 | 仅登记（底座已有输入辅助） | Word 与 Typst 文献模型不同，Word 必需交集与不能实现清单在 v0.1.4 冻结 |
-| 脚注 | 脚注节点 | 待 v0.1.4：引用组 | 仅登记 | — |
-| 交叉引用 / 目录（outline） | reference / outline 节点、大纲视图 | 待 v0.1.4：引用组 | 仅登记 | — |
+| 引用 / 参考文献（`cite` / `bibliography`） | 引用节点、文献库配置节点、Citation Manager | 待 v0.1.4 评估：引用选项卡；管理器为底座高级能力 | 仅登记（底座已有输入辅助） | Word 与 Typst 文献模型不同，Word 必需交集与不能实现清单在 v0.1.4 冻结；`cite`/`bibliography` 未按钮化 |
+| 脚注 | 脚注节点 | 引用 → 文献组：`ts-cmd-insert-footnote`（`#footnote[Note]`） | 已落地（v0.1.2 阶段二） | — |
+| 交叉引用 / 目录（outline） | reference / outline 节点、大纲视图 | 引用 → 交叉引用组：`ts-cmd-insert-reference`（`@label`，配合 `ts-cmd-insert-label`）；目录 → 目录组：`ts-cmd-insert-toc`（`#outline()`） | 已落地（v0.1.2 阶段二） | — |
 | 页面设置（纸张 / 边距 / 页边距可视化） | 页面节点、Preamble Area（前导源码区） | 待 v0.1.4：布局选项卡；`Ctrl/Cmd+P` 前导源码区（底座） | 仅登记（页面设置由 Typst `#set page` 表达） | v0.1.1 不新增选项卡；不用第二套 CSS 页面布局，只能在 Typst 源码语义内提供表单，归属 v0.1.4 |
 | 分页 / 分栏 / 页眉页脚 | 页面节点、`set page` 块 | 待 v0.1.4：布局选项卡 | 仅登记 | 同上；布局选项卡整体归属 v0.1.4 |
 | 字体 / 字号 / 字重 / 颜色 / 高亮 | 文本 range 节点、`#text` / `#set text` 块 | 开始 → 字体组：`ts-cmd-font-family` / `font-size` / `font-weight` / `text-color` / `highlight`；`#text(font, size, weight, fill)` 与 `setTextColor` AST 语法补丁 | 已落地（v0.1.1 阶段二；v0.1.2 更正数据与呈现象） | 不改 Tylina 原生字体通路；v0.1.2 起字体下拉数据源为 FontBook（`tinymist.getResources(/fonts)` → `normalizeFontResource`），字色按钮收敛到底座 `TextColorControl` 原子；字体嵌入设置页属 v0.2.0 特色，入口已预留 / 实现方案待逐条确认 |
@@ -44,7 +44,7 @@
 
 ## 状态词约定
 
-- **已落地（v0.1.1 阶段二）**：TypeStory 开始选项卡已有真实按钮，经唯一语法补丁通路执行并通过闭环断言（语法补丁 → 真实渲染 → 源码反查 → 按钮态回显）。
+- **已落地（v0.1.2 阶段二）**：TypeStory 插入 / 引用选项卡已有真实结构化按钮，经唯一语法补丁通路执行并通过闭环断言（语法补丁 → 真实渲染 → 源码反查 → 按钮态回显），并覆盖 2 皮肤 × 3 模式组合下的按钮态与图标可读。
 - **已核实（底座）**：Tylina v0.15.2 源码已有实现，且已被本轮报告 / 端到端证据确认；不表示已经做成 TypeStory Ribbon 按钮。
 - **仅登记**：本轮只在此表占位，无 TypeStory 新实现。
 - **入口已预留 / 实现方案待逐条确认**：路线图特色波次占位，不代表已批准方案。

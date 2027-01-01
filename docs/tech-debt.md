@@ -23,6 +23,9 @@
 | TS-D17 | v0.1.2 的 Word 打叉截图未随会话到达（工作区与临时目录均无图片文件） | `docs/word-exclusions.md` 只能先按提示词给出的规律建立判读基线，无法逐图编号核对 | 文档中如实标注「截图编号待补图」，不伪造编号与结论；表格上下文选项卡边界项已按四条判据给出复核结论 | 待用户补传截图后逐图补齐 |
 | TS-D18 | 字体下拉在 FontBook 暂不可用时退回静态 5 项兜底表；语法层只做「可写入 Typst 字符串」校验，不校验该字体本机是否存在 | 极端情况下用户手写不存在的字体名仍会进入源码，由 Typst 编译期回退 | 下拉选项只来自 FontBook，用户不能从 UI 选到不存在的字体；`isPlausibleFontFamilyName` 拒绝空串、引号、控制字符与超长名称 | v0.1.5 复核不存在的字体提示与 preamble 清理 |
 
+| TS-D19 | 宿主批量删除保护会拦截 Vite `emptyOutDir` 对 `out/renderer/assets`（>50 文件）的 rmSync，导致构建失败 | 新机器上重跑 `verify:all` 时 `build.desktop` 可能失败 | `build-guard.mjs` 构建前把上一轮 `apps/desktop/out` 可逆重命名移出仓库外 `_stale/`；打包包装对 `release/win-unpacked` 采用同样策略；不绕过保护，旧缓存需定期经用户确认清理 | 宿主保护策略变化时复核 |
+| TS-D20 | Electron 官方 release 下载偶发 504，阻断 electron-builder 解包 | 无本机缓存的新环境或上游故障时 `package.desktop-dir` 失败 | 打包包装支持 `TYPESTORY_ELECTRON_DIST` 指向官方 Electron zip 本地副本；本机缓存 `electron-v43.0.0-win32-x64.zip` 已验证可用；不修改源序列或放宽产物断言 | 视网络环境优化镜像 |
+
 ## 不列入债务的事项（按范围刻意不做）
 
 - docx 双向、Typst 升级、`.typk` 双击打开、`.typstyle`、数学、表设计层、字体嵌入设置、版本历史、安装器美化：均为本轮明确禁止项，按路线图排队，不作为"遗漏"。

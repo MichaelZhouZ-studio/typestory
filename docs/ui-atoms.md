@@ -27,9 +27,11 @@ License layers (route consensus #5):
 | `tinymist.getResources('/fonts')` | Tinymist (Apache-2.0) | `source-editor/language-service/session.ts` → `FontBrowserModal`, `use-typestory-ribbon.ts` | `['/fonts']` | font resource JSON | Ribbon font dropdown EnumSource | **Reused** |
 | `executeSyncedCommand` | Tylina (MIT) | `source-editor/language-service/session.ts` | workspace, document, command | response | same | Reused |
 | `editorCommands.dispatchUndo/Redo/SelectAll` | Tylina (MIT) | preload bridge | — | command dispatch | Ribbon 剪贴板 group | Reused |
-| `unified source command plan` (`preparePureSyntaxCommand` → `validateDocumentSourceCommandCandidate` → `applySourceCommandPlanPreservingSelection`) | TypeStory own (BSL 1.1) | `packages/editor-host/src/typestory-ribbon-syntax.ts`, `use-typestory-ribbon.ts` | Typst source + offsets + command | `SourceCommandPlan` | all Ribbon text/paragraph buttons | Reused |
-| `inspectTypstTextContext` | TypeStory own (BSL 1.1) | `typestory-ribbon-syntax.ts` | source + offsets + revision | `TypeStoryRibbonState` (button states read back from source) | every button state | Reused |
-| Lucide icon set (ISC, 34 icons) | Lucide v1.98.0 | `apps/desktop/src/renderer/src/assets/icons/lucide/` | icon name | SVG | Ribbon / appearance controls | Reused |
+| `unified source command plan` (`preparePureSyntaxCommand` → `validateDocumentSourceCommandCandidate` → `applySourceCommandPlanPreservingSelection`) | TypeStory own (BSL 1.1) | `packages/editor-host/src/typestory-ribbon-syntax.ts`, `use-typestory-ribbon.ts` | Typst source + offsets + command | `SourceCommandPlan` | all Ribbon text/paragraph buttons **+ v0.1.2 阶段二全部结构化按钮** | Reused |
+| `inspectTypstTextContext` | TypeStory own (BSL 1.1) | `typestory-ribbon-syntax.ts` | source + offsets + revision | `TypeStoryRibbonState` (button states read back from source; v0.1.2 阶段二新增 `imageWidth` / `tableColumns` / `figureCaption` 反查) | every button state | Reused |
+| `createInsertMenuEdit`（插入菜单纯变换） | Tylina (MIT) | `packages/editor/src/editor/insert-menu.ts` | command (`link` / `footnote` / `reference` / `label` / `outline` / `inline-math` / `block-math` …) + source + offsets | 单编辑 `SourceCommandPlan`（edits + 选区） | v0.1.2 阶段二 `insertLink` / `insertFootnote` / `insertReference` / `insertLabel` / `insertToc` / `insertMath:inline|block` 七个按钮 | **Reused**（直接复用底座插入菜单变换，未另写第二份实现） |
+| 底座表格编辑器（`TableSpreadsheetGrid` + `TableEditorModel`） | Tylina (MIT) | `packages/editor/src/editor/table-editor*.tsx` | 表格源码 AST | 单元格原地编辑、跨格选区（`createTableCellRange` / `dragSelection`） | v0.1.2 阶段二 `ts-cmd-edit-table`（经 `typestory:open-table-editor` 事件桥接 `tableEditorController.openSelectedTable()`） | **Reused**（TypeStory 只做入口桥接，不重写表格 UI） |
+| Lucide icon set (ISC, 41 icons) | Lucide v1.98.0 | `apps/desktop/src/renderer/src/assets/icons/lucide/` | icon name | SVG | Ribbon / appearance / 结构化按钮图标（阶段二新增 table / image / link / sigma / list-tree / book-text / quote 7 枚） | Reused |
 | `FontBrowserModal` | Tylina (MIT) | `packages/editor/src/fonts/ui.tsx` | session | — | existing tool modal (not Ribbon) | Kept as-is; Ribbon does not re-implement it |
 | Styling / typography / undo helpers | Tylina | `packages/editor/src/**` | — | — | — | Pending reuse (not attached this round) |
 
@@ -87,5 +89,19 @@ Verdict key: **A** = attach to existing atom; **B** = fix data source; **C** = s
 - Controls audited: **29** (+0 from v0.1.0 — skeleton had no visible controls).
 - "No reference, generated from scratch, and a base-equivalent atom existed": **1** (`ts-cmd-text-color`) → corrected by attaching `TextColorControl`.
 - Data incomplete: **1** (`ts-cmd-font-family` hard-coded 5 families) → corrected by FontBook enumeration via `normalizeFontResource`.
-- Remaining self-built controls: **27** — all are Ribbon-strip controls for which Tylina v0.15.2 has no equivalent atom (base is a web-style toolbar, not a Ribbon). They are accepted as documented exceptions until a later round decides whether to introduce a shared Ribbon atom layer.
+- Remaining self-built controls: **27** — all are Ribbon-strip controls for which Tylina v0.15.2 has no equivalent atom. They are accepted as documented exceptions; per-category evidence below.
 - Gate: `verify-contracts` asserts the audit table has 29 rows, the color atom is shared, and the font list comes from FontBook.
+
+### 27 个自建例外「现有零件为何不适用」证据（v0.1.2 P0-4B 补齐）
+
+27 个例外按「证据类别」分组，逐类给出底座零件核查结论（核查于 Tylina v0.15.2 源码，命令级零件均已复用，例外只存在于**展示层**）：
+
+1. **命令通道自建（#1–#3 undo/redo/select-all）**：底座存在 `editorCommands.dispatchUndo/Redo/SelectAll`（已复用），但底座把这三个动作放在原生菜单与快捷键里，**没有 Ribbon 按钮原子**；Ribbon 按钮本身必须自建，命令层无重复实现。
+2. **字体组下拉（#4–#6）**：底座字体 UI 是 `FontBrowserModal`（模态浏览器，非 Ribbon `<select>`）；#4 已改为 FontBook 数据源（判定 B 已修复），#5/#6 的字号/字重是 Typst `#text(size:/weight:)` 纯语法，底座无对应下拉原子。
+3. **行内样式切换按钮（#7–#14）**：底座存在 AST 命令 `toggleStrong/Emphasis/Underline/Strikethrough/Highlight/Raw/Superscript/Subscript`（**全部已复用**），但底座的触发面是选区工具条（`selection-toolbar`）而非 Ribbon 条；Ribbon 按钮壳自建，无第二套切换逻辑。
+4. **字色（#15）**：底座有完整 `TextColorControl` 原子，判定 A 已修复并共享；此行不再属于例外统计口径中的"自建"（保留在表中为历史轨迹）。
+5. **段落对齐/列表/缩进按钮（#16–#23）**：底座无 Ribbon 段落组；`setTextAlign:*` 为纯函数语法变换（TypeStory 自有，BSL 1.1），`indentList/outdentList/indentLines/outdentLines` 为底座 AST 命令（已复用）。
+6. **行距/段距/样式下拉（#24–#26）**：`#set par(leading:/spacing:)` 与 `setParagraph/setHeading1-6` 均为语法/AST 层复用；底座没有这些下拉的 Ribbon 展示原子。
+7. **标题按钮（#27–#29）**：同上，`setHeading1-3` AST 命令已复用，按钮壳自建。
+
+结论：**27 个例外无一存在"底座已有等价零件却不复用"的情况**——所有可复用的命令/变换/数据源原子均已复用（见第 1 节登记表），例外只发生在 Tylina 不具备 Ribbon 展示层这一事实上。v0.1.2 阶段二新增的结构化按钮同样遵循该结论：`createInsertMenuEdit`、底座表格编辑器、`TextColorControl`、FontBook、Lucide 图标全部复用，仅 Ribbon 按钮壳与 `RibbonStructuredControls` 展示层自建（已登记于第 1 节）。

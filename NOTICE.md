@@ -17,7 +17,7 @@ TypeStory 在底座层接入了下列第三方作品。所有第三方代码保�
 | React / React DOM | 19.x | MIT | 编辑器 UI。 |
 | Monaco Editor | 0.55.1 | MIT | 源码编辑器（高级入口，非默认界面）。 |
 | @tabler/icons-react | 3.x | MIT | 底座原有界面图标依赖。 |
-| Lucide Static（`lucide-icons/lucide` 静态 SVG 包 `lucide-static`） | v1.98.0 | ISC | TypeStory 全产品唯一功能图标库：34 枚 SVG 入库 `apps/desktop/src/renderer/src/assets/icons/lucide/`，统一 24×24 网格、stroke-width 1.75，经 `LucideIcon.tsx` 消费；保留 ISC 版权与许可全文：`third_party/lucide/LICENSE`。 |
+| Lucide Static（`lucide-icons/lucide` 静态 SVG 包 `lucide-static`） | v1.98.0 | ISC | TypeStory 全产品唯一功能图标库：41 枚 SVG 入库 `apps/desktop/src/renderer/src/assets/icons/lucide/`（v0.1.2 阶段二新增 table / image / link / sigma / list-tree / book-text / quote 7 枚），统一 24×24 网格、stroke-width 1.75，经 `LucideIcon.tsx` 消费；保留 ISC 版权与许可全文：`third_party/lucide/LICENSE`。 |
 | TypeStory 原创品牌图标 | 自有必要代码/资产 | BSL 1.1（见根 `LICENSE`） | 原创 SVG 母版 `apps/desktop/src/renderer/src/assets/brand/type-story-mark.svg` 与生成的 PNG/ICO/social preview（`scripts/typestory/generate-brand-icons.mjs`），不基于、不改造、不临摹 Word / Fluent / Tylina / Typewave 或任何现成产品图标。 |
 | @napi-rs/canvas | 1.0.9 | MIT | 原生图像处理。 |
 | node-pty | 1.2.0-beta.14 | MIT | 终端（底座自带）。 |

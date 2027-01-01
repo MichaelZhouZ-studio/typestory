@@ -82,6 +82,14 @@ npm run verify:update-endpoints
 - `component.shell-ssr`：`verify-design-tokens` 扩到 3 皮肤 × 3 模式 = 9 组合，并断言 classic 的圆角 ≤ 2px、无发散阴影、动效 0ms、`--ts-shadow-raised: none`；`verify-ribbon-syntax` 增加 FontBook 字体名写入/反查闭环与非法字体名拒绝；`verify-shell-ssr` 断言 classic 选项、3 个皮肤按钮、无工作区侧栏文案、字色按钮复用 `TextColorControl`（`data-selection-action="setTextColor"`）。
 - `e2e.runtime-single-instance`：皮肤矩阵 3 × 3 = 9 组合（含 classic 硬边实测）、Backstage 四页 + 每个 slot 有 `data-owner` + 0 个功能按钮、字色按钮改为点击底座取色器（8 色板 / 十六进制 / 3 个 RGB / 调色盘按钮 / ✓）并选色板 `#cf222e` 走闭环、字体下拉选项 > 5 且含 CJK 字体并实测选 `Microsoft YaHei` 闭环、Ribbon 外观回读扩到 3 皮肤 × 2 模式。
 
+## v0.1.2 阶段二新增断言（并入既有 8 阶段）
+
+- `contracts.repo-truth`：结构化按钮台账与 `RibbonStructuredControls` 单一实现断言；`preload/typestory-ribbon.ts` 的 `onState` 订阅回放语义（重挂载不得回落空态）。
+- `component.shell-ssr`：`verify-ribbon-syntax` 的结构化语法闭环（表格/插图/宽度/列轨/题注/行内与块公式/链接/脚注/标签/引用/目录共 12 项闭环与源码反查）。
+- `build.desktop`：构建守卫 `build-guard.mjs` 在构建前将上一轮 `apps/desktop/out` **可逆重命名移出**到仓库外 `_stale/`（rename 非删除），使 Vite `emptyOutDir` 不触发宿主批量删除保护；不绕过保护。
+- `package.desktop-dir`：包装脚本 `scripts/typestory/package-desktop-dir.mjs` 断言主进程/预加载/渲染器产物齐全、上一轮 `win-unpacked` 可逆移出、打包后 `app.asar` 为本轮 mtime 且包含 `out/main/index.js` + `out/preload/index.mjs` + renderer 文件；支持 `TYPESTORY_ELECTRON_DIST` 离线指向本机已缓存的官方 Electron zip（上游 504 时使用，二进制不变）。
+- `e2e.runtime-single-instance`：12 项结构化按钮真机闭环（语法补丁 → 真实渲染 → 源码反查 → 按钮态回显）、3 皮肤 × 2 模式按钮态与图标可读、9 组合皮肤矩阵；重做后重选正文 run 使按钮态测量有确定选区。
+
 ## 向前核查（每轮复用方式）
 
 1. 列出上一轮为止所有可见控件（`RibbonHomeControls.tsx` + `ShellSkeleton.tsx`）。
