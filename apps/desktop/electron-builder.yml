@@ -9,7 +9,7 @@ compression: maximum
 
 directories:
   output: ../../release
-  buildResources: ../../packages/editor/assets/brand
+  buildResources: ../../resources/brand
 
 files:
   - out/**/*
@@ -45,14 +45,14 @@ artifactName: ${productName}-${version}-${os}-${arch}.${ext}
 executableName: TypeStory
 
 mac:
-  icon: app.svg
+  icon: type-story-256.png
   category: public.app-category.productivity
   target:
     - dmg
     - zip
 
 win:
-  icon: app.svg
+  icon: type-story.ico
   target:
     - nsis
 
@@ -64,7 +64,7 @@ nsis:
   createStartMenuShortcut: true
 
 linux:
-  icon: app.svg
+  icon: type-story-256.png
   category: Office
   executableName: tylina
   syncDesktopName: true

@@ -65,12 +65,49 @@ try {
   if (windowTitle !== 'TypeStory') throw new Error(`cold-start window title is not TypeStory: ${JSON.stringify(windowTitle)}`)
   if (documentTitle !== 'TypeStory') throw new Error(`cold-start document title is not TypeStory: ${JSON.stringify(documentTitle)}`)
   if (windowCount !== 1) throw new Error(`expected 1 window, got ${windowCount}`)
-  if (shell.shellVersion !== '0.1.0' || shell.ribbonTabs !== 7 || shell.ribbonBodyControls !== 0) {
+  if (shell.shellVersion !== '0.1.1' || shell.ribbonTabs !== 7 || shell.ribbonBodyControls !== 0) {
     throw new Error(`cold-start shell audit failed: ${JSON.stringify(shell)}`)
+  }
+
+  // 持久化 + 首帧无闪：显式选择 ink + dark，关闭后以同一 userData 再冷启动，
+  // 断言首帧内联脚本在 React 挂载前已打好 data-skin × data-mode × data-theme。
+  await win.evaluate(async () => {
+    window.localStorage.setItem('typestory.skin', 'ink')
+    window.localStorage.setItem('tylina.colorTheme', 'dark')
+    window.__typestoryTheme.apply()
+    await window.tylina.editorSettings.updateColorTheme('dark')
+  })
+  await app.close()
+  app = undefined
+  const restartedAt = performance.now()
+  app = await electron.launch({ executablePath: exePath, args: [], env, timeout: 90_000 })
+  const restartWin = await app.firstWindow({ timeout: 90_000 })
+  await restartWin.waitForSelector('[data-testid="typestory-shell"]', { timeout: 60_000 })
+  await restartWin.waitForFunction(
+    () => getComputedStyle(document.documentElement).getPropertyValue('--ts-background').trim() !== '',
+    null,
+    { timeout: 15_000 }
+  )
+  const persisted = await restartWin.evaluate(() => {
+    const headScript = document.head.querySelector('script')
+    const attrs = document.documentElement.dataset
+    return {
+      inlineBootstrapFirst: Boolean(headScript && headScript.textContent?.includes('__typestoryTheme')),
+      skin: attrs.skin,
+      mode: attrs.mode,
+      resolved: attrs.theme,
+      colorScheme: document.documentElement.style.colorScheme,
+      backgroundToken: getComputedStyle(document.documentElement).getPropertyValue('--ts-background').trim()
+    }
+  })
+  result.persistence = { ...persisted, relaunchMs: Math.round(performance.now() - restartedAt) }
+  if (!persisted.inlineBootstrapFirst || persisted.skin !== 'ink' || persisted.mode !== 'dark' ||
+      persisted.resolved !== 'dark' || persisted.colorScheme !== 'dark' || persisted.backgroundToken !== '#0d0f12') {
+    throw new Error(`persisted appearance / first-frame check failed: ${JSON.stringify(persisted)}`)
   }
   result.ok = true
   writeFileSync(join(artifactDir, 'result.json'), `${JSON.stringify(result, null, 2)}\n`, 'utf8')
-  console.log(`[coldstart] PASS title="${windowTitle}" windows=${windowCount} tabs=${shell.ribbonTabs} controls=${shell.ribbonBodyControls}`)
+  console.log(`[coldstart] PASS title="${windowTitle}" windows=${windowCount} tabs=${shell.ribbonTabs} controls=${shell.ribbonBodyControls} persistence=ink/dark`)
 } catch (error) {
   result.error = error instanceof Error ? error.stack ?? error.message : String(error)
   try {

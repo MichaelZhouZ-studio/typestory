@@ -6,6 +6,7 @@ import { bundledTemplatePreviewAssets } from '../../scripts/build/template-previ
 import { bundledOcrAssets } from '../../scripts/build/ocr-assets.mjs'
 
 import { createDesktopMainEntryContractPlugin } from './build-config/main-entry-contract'
+import { createTypeStoryFirstFramePlugin } from './build-config/type-story-first-frame.mjs'
 
 const externalMainDependencies = ['node-pty']
 
@@ -72,7 +73,11 @@ export default defineConfig({
         }
       }
     },
-    plugins: [react(), bundledTemplatePreviewAssets(resolve('../../integrations/tylina-skill/resources/template-previews')),
-      bundledOcrAssets()]
+    plugins: [
+      createTypeStoryFirstFramePlugin(),
+      react(),
+      bundledTemplatePreviewAssets(resolve('../../integrations/tylina-skill/resources/template-previews')),
+      bundledOcrAssets()
+    ]
   }
 })

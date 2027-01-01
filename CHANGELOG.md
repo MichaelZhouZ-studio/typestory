@@ -2,6 +2,15 @@
 
 本项目的版本号只跟“有没有变动并打包”走：每一轮推进 = 一个版本号 = 一次打包 + 一个 tag + 一个 Release。
 
+## [0.1.1] - 2027-01-01
+
+定皮轮（阶段一）：
+
+- 设计系统 `DESIGN.md` + 两层 token（`tokens.css`）：Global 灰阶 10 级 / 品牌 16 级 / 4px 间距 / 完整字阶 / 圆角阴影动效；Semantic 角色含 `-foreground` 配对，组件只消费语义 token。
+- `paper`（纸页）与 `ink`（墨夜）两套皮肤 × `system` / `light` / `dark` 三模式；单一首帧解析层 `first-frame.js`（CSP 哈希内联）、`data-skin × data-mode` 双属性、首帧无闪、原生窗口外观跟随。
+- 外壳重皮：消除 v0.1.0 骨架态的巨型标题、重复标题、虚线占位框与内部调试文案；7 个选项卡名称与顺序不变。
+- 原创品牌图标母版与多尺寸 `.ico` / PNG / social preview（3 个原创候选亮暗底预览）；功能图标统一使用 Lucide (ISC) 34 枚 SVG，`third_party/lucide/LICENSE` 登记。
+
 ## [0.1.0] - 2027-01-01
 
 首轮「底座定型」：

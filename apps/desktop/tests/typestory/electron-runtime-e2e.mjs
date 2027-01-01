@@ -200,9 +200,75 @@ try {
   result.checks.shellVersion = await win.evaluate(
     () => document.querySelector('[data-testid="typestory-shell"]')?.getAttribute('data-typestory-version')
   )
-  if (result.checks.shellVersion !== '0.1.0') {
+  if (result.checks.shellVersion !== '0.1.1') {
     throw new Error(`shell version mismatch: ${result.checks.shellVersion}`)
   }
+
+  // --- 2 skins x 3 modes + single resolution layer + first-frame attributes ---
+  const firstFrameCheck = await win.evaluate(() => {
+    const headScript = document.head.querySelector('script')
+    const attrs = document.documentElement.dataset
+    return {
+      inlineHeadBootstrap: Boolean(headScript && headScript.textContent?.includes('__typestoryTheme')),
+      singleResolver: typeof window.__typestoryTheme?.apply === 'function',
+      skin: attrs.skin,
+      mode: attrs.mode,
+      resolved: attrs.theme,
+      colorScheme: document.documentElement.style.colorScheme,
+      backgroundToken: getComputedStyle(document.documentElement).getPropertyValue('--ts-background').trim()
+    }
+  })
+  if (!firstFrameCheck.inlineHeadBootstrap || !firstFrameCheck.singleResolver ||
+      firstFrameCheck.skin !== 'paper' || firstFrameCheck.mode !== 'system' ||
+      firstFrameCheck.colorScheme !== firstFrameCheck.resolved || !firstFrameCheck.backgroundToken) {
+    throw new Error(`first-frame theme bootstrap failed: ${JSON.stringify(firstFrameCheck)}`)
+  }
+  result.checks.firstFrameTheme = firstFrameCheck
+
+  const matrix = []
+  for (const skin of ['paper', 'ink']) {
+    await win.click(`[data-testid="ts-skin-${skin}"]`)
+    for (const mode of ['light', 'dark', 'system']) {
+      await win.click(`[data-testid="ts-mode-${mode}"]`)
+      const observed = await win.evaluate(() => {
+        const attrs = document.documentElement.dataset
+        return {
+          skin: attrs.skin,
+          mode: attrs.mode,
+          resolved: attrs.theme,
+          colorScheme: document.documentElement.style.colorScheme,
+          background: getComputedStyle(document.body).backgroundColor,
+          token: getComputedStyle(document.documentElement).getPropertyValue('--ts-background').trim()
+        }
+      })
+      if (observed.skin !== skin || observed.mode !== mode ||
+          observed.colorScheme !== observed.resolved || !observed.token) {
+        throw new Error(`skin x mode mismatch (${skin}/${mode}): ${JSON.stringify(observed)}`)
+      }
+      matrix.push(observed)
+    }
+  }
+  // System preference changes while in system mode must resolve live.
+  await win.click('[data-testid="ts-skin-paper"]')
+  await win.click('[data-testid="ts-mode-system"]')
+  const cdp = await win.context().newCDPSession(win)
+  await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] })
+  await win.waitForFunction(() => document.documentElement.dataset.theme === 'dark', null, { timeout: 8_000 })
+  const systemDarkToken = await win.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ts-background').trim())
+  await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] })
+  await win.waitForFunction(() => document.documentElement.dataset.theme === 'light', null, { timeout: 8_000 })
+  const systemLightToken = await win.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ts-background').trim())
+  if (systemDarkToken === systemLightToken) {
+    throw new Error('system preference change did not update semantic background token')
+  }
+  await win.click('[data-testid="ts-mode-light"]')
+  await win.click('[data-testid="ts-skin-paper"]')
+  result.checks.skinModeMatrix = {
+    combinations: matrix.length,
+    liveSystemDarkToken: systemDarkToken,
+    liveSystemLightToken: systemLightToken
+  }
+
   const ribbonAudit = await win.evaluate(() => {
     const ribbon = document.querySelector('[data-testid="typestory-ribbon"]')
     const body = document.querySelector('[data-testid="ts-ribbon-body"]')

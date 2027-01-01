@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>TypeStory 原创品牌图标候选 · 亮暗底预览</title>
+  <style>
+    body { margin: 0; font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; background: #f7f5f0; color: #24221e; }
+    .wrap { max-width: 960px; margin: 40px auto; padding: 0 24px; }
+    h1 { font-size: 22px; margin: 0 0 6px; }
+    p.sub { color: #67635a; font-size: 13px; margin: 0 0 28px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .card { border: 1px solid #d6d3cc; border-radius: 8px; padding: 16px; background: #fffdf8; }
+    .card h2 { font-size: 15px; margin: 0 0 4px; }
+    .card small { color: #67635a; }
+    .row { display: flex; gap: 12px; margin-top: 14px; align-items: center; }
+    .tile { flex: 1; height: 96px; border-radius: 6px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .light { background: #f7f5f0; border: 1px solid #e7e5e0; }
+    .dark { background: #1c1b18; border: 1px solid #45423c; }
+    .tile img { width: 48px; height: 48px; }
+    .sizes { display: flex; align-items: flex-end; gap: 8px; margin-top: 12px; }
+    .sizes img { image-rendering: auto; }
+    .tag { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; font-size: 11px; background: #e4edf9; color: #213c71; }
+    body.dark-page { background: #1c1b18; color: #f3f2ef; }
+    body.dark-page .card { background: #24231f; border-color: #45423c; }
+    body.dark-page small { color: #b8b4ab; }
+    .toggle { margin-bottom: 20px; padding: 6px 12px; border: 1px solid #d6d3cc; border-radius: 5px; background: transparent; color: inherit; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>TypeStory 原创品牌图标候选</h1>
+    <p class="sub">折角页 + 叙事线 + 笔尖意象；不基于、不临摹 Word / Fluent / Tylina / Typewave 或任何现成产品图标。</p>
+    <button class="toggle" type="button" onclick="document.body.classList.toggle('dark-page')">切换页面亮/暗底</button>
+    <div class="grid">
+      <section class="card">
+        <h2>A · 折角叙事页 <span class="tag">本轮采用</span></h2>
+        <small>墨蓝圆角底 + 微暖折角页 + 叙事线笔尖</small>
+        <div class="row">
+          <div class="tile light"><img src="../../apps/desktop/src/renderer/src/assets/brand/candidates/type-story-fold.svg" alt="A 亮底" /></div>
+          <div class="tile dark"><img src="../../apps/desktop/src/renderer/src/assets/brand/candidates/type-story-fold.svg" alt="A 暗底" /></div>
+        </div>
+        <div class="sizes">
+          <img src="../../resources/brand/type-story-16.png" width="16" height="16" alt="16" />
+          <img src="../../resources/brand/type-story-32.png" width="32" height="32" alt="32" />
+          <img src="../../resources/brand/type-story-64.png" width="64" height="64" alt="64" />
+        </div>
+      </section>
+      <section class="card">
+        <h2>B · 墨夜笔尖</h2>
+        <small>深炭底 + 斜向笔尖 + 冷蓝叙事曲线</small>
+        <div class="row">
+          <div class="tile light"><img src="../../apps/desktop/src/renderer/src/assets/brand/candidates/type-story-nib.svg" alt="B 亮底" /></div>
+          <div class="tile dark"><img src="../../apps/desktop/src/renderer/src/assets/brand/candidates/type-story-nib.svg" alt="B 暗底" /></div>
+        </div>
+      </section>
+      <section class="card">
+        <h2>C · 叠页叙事线</h2>
+        <small>浅蓝底 + 描边折角页 + 连续叙事线</small>
+        <div class="row">
+          <div class="tile light"><img src="../../apps/desktop/src/renderer/src/assets/brand/candidates/type-story-line.svg" alt="C 亮底" /></div>
+          <div class="tile dark"><img src="../../apps/desktop/src/renderer/src/assets/brand/candidates/type-story-line.svg" alt="C 暗底" /></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</body>
+</html>

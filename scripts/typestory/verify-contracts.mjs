@@ -50,6 +50,8 @@ check('required docs exist', () => {
     'docs/word-reference.md',
     'docs/reports/base-assessment.md',
     'docs/prompts/v0.1.0.md',
+    'docs/prompts/v0.1.1.md',
+    'DESIGN.md',
     'docs/release-signing.md',
     'README.md',
     'CHANGELOG.md',
@@ -69,7 +71,12 @@ check('prompt text verbatim in repository', () => {
   if (statSync(join(repoRoot, 'docs/prompts/v0.1.0.md')).size < 15000) {
     throw new Error('prompt file is unexpectedly short')
   }
-  return `${Buffer.byteLength(prompt)} bytes`
+  const nextPrompt = read('docs/prompts/v0.1.1.md')
+  mustInclude(nextPrompt, ['TypeStory v0.1.1', 'paper', 'ink', '图纸拼图判据', '零 D 盘写入'], 'v0.1.1 prompt')
+  if (statSync(join(repoRoot, 'docs/prompts/v0.1.1.md')).size < 15000) {
+    throw new Error('v0.1.1 prompt file is unexpectedly short')
+  }
+  return `${Buffer.byteLength(prompt)} + ${Buffer.byteLength(nextPrompt)} bytes`
 })
 
 check('BSL 1.1 parameters are filled', () => {
@@ -142,7 +149,7 @@ check('roadmap keeps the mandated release order', () => {
   const roadmap = read('docs/roadmap.md')
   mustInclude(
     roadmap,
-    ['v0.1.0', 'v0.1.1', 'v0.1.3', 'v0.1.4', 'v0.1.6', 'v0.2.0', '入口已预留', '实现方案待逐条确认'],
+    ['v0.1.0', 'v0.1.1', 'v0.1.2', 'v0.1.3', 'v0.1.4', 'v0.1.5', 'v0.1.6', 'v0.2.0', '入口已预留', '实现方案待逐条确认'],
     'docs/roadmap.md'
   )
   return 'v0.1.1 → v0.1.3 → v0.1.4 → v0.1.6 → v0.2.0'
@@ -154,9 +161,9 @@ check('README contains scope, limitations, manual acceptance', () => {
   return 'sections 1 / 8 / 9 present'
 })
 
-check('CHANGELOG has v0.1.0 entry', () => {
-  mustInclude(read('CHANGELOG.md'), ['[0.1.0]', 'TypeStory'], 'CHANGELOG.md')
-  return 'v0.1.0'
+check('CHANGELOG has v0.1.0 and v0.1.1 entries', () => {
+  mustInclude(read('CHANGELOG.md'), ['[0.1.0]', '[0.1.1]', 'TypeStory'], 'CHANGELOG.md')
+  return 'v0.1.0 + v0.1.1'
 })
 
 check('documented source facts: no second rich-text model / CSS layout layer', () => {
@@ -247,12 +254,17 @@ check('release signing public key is present and private key is absent', () => {
 check('version lockstep across manifests and docs', () => {
   const rootPkg = JSON.parse(read('package.json'))
   const desktopPkg = JSON.parse(read('apps/desktop/package.json'))
-  if (rootPkg.version !== '0.1.0' || desktopPkg.version !== '0.1.0') {
+  if (rootPkg.version !== '0.1.1' || desktopPkg.version !== '0.1.1') {
     throw new Error(`versions: root=${rootPkg.version}, desktop=${desktopPkg.version}`)
   }
-  mustInclude(read('apps/desktop/electron-builder.yml'), ['appId: studio.michaelzhou.typestory', 'productName: TypeStory', 'executableName: TypeStory'], 'electron-builder.yml')
-  mustInclude(read('README.md'), ['`0.1.0`'], 'README.md')
-  return '0.1.0 across package.json / desktop / builder / README / CHANGELOG'
+  mustInclude(read('apps/desktop/electron-builder.yml'), [
+    'appId: studio.michaelzhou.typestory',
+    'productName: TypeStory',
+    'executableName: TypeStory',
+    'icon: type-story.ico'
+  ], 'electron-builder.yml')
+  mustInclude(read('README.md'), ['`0.1.1`'], 'README.md')
+  return '0.1.1 across package.json / desktop / builder / README / CHANGELOG'
 })
 
 check('update endpoint points at the GitHub Release asset channel', () => {

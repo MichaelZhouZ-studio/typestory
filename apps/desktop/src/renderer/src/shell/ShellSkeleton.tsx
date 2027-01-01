@@ -1,12 +1,17 @@
 /**
  * TypeStory 自有代码（BSL 1.1，见仓库根 LICENSE）。
  *
- * Word 式 Ribbon / Backstage 外壳骨架（v0.1.0）。
- * 本轮只冻结“选项卡怎么分、控件怎么排”的外壳：选项卡可切换，分组只有占位标题，
- * 不填充任何功能按钮。按能力面长出来的按钮从 v0.1.1 起再接入。
+ * Word 式 Ribbon / Backstage 外壳（v0.1.1 定皮轮）。
+ * 7 个选项卡名称与顺序保持冻结；外观只消费语义 token（--ts-*），
+ * 不写色值、不新增第二套布局。阶段二文本段落按钮经 RibbonHomeControls 接入。
  */
 import { useEffect, useState, type ReactNode } from 'react'
+import brandMark from '../assets/brand/type-story-mark.svg?raw'
+import { useTypeStoryAppearance, type TypeStoryMode, type TypeStorySkin } from '../theme/appearance'
+import '../theme/tokens.css'
 import './shell.css'
+import { LucideIcon } from './LucideIcon'
+import { RibbonHomeControls } from './RibbonHomeControls'
 
 interface RibbonTab {
   id: string
@@ -24,6 +29,15 @@ const RIBBON_TABS: RibbonTab[] = [
 ]
 
 const BACKSTAGE_ITEMS = ['信息', '新建', '打开', '保存', '另存为', '打印', '导出', '账户', '选项']
+const MODES: { id: TypeStoryMode; label: string; icon: 'monitor' | 'sun' | 'moon' }[] = [
+  { id: 'system', label: '跟随系统', icon: 'monitor' },
+  { id: 'light', label: '浅色', icon: 'sun' },
+  { id: 'dark', label: '深色', icon: 'moon' }
+]
+const SKINS: { id: TypeStorySkin; label: string }[] = [
+  { id: 'paper', label: '纸页' },
+  { id: 'ink', label: '墨夜' }
+]
 
 export function ShellSkeleton({
   version,
@@ -34,6 +48,7 @@ export function ShellSkeleton({
 }) {
   const [activeTab, setActiveTab] = useState('home')
   const [backstageOpen, setBackstageOpen] = useState(false)
+  const appearance = useTypeStoryAppearance()
 
   useEffect(() => {
     if (!backstageOpen) return
@@ -51,6 +66,8 @@ export function ShellSkeleton({
       className="tsShell"
       data-testid="typestory-shell"
       data-typestory-version={version}
+      data-skin={appearance.skin}
+      data-mode={appearance.mode}
     >
       <header className="tsRibbon" data-testid="typestory-ribbon">
         <div className="tsRibbonTabs" role="tablist" aria-label="TypeStory Ribbon">
@@ -84,9 +101,40 @@ export function ShellSkeleton({
               {tab.label}
             </button>
           ))}
-          <span className="tsRibbonBrand" aria-hidden="true">
-            TypeStory <em>叙页</em>
-          </span>
+          <div className="tsAppearance" aria-label="外观设置">
+            <div className="tsSkinSwitch" role="group" aria-label="皮肤" data-testid="ts-skin-control">
+              <LucideIcon name="palette" size={14} className="tsAppearanceIcon" />
+              {SKINS.map((skin) => (
+                <button
+                  key={skin.id}
+                  type="button"
+                  className="tsAppearanceOption"
+                  data-testid={`ts-skin-${skin.id}`}
+                  aria-pressed={appearance.skin === skin.id}
+                  onClick={() => appearance.setSkin(skin.id)}
+                >
+                  {skin.label}
+                </button>
+              ))}
+            </div>
+            <div className="tsModeSwitch" role="group" aria-label="模式" data-testid="ts-mode-control">
+              {MODES.map((mode) => (
+                <button
+                  key={mode.id}
+                  type="button"
+                  className="tsAppearanceOption tsAppearanceMode"
+                  data-testid={`ts-mode-${mode.id}`}
+                  title={mode.label}
+                  aria-label={mode.label}
+                  aria-pressed={appearance.mode === mode.id}
+                  onClick={() => appearance.setMode(mode.id)}
+                >
+                  <LucideIcon name={mode.icon} size={14} />
+                </button>
+              ))}
+            </div>
+            <span className="tsBrandMark" aria-label="TypeStory 叙页" dangerouslySetInnerHTML={{ __html: brandMark.replace(/<!--[\s\S]*?-->/g, '') }} />
+          </div>
         </div>
         <div
           id="ts-ribbon-body"
@@ -100,16 +148,17 @@ export function ShellSkeleton({
             <section
               key={group}
               className="tsRibbonGroup"
-              aria-disabled="true"
               data-testid="ts-ribbon-group-placeholder"
+              aria-label={group}
             >
               <span className="tsRibbonGroupLabel">{group}</span>
-              <div className="tsRibbonGroupBlank" aria-hidden="true" />
+              {active.id === 'home' ? (
+                <RibbonHomeControls group={group} />
+              ) : (
+                <div className="tsRibbonGroupBlank" aria-hidden="true" />
+              )}
             </section>
           ))}
-          <p className="tsRibbonNote">
-            外壳骨架 · v{version} · 功能区按钮待能力面接入（v0.1.1 起）
-          </p>
         </div>
       </header>
 
@@ -129,10 +178,11 @@ export function ShellSkeleton({
         >
           <div className="tsBackstagePanel" onMouseDown={(event) => event.stopPropagation()}>
             <header className="tsBackstageHeader">
+              <span className="tsBackstageBrand" aria-hidden="true" dangerouslySetInnerHTML={{ __html: brandMark.replace(/<!--[\s\S]*?-->/g, '') }} />
               <h1>
                 TypeStory <span>叙页</span>
               </h1>
-              <p>版本 v{version} · Backstage 外壳骨架</p>
+              <p>版本 v{version}</p>
             </header>
             <nav className="tsBackstageNav" aria-label="Backstage">
               {BACKSTAGE_ITEMS.map((item) => (

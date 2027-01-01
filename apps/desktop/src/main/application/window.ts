@@ -1,5 +1,6 @@
 import {
   BrowserWindow,
+  nativeTheme,
   shell,
   type BrowserWindowConstructorOptions
 } from 'electron'
@@ -22,8 +23,18 @@ export function createMainWindow({
 }): BrowserWindow {
   const mainWindow = new BrowserWindow(createMainWindowOptions({ preloadPath }))
 
+  // 启动隐藏 → 注入首帧主题色并等字体就绪 → 显示，杜绝白闪/主题跳变。
   mainWindow.once('ready-to-show', () => {
-    mainWindow.show()
+    const fontsReady = mainWindow.webContents
+      .executeJavaScript('document.fonts.ready.then(() => true)', true)
+      .catch(() => false)
+    const bounded = Promise.race([
+      fontsReady,
+      new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 600))
+    ])
+    void bounded.finally(() => {
+      if (!mainWindow.isDestroyed()) mainWindow.show()
+    })
   })
   const stopForwardingSourceEditorLanguageService =
     forwardSourceEditorLanguageServiceNotifications({
@@ -57,7 +68,7 @@ export function createMainWindowOptions({
     minWidth: 900,
     minHeight: 640,
     title: 'TypeStory',
-    backgroundColor: '#ffffff',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#14161a' : '#f7f5f0',
     show: false,
     autoHideMenuBar: false,
     webPreferences: {

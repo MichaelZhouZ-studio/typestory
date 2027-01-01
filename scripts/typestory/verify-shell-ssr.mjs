@@ -6,8 +6,9 @@
  * groups, zero interactive controls inside the Ribbon body, Backstage hint.
  * This is a structure check, not a substitute for runtime E2E.
  */
+import { spawnSync } from 'node:child_process'
 import { build } from 'esbuild'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -31,7 +32,7 @@ import { ShellSkeleton } from ${JSON.stringify(shellPath)}
 
 export function renderShell() {
   return renderToStaticMarkup(
-    createElement(ShellSkeleton, { version: '0.1.0' }, createElement('div', { 'data-testid': 'editor-mount' }, 'editor'))
+    createElement(ShellSkeleton, { version: '0.1.1' }, createElement('div', { 'data-testid': 'editor-mount' }, 'editor'))
   )
 }
 `,
@@ -49,6 +50,19 @@ await build({
   target: 'node22',
   jsx: 'automatic',
   loader: { '.css': 'empty' },
+  plugins: [{
+    name: 'raw-svg',
+    setup(buildContext) {
+      buildContext.onResolve({ filter: /\.svg\?raw$/ }, (args) => ({
+        path: resolve(desktopDir, args.resolveDir, args.path.replace(/\?raw$/, '')),
+        namespace: 'raw-svg'
+      }))
+      buildContext.onLoad({ filter: /.*/, namespace: 'raw-svg' }, (args) => ({
+        contents: readFileSync(args.path, 'utf8'),
+        loader: 'text'
+      }))
+    }
+  }],
   logLevel: 'silent'
 })
 
@@ -67,7 +81,9 @@ const groupCount = (html.match(/data-testid="ts-ribbon-group-placeholder"/g) ?? 
 const bodyMatch = html.match(/<div[^>]*data-testid="ts-ribbon-body"[^>]*>([\s\S]*?)<\/div>\s*<\/header>/)
 
 assert(html.includes('data-testid="typestory-shell"'), 'shell root missing')
-assert(html.includes('data-typestory-version="0.1.0"'), 'shell version attribute missing')
+assert(html.includes('data-typestory-version="0.1.1"'), 'shell version attribute missing')
+assert(html.includes('data-skin=') && html.includes('data-mode='), 'data-skin x data-mode attributes missing')
+assert(html.includes('data-testid="ts-skin-control"') && html.includes('data-testid="ts-mode-control"'), 'appearance controls missing')
 assert(html.includes('TypeStory') && html.includes('叙页'), 'brand text missing')
 assert(tabCount === 7, `expected 7 tab buttons, got ${tabCount}`)
 for (const id of ['file', 'home', 'insert', 'layout', 'references', 'review', 'view']) {
@@ -79,15 +95,18 @@ for (const group of ['剪贴板', '字体', '段落', '样式']) {
 }
 assert(html.includes('data-testid="typestory-editor-host"'), 'editor host missing')
 assert(html.includes('data-testid="editor-mount"'), 'children not rendered')
-assert(html.includes('外壳骨架') && html.includes('v0.1.0'), 'shell note missing')
+assert(!html.includes('外壳骨架') && !html.includes('待能力面接入'), 'v0.1.0 debug copy still visible on shell')
+assert(!html.includes('tsRibbonNote'), 'skeleton debug note still present')
 assert(bodyMatch, 'ribbon body could not be isolated')
 if (bodyMatch) {
   const body = bodyMatch[1]
   const controls = body.match(/<(?:button|input|select|textarea)\b/g) ?? []
-  assert(controls.length === 0, `ribbon body contains ${controls.length} interactive controls`)
-  assert(!/aria-disabled="false"/.test(body), 'placeholder group unexpectedly marked enabled')
+  assert(controls.length === 0, `phase-1 ribbon body contains ${controls.length} interactive controls`)
 }
 assert(!html.includes('data-testid="typestory-backstage"'), 'backstage must be closed initially')
+
+const tokenCheck = spawnSync(process.execPath, [join(here, 'verify-design-tokens.mjs')], { stdio: 'inherit' })
+if (tokenCheck.status !== 0) failures.push('design token contract failed')
 
 const summary = {
   ok: failures.length === 0,

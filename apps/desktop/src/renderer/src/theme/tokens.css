@@ -1,0 +1,226 @@
+/*
+ * TypeStory 设计系统两层 token（BSL 1.1），详见 DESIGN.md。
+ * Global 层只存原始色阶 / 间距 / 字阶 / 圆角 / 阴影 / 动效；
+ * Semantic 层只暴露语义角色，组件只消费 --ts-* 语义变量，不写色值。
+ * paper / ink 两套皮肤 × light / dark 两种解析外观，共用同一组件契约。
+ */
+
+:root {
+  /* ---- Global: 灰阶 10 级 ---- */
+  --ts-gray-0: #ffffff;
+  --ts-gray-1: #fafaf9;
+  --ts-gray-2: #f3f2ef;
+  --ts-gray-3: #e7e5e0;
+  --ts-gray-4: #d6d3cc;
+  --ts-gray-5: #b8b4ab;
+  --ts-gray-6: #8d887e;
+  --ts-gray-7: #67635a;
+  --ts-gray-8: #45423c;
+  --ts-gray-9: #24221e;
+
+  /* ---- Global: 品牌 16 级（墨蓝） ---- */
+  --ts-brand-0: #f2f6fc;
+  --ts-brand-1: #e4edf9;
+  --ts-brand-2: #cbdcf3;
+  --ts-brand-3: #adc7eb;
+  --ts-brand-4: #8bafe0;
+  --ts-brand-5: #6a95d3;
+  --ts-brand-6: #4f7fc4;
+  --ts-brand-7: #3d6ab2;
+  --ts-brand-8: #31589c;
+  --ts-brand-9: #284986;
+  --ts-brand-10: #213c71;
+  --ts-brand-11: #1a315e;
+  --ts-brand-12: #14274d;
+  --ts-brand-13: #0f1d3b;
+  --ts-brand-14: #0a142b;
+  --ts-brand-15: #060c1c;
+
+  /* ---- Global: 4px 递增间距 ---- */
+  --ts-space-1: 4px;
+  --ts-space-2: 8px;
+  --ts-space-3: 12px;
+  --ts-space-4: 16px;
+  --ts-space-5: 20px;
+  --ts-space-6: 24px;
+  --ts-space-7: 28px;
+  --ts-space-8: 32px;
+  --ts-space-9: 36px;
+  --ts-space-10: 40px;
+  --ts-space-11: 44px;
+  --ts-space-12: 48px;
+
+  /* ---- Global: 字阶 ---- */
+  --ts-font-ui: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+  --ts-font-display: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --ts-font-mono: 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
+  --ts-text-xs: 11px;
+  --ts-text-sm: 12px;
+  --ts-text-base: 13px;
+  --ts-text-md: 14px;
+  --ts-text-lg: 16px;
+  --ts-text-xl: 20px;
+  --ts-text-2xl: 24px;
+  --ts-leading-tight: 1.2;
+  --ts-leading-normal: 1.45;
+  --ts-weight-regular: 400;
+  --ts-weight-medium: 500;
+  --ts-weight-semibold: 600;
+
+  /* ---- Global: 圆角 / 阴影 / 动效 ---- */
+  --ts-radius-xs: 3px;
+  --ts-radius-sm: 5px;
+  --ts-radius-md: 8px;
+  --ts-radius-lg: 12px;
+  --ts-radius-full: 999px;
+  --ts-shadow-1: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --ts-shadow-2: 0 8px 24px rgba(15, 23, 42, 0.12);
+  --ts-shadow-3: 0 18px 48px rgba(15, 23, 42, 0.18);
+  --ts-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ts-duration-fast: 120ms;
+  --ts-duration-normal: 180ms;
+}
+
+/* ---- Semantic: paper / light（微暖米白，发丝边框，单一墨蓝强调） ---- */
+html[data-skin='paper'][data-theme='light'] {
+  --ts-background: #f7f5f0;
+  --ts-foreground: #24221e;
+  --ts-surface-1: #f3f0e9;
+  --ts-surface-2: #efece4;
+  --ts-surface-3: #e9e5dc;
+  --ts-surface-4: #e2ddd3;
+  --ts-surface-5: #d8d2c6;
+  --ts-surface-6: #fcfaf5;
+  --ts-card: #fffdf8;
+  --ts-card-foreground: #24221e;
+  --ts-popover: #fffdf8;
+  --ts-popover-foreground: #24221e;
+  --ts-primary: #284986;
+  --ts-primary-foreground: #ffffff;
+  --ts-secondary: #ece9e1;
+  --ts-secondary-foreground: #45423c;
+  --ts-muted: #efede7;
+  --ts-muted-foreground: #67635a;
+  --ts-accent: #e4edf9;
+  --ts-accent-foreground: #213c71;
+  --ts-border: #d6d3cc;
+  --ts-border-subtle: #e7e5e0;
+  --ts-ring: #4f7fc4;
+  --ts-destructive: #a8322a;
+  --ts-destructive-foreground: #ffffff;
+  --ts-shadow-raised: var(--ts-shadow-1);
+}
+
+/* ---- Semantic: paper / dark（暖炭黑 + 纸感层次） ---- */
+html[data-skin='paper'][data-theme='dark'] {
+  --ts-background: #1c1b18;
+  --ts-foreground: #f3f2ef;
+  --ts-surface-1: #21201c;
+  --ts-surface-2: #26241f;
+  --ts-surface-3: #2f2c26;
+  --ts-surface-4: #3a362e;
+  --ts-surface-5: #454138;
+  --ts-surface-6: #24231f;
+  --ts-card: #24231f;
+  --ts-card-foreground: #f3f2ef;
+  --ts-popover: #2b2924;
+  --ts-popover-foreground: #f3f2ef;
+  --ts-primary: #8bafe0;
+  --ts-primary-foreground: #0f1d3b;
+  --ts-secondary: #33312b;
+  --ts-secondary-foreground: #e7e5e0;
+  --ts-muted: #2b2924;
+  --ts-muted-foreground: #b8b4ab;
+  --ts-accent: #1a315e;
+  --ts-accent-foreground: #cbdcf3;
+  --ts-border: #45423c;
+  --ts-border-subtle: #33312b;
+  --ts-ring: #adc7eb;
+  --ts-destructive: #e07b72;
+  --ts-destructive-foreground: #1c1b18;
+  --ts-shadow-raised: var(--ts-shadow-2);
+}
+
+/* ---- Semantic: ink / light（中性冷灰，高精度黑白） ---- */
+html[data-skin='ink'][data-theme='light'] {
+  --ts-background: #ffffff;
+  --ts-foreground: #111318;
+  --ts-surface-1: #f8f9fb;
+  --ts-surface-2: #f1f3f6;
+  --ts-surface-3: #e9edf2;
+  --ts-surface-4: #dfe4eb;
+  --ts-surface-5: #d2d9e3;
+  --ts-surface-6: #ffffff;
+  --ts-card: #ffffff;
+  --ts-card-foreground: #111318;
+  --ts-popover: #ffffff;
+  --ts-popover-foreground: #111318;
+  --ts-primary: #14274d;
+  --ts-primary-foreground: #ffffff;
+  --ts-secondary: #f1f3f6;
+  --ts-secondary-foreground: #2f3540;
+  --ts-muted: #f4f6f8;
+  --ts-muted-foreground: #525c6b;
+  --ts-accent: #e8eef7;
+  --ts-accent-foreground: #1a315e;
+  --ts-border: #d5dae2;
+  --ts-border-subtle: #e9edf2;
+  --ts-ring: #31589c;
+  --ts-destructive: #b42318;
+  --ts-destructive-foreground: #ffffff;
+  --ts-shadow-raised: var(--ts-shadow-1);
+}
+
+/* ---- Semantic: ink / dark（克制动效，几何无衬线） ---- */
+html[data-skin='ink'][data-theme='dark'] {
+  --ts-background: #0d0f12;
+  --ts-foreground: #f4f6f8;
+  --ts-surface-1: #12151a;
+  --ts-surface-2: #171b21;
+  --ts-surface-3: #1e232b;
+  --ts-surface-4: #262c36;
+  --ts-surface-5: #323a46;
+  --ts-surface-6: #15181d;
+  --ts-card: #15181d;
+  --ts-card-foreground: #f4f6f8;
+  --ts-popover: #1d2128;
+  --ts-popover-foreground: #f4f6f8;
+  --ts-primary: #adc7eb;
+  --ts-primary-foreground: #0d0f12;
+  --ts-secondary: #22262e;
+  --ts-secondary-foreground: #e4e8ee;
+  --ts-muted: #1d2128;
+  --ts-muted-foreground: #a2acb9;
+  --ts-accent: #213c71;
+  --ts-accent-foreground: #e4edf9;
+  --ts-border: #3b424d;
+  --ts-border-subtle: #262b33;
+  --ts-ring: #8bafe0;
+  --ts-destructive: #f28482;
+  --ts-destructive-foreground: #0d0f12;
+  --ts-shadow-raised: var(--ts-shadow-2);
+}
+
+/* ---- 桥接到底座既有 --tylina-* 变量：只换变量值，不改组件与编译通路 ---- */
+html[data-skin][data-theme] {
+  --tylina-font-ui: var(--ts-font-ui);
+  --tylina-font-mono: var(--ts-font-mono);
+  --tylina-surface: var(--ts-background);
+  --tylina-surface-subtle: var(--ts-surface-2);
+  --tylina-surface-raised: var(--ts-card);
+  --tylina-surface-hover: var(--ts-surface-3);
+  --tylina-surface-active: var(--ts-accent);
+  --tylina-document-canvas: var(--ts-surface-1);
+  --tylina-document-paper: var(--ts-card);
+  --tylina-border: var(--ts-border);
+  --tylina-border-subtle: var(--ts-border-subtle);
+  --tylina-border-focus: var(--ts-ring);
+  --tylina-text: var(--ts-foreground);
+  --tylina-text-muted: var(--ts-muted-foreground);
+  --tylina-text-faint: var(--ts-muted-foreground);
+  --tylina-accent: var(--ts-primary);
+  --tylina-success: #278148;
+  --tylina-warning: #a66a16;
+  --tylina-danger: var(--ts-destructive);
+  --tylina-shadow-raised: var(--ts-shadow-raised);
+}

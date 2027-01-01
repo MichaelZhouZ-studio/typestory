@@ -1,4 +1,4 @@
-/* TypeStory 外壳骨架样式（BSL 1.1）。使用底座语义变量以自动跟随浅/深/跟随系统主题。 */
+/* TypeStory 外壳呈现（BSL 1.1）。组件只认 --ts-* 语义 token，不写色值。 */
 
 #root {
   display: flex;
@@ -12,114 +12,267 @@
   width: 100%;
   height: 100%;
   min-height: 0;
-  background: var(--tylina-surface);
-  color: var(--tylina-text);
-  font-family: var(--tylina-font-ui);
+  background: var(--ts-background);
+  color: var(--ts-foreground);
+  font-family: var(--ts-font-ui);
+  font-size: var(--ts-text-base);
 }
 
 .tsRibbon {
   flex: 0 0 auto;
-  border-bottom: 1px solid var(--tylina-border-subtle);
-  background: var(--tylina-surface-subtle);
+  border-bottom: 1px solid var(--ts-border-subtle);
+  background: var(--ts-surface-1);
   user-select: none;
 }
 
 .tsRibbonTabs {
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 4px 10px 0;
-  border-bottom: 1px solid var(--tylina-border-subtle);
+  gap: var(--ts-space-1);
+  padding: var(--ts-space-1) var(--ts-space-3) 0;
+  border-bottom: 1px solid var(--ts-border-subtle);
 }
 
 .tsRibbonTab {
   appearance: none;
   border: 0;
   background: transparent;
-  color: var(--tylina-text-muted);
+  color: var(--ts-muted-foreground);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--ts-text-base);
+  font-weight: var(--ts-weight-medium);
   line-height: 1;
-  padding: 8px 12px 9px;
-  border-radius: 6px 6px 0 0;
+  padding: var(--ts-space-2) var(--ts-space-3) var(--ts-space-3);
+  border-radius: var(--ts-radius-sm) var(--ts-radius-sm) 0 0;
   cursor: pointer;
+  transition: background-color var(--ts-duration-fast) var(--ts-ease-standard),
+    color var(--ts-duration-fast) var(--ts-ease-standard);
 }
 
 .tsRibbonTab:hover {
-  background: var(--tylina-surface-hover);
-  color: var(--tylina-text);
+  background: var(--ts-surface-3);
+  color: var(--ts-foreground);
+}
+
+.tsRibbonTab:focus-visible,
+.tsAppearanceOption:focus-visible,
+.tsRibbonControl:focus-visible,
+.tsBackstageClose:focus-visible {
+  outline: 2px solid var(--ts-ring);
+  outline-offset: 1px;
 }
 
 .tsRibbonTab[aria-selected='true'] {
-  background: var(--tylina-surface);
-  color: var(--tylina-text);
-  box-shadow: inset 0 -2px 0 var(--tylina-accent);
+  background: var(--ts-card);
+  color: var(--ts-foreground);
+  box-shadow: inset 0 -2px 0 var(--ts-primary);
 }
 
 .tsRibbonTabFile {
-  color: var(--tylina-surface);
-  background: var(--tylina-accent);
-  margin-right: 6px;
+  color: var(--ts-primary-foreground);
+  background: var(--ts-primary);
+  margin-right: var(--ts-space-1);
 }
 
 .tsRibbonTabFile:hover {
-  color: var(--tylina-surface);
-  background: var(--tylina-accent);
-  filter: brightness(1.06);
+  color: var(--ts-primary-foreground);
+  background: var(--ts-primary);
+  filter: brightness(1.08);
 }
 
-.tsRibbonBrand {
+.tsAppearance {
+  display: flex;
+  align-items: center;
+  gap: var(--ts-space-2);
   margin-left: auto;
-  padding: 0 6px 2px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--tylina-text-muted);
+  padding-bottom: var(--ts-space-1);
 }
 
-.tsRibbonBrand em {
-  font-style: normal;
-  font-weight: 400;
-  margin-left: 4px;
-  color: var(--tylina-text-faint);
+.tsSkinSwitch,
+.tsModeSwitch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--ts-border-subtle);
+  border-radius: var(--ts-radius-sm);
+  background: var(--ts-surface-2);
+}
+
+.tsAppearanceIcon {
+  display: inline-flex;
+  padding: 0 var(--ts-space-1);
+  color: var(--ts-muted-foreground);
+}
+
+.tsAppearanceOption {
+  appearance: none;
+  border: 0;
+  border-radius: var(--ts-radius-xs);
+  background: transparent;
+  color: var(--ts-muted-foreground);
+  font: inherit;
+  font-size: var(--ts-text-xs);
+  line-height: 1;
+  padding: 5px 7px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+.tsAppearanceOption:hover {
+  background: var(--ts-surface-3);
+  color: var(--ts-foreground);
+}
+
+.tsAppearanceOption[aria-pressed='true'] {
+  background: var(--ts-card);
+  color: var(--ts-foreground);
+  box-shadow: var(--ts-shadow-1);
+}
+
+.tsAppearanceMode {
+  padding: 5px 6px;
+}
+
+.tsBrandMark {
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+  margin-left: var(--ts-space-1);
+}
+
+.tsBrandMark svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+.tsIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+}
+
+.tsIcon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .tsRibbonBody {
   display: flex;
   align-items: stretch;
-  gap: 10px;
-  min-height: 58px;
-  padding: 6px 10px;
-  overflow: hidden;
+  gap: var(--ts-space-2);
+  min-height: 66px;
+  padding: var(--ts-space-2) var(--ts-space-3);
+  background: var(--ts-card);
+  overflow-x: auto;
 }
 
 .tsRibbonGroup {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  min-width: 88px;
-  padding: 4px 8px;
-  border: 1px dashed var(--tylina-border);
-  border-radius: 6px;
-  opacity: 0.75;
+  gap: var(--ts-space-1);
+  min-width: 76px;
+  padding: var(--ts-space-1) var(--ts-space-2) var(--ts-space-1);
+  border-right: 1px solid var(--ts-border-subtle);
+}
+
+.tsRibbonGroup:last-child {
+  border-right: 0;
 }
 
 .tsRibbonGroupLabel {
-  font-size: 11px;
-  line-height: 1;
-  color: var(--tylina-text-faint);
+  font-size: var(--ts-text-xs);
+  line-height: 1.2;
+  font-weight: var(--ts-weight-medium);
+  color: var(--ts-muted-foreground);
+  letter-spacing: 0.02em;
 }
 
 .tsRibbonGroupBlank {
-  height: 20px;
+  height: 26px;
 }
 
-.tsRibbonNote {
-  margin: auto 0 auto auto;
-  padding-right: 4px;
-  font-size: 11px;
-  color: var(--tylina-text-faint);
-  white-space: nowrap;
+.tsRibbonControls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  min-height: 26px;
+}
+
+.tsRibbonRow {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.tsRibbonControl {
+  appearance: none;
+  border: 1px solid transparent;
+  border-radius: var(--ts-radius-xs);
+  background: transparent;
+  color: var(--ts-foreground);
+  font: inherit;
+  font-size: var(--ts-text-xs);
+  line-height: 1;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  transition: background-color var(--ts-duration-fast) var(--ts-ease-standard),
+    color var(--ts-duration-fast) var(--ts-ease-standard);
+}
+
+.tsRibbonControl:hover:not(:disabled) {
+  background: var(--ts-surface-3);
+}
+
+.tsRibbonControl:active:not(:disabled) {
+  background: var(--ts-accent);
+  color: var(--ts-accent-foreground);
+}
+
+.tsRibbonControl[aria-pressed='true'] {
+  background: var(--ts-accent);
+  color: var(--ts-accent-foreground);
+  border-color: var(--ts-border);
+}
+
+.tsRibbonControl:disabled {
+  color: var(--ts-muted-foreground);
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.tsRibbonSelect {
+  appearance: none;
+  border: 1px solid var(--ts-border-subtle);
+  border-radius: var(--ts-radius-xs);
+  background: var(--ts-surface-1);
+  color: var(--ts-foreground);
+  font: inherit;
+  font-size: var(--ts-text-xs);
+  height: 24px;
+  padding: 0 var(--ts-space-1);
+  cursor: pointer;
+}
+
+.tsRibbonSelect:hover {
+  border-color: var(--ts-border);
 }
 
 .tsEditorHost {
@@ -138,40 +291,57 @@
   inset: 0;
   z-index: 10000;
   display: flex;
-  background: color-mix(in srgb, var(--tylina-surface) 92%, transparent);
+  background: var(--ts-surface-4);
   backdrop-filter: blur(6px);
 }
 
 .tsBackstagePanel {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  width: min(560px, 92vw);
+  gap: var(--ts-space-4);
+  width: min(480px, 92vw);
   height: 100%;
-  padding: 28px 26px;
-  background: var(--tylina-surface);
-  border-right: 1px solid var(--tylina-border-subtle);
-  box-shadow: var(--tylina-shadow-raised);
+  padding: var(--ts-space-6) var(--ts-space-5);
+  background: var(--ts-card);
+  border-right: 1px solid var(--ts-border-subtle);
+  box-shadow: var(--ts-shadow-3);
+}
+
+.tsBackstageHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--ts-space-3);
+}
+
+.tsBackstageBrand {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+}
+
+.tsBackstageBrand svg {
+  width: 28px;
+  height: 28px;
 }
 
 .tsBackstageHeader h1 {
   margin: 0;
-  font-size: 26px;
-  font-weight: 650;
+  font-size: var(--ts-text-xl);
+  font-weight: var(--ts-weight-semibold);
   letter-spacing: -0.01em;
 }
 
 .tsBackstageHeader h1 span {
-  font-weight: 400;
-  color: var(--tylina-text-muted);
-  margin-left: 6px;
-  font-size: 20px;
+  font-weight: var(--ts-weight-regular);
+  color: var(--ts-muted-foreground);
+  margin-left: var(--ts-space-1);
+  font-size: var(--ts-text-md);
 }
 
 .tsBackstageHeader p {
-  margin: 6px 0 0;
-  font-size: 12px;
-  color: var(--tylina-text-faint);
+  margin: 0 0 0 auto;
+  font-size: var(--ts-text-xs);
+  color: var(--ts-muted-foreground);
 }
 
 .tsBackstageNav {
@@ -184,45 +354,45 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 9px 12px;
-  border-radius: 6px;
-  font-size: 14px;
-  color: var(--tylina-text-muted);
+  padding: var(--ts-space-2) var(--ts-space-3);
+  border-radius: var(--ts-radius-sm);
+  font-size: var(--ts-text-md);
+  color: var(--ts-muted-foreground);
   background: transparent;
 }
 
 .tsBackstageItem em {
   font-style: normal;
-  font-size: 11px;
-  color: var(--tylina-text-faint);
-  border: 1px dashed var(--tylina-border);
-  border-radius: 999px;
-  padding: 1px 8px;
+  font-size: var(--ts-text-xs);
+  color: var(--ts-muted-foreground);
+  border: 1px solid var(--ts-border-subtle);
+  border-radius: var(--ts-radius-full);
+  padding: 2px 8px;
 }
 
 .tsBackstageHint {
   margin: 0;
-  padding: 12px;
-  border-radius: 8px;
-  background: var(--tylina-surface-subtle);
-  color: var(--tylina-text-muted);
-  font-size: 12px;
-  line-height: 1.6;
+  padding: var(--ts-space-3);
+  border-radius: var(--ts-radius-md);
+  background: var(--ts-surface-2);
+  color: var(--ts-muted-foreground);
+  font-size: var(--ts-text-sm);
+  line-height: var(--ts-leading-normal);
 }
 
 .tsBackstageClose {
   align-self: flex-start;
   appearance: none;
-  border: 1px solid var(--tylina-border);
-  border-radius: 6px;
-  padding: 7px 14px;
+  border: 1px solid var(--ts-border);
+  border-radius: var(--ts-radius-sm);
+  padding: var(--ts-space-2) var(--ts-space-4);
   font: inherit;
-  font-size: 13px;
-  color: var(--tylina-text);
-  background: var(--tylina-surface-raised);
+  font-size: var(--ts-text-base);
+  color: var(--ts-foreground);
+  background: var(--ts-card);
   cursor: pointer;
 }
 
 .tsBackstageClose:hover {
-  background: var(--tylina-surface-hover);
+  background: var(--ts-surface-3);
 }

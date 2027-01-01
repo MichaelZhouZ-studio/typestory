@@ -1,6 +1,6 @@
 {
   "name": "@tylina/desktop",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "TypeStory (叙页): a document-first desktop editor for Typst, built on Tylina (MIT).",
   "author": {

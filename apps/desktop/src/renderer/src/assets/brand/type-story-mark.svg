@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="TypeStory fold candidate">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#284986"/>
+  <path d="M15 12 H35 L47 24 V52 H15 Z" fill="#f7f5f0"/>
+  <path d="M35 12 V24 H47 Z" fill="#cbdcf3"/>
+  <path d="M21 32 C26 27 31 36 38 30" fill="none" stroke="#284986" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M38 30 L41 27 L44 30 L41 33 Z" fill="#284986"/>
+  <path d="M21 40 H34 M21 45 H29" fill="none" stroke="#8bafe0" stroke-width="2.2" stroke-linecap="round"/>
+</svg>
