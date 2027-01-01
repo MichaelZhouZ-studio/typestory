@@ -14,16 +14,16 @@
 | 粗体 / 斜体 / 行内代码等行内样式 | 文本 range 节点（`strong` / `emph` / `raw`） | 开始 → 字体组：`ts-cmd-bold` / `italic` / `underline` / `strike` / `highlight` / `raw` / `superscript` / `subscript`；`toggle*` AST 语法补丁；原生 `Ctrl/Cmd+B` / `I` 保留 | 已落地（v0.1.1 阶段二） | — |
 | 列表（无序 / 有序 / 术语表） | 列表容器节点 + 列表项节点 | 开始 → 段落组：`ts-cmd-bullet-list` / `numbered-list` / `indent-increase` / `indent-decrease`；样式组术语列表；`set*List` / `indentList` / `outdentList` / `indentLines` / `outdentLines` | 已落地（v0.1.1 阶段二） | — |
 | 对齐 / 缩进 / 行距 / 段距 | 段落块节点 | 开始 → 段落组：`ts-cmd-align-left/center/right/justify`、`ts-cmd-indent-increase/decrease`、`ts-cmd-line-spacing`、`ts-cmd-paragraph-spacing`；`#align(...)` / `#set par(...)` 纯函数语法补丁 | 已落地（v0.1.1 阶段二） | — |
-| 链接 / 标签（`<label>`） | 链接节点、reference 节点 | 待 v0.1.1：插入组；`@` 触发 Lens | 仅登记 | — |
-| 图片 / 图形 | 图片块节点、资源文件 | 待 v0.1.1：插入组；拖入/粘贴路径已由底座支持 | 仅登记 | — |
-| 表格 | 表格块节点、单元格节点 | 待 v0.1.1：插入组表格入口；表格设计层明确延后（不在 v0.1.0 / 不属本轮） | 仅登记 | 表格设计层超出本轮；复杂合并/边线需先做能力面逐条映射 |
+| 链接 / 标签（`<label>`） | 链接节点、reference 节点 | 待 v0.1.2：插入组；`@` 触发 Lens | 仅登记 | v0.1.1 只按钮化文本/段落类；结构化插入留 v0.1.2 按图纸拼图判据排布 |
+| 图片 / 图形 | 图片块节点、资源文件 | 待 v0.1.2：插入组；拖入/粘贴路径已由底座支持 | 仅登记 | 同上；资源路径与插入语义需独立映射 |
+| 表格 | 表格块节点、单元格节点 | 待 v0.1.2：插入组表格入口；表格设计层明确延后 | 仅登记 | v0.1.1 不按钮化结构化元素；表格设计层超出 v0.1.2，复杂合并/边线需先做能力面逐条映射 |
 | 数学公式（行内 / 块） | 公式节点、Math Lens（数学输入浮层） | 待 v0.2.0：插入组；`$` 触发局部 Lens | 仅登记（特色波次入口预留） | 实现方案待逐条确认；本轮不实现数学理科特色 |
-| 代码块 / raw | raw 块节点、语言高亮 | 待 v0.1.1：插入组；源码 Lens | 仅登记 | — |
+| 代码块 / raw | raw 块节点、语言高亮 | 待 v0.1.2：插入组；源码 Lens（行内 `raw` 按钮已在字体组落地） | 仅登记（块级未落地） | 块级代码插入属结构化元素，按路线图归属 v0.1.2 |
 | 引用 / 参考文献（`cite` / `bibliography`） | 引用节点、文献库配置节点、Citation Manager | 待 v0.1.4 评估：引用选项卡；管理器为底座高级能力 | 仅登记（底座已有输入辅助） | Word 与 Typst 文献模型不同，Word 必需交集与不能实现清单在 v0.1.4 冻结 |
 | 脚注 | 脚注节点 | 待 v0.1.4：引用组 | 仅登记 | — |
 | 交叉引用 / 目录（outline） | reference / outline 节点、大纲视图 | 待 v0.1.4：引用组 | 仅登记 | — |
-| 页面设置（纸张 / 边距 / 页边距可视化） | 页面节点、Preamble Area（前导源码区） | 待 v0.1.1 / v0.1.4：布局选项卡；`Ctrl/Cmd+P` 前导源码区（底座） | 仅登记（页面设置由 Typst `#set page` 表达） | 不用第二套 CSS 页面布局；只能在 Typst 源码语义内提供表单 |
-| 分页 / 分栏 / 页眉页脚 | 页面节点、`set page` 块 | 待 v0.1.4：布局选项卡 | 仅登记 | — |
+| 页面设置（纸张 / 边距 / 页边距可视化） | 页面节点、Preamble Area（前导源码区） | 待 v0.1.4：布局选项卡；`Ctrl/Cmd+P` 前导源码区（底座） | 仅登记（页面设置由 Typst `#set page` 表达） | v0.1.1 不新增选项卡；不用第二套 CSS 页面布局，只能在 Typst 源码语义内提供表单，归属 v0.1.4 |
+| 分页 / 分栏 / 页眉页脚 | 页面节点、`set page` 块 | 待 v0.1.4：布局选项卡 | 仅登记 | 同上；布局选项卡整体归属 v0.1.4 |
 | 字体 / 字号 / 字重 / 颜色 / 高亮 | 文本 range 节点、`#text` / `#set text` 块 | 开始 → 字体组：`ts-cmd-font-family` / `font-size` / `font-weight` / `text-color` / `highlight`；`#text(font, size, weight, fill)` 与 `setTextColor` AST 语法补丁 | 已落地（v0.1.1 阶段二） | 不改 Tylina 原生字体通路；本机字体扫描与字体嵌入设置页属 v0.2.0 特色，入口已预留 / 实现方案待逐条确认 |
 | 撤销 / 重做 / 全选（Ribbon 入口） | Monaco canonical model undo service（Tylina 现有） | 开始 → 剪贴板组：`ts-cmd-undo` / `redo` / `select-all`；复用底座命令通道，不另建快照栈 | 已落地（v0.1.1 阶段二） | 不另建独立文档快照栈 |
 | 样式包（`.typstyle`） | 样式包引用节点 | 无（本轮仅命名） | 入口已预留 / 实现方案待逐条确认 | 本轮禁止实现；语义与打包格式尚未逐条确认 |
@@ -31,7 +31,7 @@
 | 撤销 / 重做 | Monaco canonical model undo service（Tylina 现有） | 原生 `Ctrl/Cmd+Z` / `Shift+Ctrl/Cmd+Z` / `Ctrl+Y`（底座菜单） | 已核实（底座实现）；Ribbon 不新增按钮 | 不另建独立文档快照栈；若需跨文档级审阅回退，复用同一 source repository 事务 |
 | 全局查找 / 替换 | 文本 range / Source 面板 | 底座原生菜单快捷键 | 已核实（底座）；未改默认界面 | 源码查找属高级入口 |
 | 源码面板（Split / Source） | Split 左 Monaco / Source Lens / Preamble | 高级入口（需显式进入；不放入 Ribbon 主路径） | 已核实（底座）；v0.1.0 未完全降级为隐藏 | 降级为“高级 / 需要时”的薄层改动在后续版本逐条确认；不删除其精细控制能力 |
-| 导出 PDF | 编译结果导出 | 待 v0.1.1 / 底座原生菜单已有导出入口 | 已核实（底座能力）；本轮保留菜单入口，原生对话框人工验收 | `nativeDialogVerified=false`：系统保存对话框无法自动点击 |
+| 导出 PDF | 编译结果导出 | 底座原生菜单已有导出入口；本轮不新增 Ribbon 按钮 | 已核实（底座能力）；本轮保留菜单入口，原生对话框人工验收 | `nativeDialogVerified=false`：系统保存对话框无法自动点击；v0.1.1 范围只含文本/段落按钮 |
 | 导出 PNG / SVG | 页面导出 | 底座既有工具视图 / 原生菜单 | 已核实（底座能力）；原生对话框人工验收 | `nativeDialogVerified=false`；本轮不新增 Ribbon 按钮 |
 | 单文件容器 `.typk` 打开 / 保存 | 单文件 → 内部临时工作区 → 写回同一 `.typk` | 待 v0.1.3：文件 Backstage“打开/保存/另存为”默认面向单个 `.typk` | 仅登记（产品硬红线）；本轮只给 A0 方案 | 本轮禁止实现双击打开；目录选择器不得作为普通用户默认打开路径 |
 | docx 导入 / 导出 | 文档转换桥（非编辑面模型） | 待 v0.1.6：文件 → 导入/导出 `.docx` | 仅登记；方案未冻结 | 本轮禁止实现；Word 与 Typst 无一一对应，v0.1.4 先冻结必需交集与不能实现清单 |
