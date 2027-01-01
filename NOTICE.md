@@ -16,7 +16,9 @@ TypeStory 在底座层接入了下列第三方作品。所有第三方代码保�
 | Electron | 43.x（随 Tylina） | MIT | 桌面运行时。安装包内保留 `LICENSE.electron.txt` 与 `LICENSES.chromium.html`。 |
 | React / React DOM | 19.x | MIT | 编辑器 UI。 |
 | Monaco Editor | 0.55.1 | MIT | 源码编辑器（高级入口，非默认界面）。 |
-| @tabler/icons-react | 3.x | MIT | 界面图标。 |
+| @tabler/icons-react | 3.x | MIT | 底座原有界面图标依赖。 |
+| Lucide Static（`lucide-icons/lucide` 静态 SVG 包 `lucide-static`） | v1.98.0 | ISC | TypeStory 全产品唯一功能图标库：34 枚 SVG 入库 `apps/desktop/src/renderer/src/assets/icons/lucide/`，统一 24×24 网格、stroke-width 1.75，经 `LucideIcon.tsx` 消费；保留 ISC 版权与许可全文：`third_party/lucide/LICENSE`。 |
+| TypeStory 原创品牌图标 | 自有必要代码/资产 | BSL 1.1（见根 `LICENSE`） | 原创 SVG 母版 `apps/desktop/src/renderer/src/assets/brand/type-story-mark.svg` 与生成的 PNG/ICO/social preview（`scripts/typestory/generate-brand-icons.mjs`），不基于、不改造、不临摹 Word / Fluent / Tylina / Typewave 或任何现成产品图标。 |
 | @napi-rs/canvas | 1.0.9 | MIT | 原生图像处理。 |
 | node-pty | 1.2.0-beta.14 | MIT | 终端（底座自带）。 |
 | 其余 npm 传递依赖 | 版本以 lockfile 为准 | 以各包 `LICENSE` 为准 | 构建产物内 `apps/desktop/out/renderer/licenses/`（打包进 `resources/app.asar`）随包保留。 |
@@ -36,5 +38,5 @@ TypeStory 在底座层接入了下列第三方作品。所有第三方代码保�
 ## 许可纪律
 
 - 不向仓库引入 GPL-3.0 / AGPL-3.0 / 无 LICENSE 项目的代码、文本或资产。
-- 不把 Tylina 的 MIT 代码改标为 BSL；TypeStory 自有薄层与 Tylina 底座的许可边界在文件/目录层面保持清晰：`apps/desktop/src/renderer/src/shell/`、`apps/desktop/src/main/typestory/`、`scripts/verify-*`、`docs/`、`NOTICE.md`、`LICENSE` 为 TypeStory 自有部分；`third_party/tylina/` 与 Tylina 原有文件保留 MIT。
+- 不把 Tylina 的 MIT 代码改标为 BSL；TypeStory 自有薄层与 Tylina 底座的许可边界在文件/目录层面保持清晰：`apps/desktop/src/renderer/src/shell/`、`apps/desktop/src/renderer/src/theme/`、`apps/desktop/src/renderer/src/assets/brand/`、`apps/desktop/src/preload/typestory-ribbon.ts`、`packages/editor-host/src/typestory-ribbon*.ts`、`packages/editor/src/app/use-typestory-ribbon.ts`、`scripts/typestory/`、`docs/`、`NOTICE.md`、`LICENSE` 为 TypeStory 自有部分；`third_party/tylina/` 与 Tylina 原有文件保留 MIT；Lucide SVG 保留 ISC（`third_party/lucide/LICENSE`）。
 - 私有签名密钥存于仓库外（本机安全目录），只通过环境变量进入构建，不入库。

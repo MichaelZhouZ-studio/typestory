@@ -4,12 +4,20 @@
 
 ## [0.1.1] - 2027-01-01
 
-定皮轮（阶段一）：
+定皮轮（阶段一 + 阶段二）：
 
 - 设计系统 `DESIGN.md` + 两层 token（`tokens.css`）：Global 灰阶 10 级 / 品牌 16 级 / 4px 间距 / 完整字阶 / 圆角阴影动效；Semantic 角色含 `-foreground` 配对，组件只消费语义 token。
 - `paper`（纸页）与 `ink`（墨夜）两套皮肤 × `system` / `light` / `dark` 三模式；单一首帧解析层 `first-frame.js`（CSP 哈希内联）、`data-skin × data-mode` 双属性、首帧无闪、原生窗口外观跟随。
 - 外壳重皮：消除 v0.1.0 骨架态的巨型标题、重复标题、虚线占位框与内部调试文案；7 个选项卡名称与顺序不变。
 - 原创品牌图标母版与多尺寸 `.ico` / PNG / social preview（3 个原创候选亮暗底预览）；功能图标统一使用 Lucide (ISC) 34 枚 SVG，`third_party/lucide/LICENSE` 登记。
+
+阶段二（能力面按钮化① · 文本与段落）：
+
+- 按「图纸拼图判据」在「开始」选项卡落地剪贴板/字体/段落/样式共 29 个真实控件；7 个选项卡名称与顺序不变，其余选项卡与 Backstage 保持占位、无假按钮。
+- 每个按钮只发 `TypeStoryRibbonCommand`，经既有 AST 命令或纯函数 Typst 语法变换（`preparePureSyntaxCommand`）落成语法补丁，校验后增量重编译；按钮态由 `inspectTypstTextContext` 从 Typst 源码反查，不引入第二富文本模型或第二套 CSS 排版引擎。
+- `docs/capability-map.md` 五列台账更新文本/段落类为「已落地」；未落地项逐条写明原因与归属轮次。
+- 门禁仍为 8 阶段：新增 `verify-ribbon-syntax.mjs`（7 项纯函数语法闭环 + 14 项源码反查）并入 `component.shell-ssr`，真机 E2E 增加 7 项按钮闭环、撤销/重做与 2 皮肤 × 2 外观组合按钮态验证；`npm run verify:all` 8/8 全绿。
+- `docs/reports/v0.1.0-final.md` 归入仓库 `docs/reports/`，本轮零 D 盘写入。
 
 ## [0.1.0] - 2027-01-01
 

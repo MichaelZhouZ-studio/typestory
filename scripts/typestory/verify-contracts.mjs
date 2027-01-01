@@ -49,6 +49,10 @@ check('required docs exist', () => {
     'docs/verify-guide.md',
     'docs/word-reference.md',
     'docs/reports/base-assessment.md',
+    'docs/reports/v0.1.0-final.md',
+    'third_party/lucide/LICENSE',
+    'resources/brand/type-story.ico',
+    'resources/brand/type-story-social-preview.png',
     'docs/prompts/v0.1.0.md',
     'docs/prompts/v0.1.1.md',
     'DESIGN.md',
@@ -113,19 +117,27 @@ check('third-party notices and attribution', () => {
       'Texpile',
       'PPTist',
       'typst-wysiwyg',
-      'Typewave for Typst'
+      'Typewave for Typst',
+      'Lucide Static',
+      'ISC',
+      'third_party/lucide/LICENSE',
+      '原创品牌图标'
     ],
     'NOTICE.md'
   )
+  mustInclude(read('third_party/lucide/LICENSE'), ['ISC License', 'Lucide'], 'third_party/lucide/LICENSE')
   mustInclude(read('third_party/tylina/LICENSE'), ['MIT License', 'Tylina contributors'], 'Tylina LICENSE')
-  return 'Tylina MIT retained; Typst/Tinymist Apache-2.0; exclusions registered'
+  return 'Tylina MIT retained; Typst/Tinymist Apache-2.0; Lucide ISC; exclusions registered'
 })
 
 check('naming freeze is populated', () => {
   const naming = read('docs/naming.md')
   mustInclude(
     naming,
-    ['TypeStory', '叙页', 'MichaelZhouZ-studio/typestory', '.typk', '.typstyle', '单文件', 'BSL 1.1'],
+    [
+      'TypeStory', '叙页', 'MichaelZhouZ-studio/typestory', '.typk', '.typstyle', '单文件', 'BSL 1.1',
+      'paper', 'ink', 'system', 'light', 'dark', '原创品牌图标', 'Lucide'
+    ],
     'docs/naming.md'
   )
   return 'product / repo / container / style extension registered'
@@ -161,8 +173,13 @@ check('roadmap keeps the mandated release order', () => {
 
 check('README contains scope, limitations, manual acceptance', () => {
   const readme = read('README.md')
-  mustInclude(readme, ['## 1.', '## 8.', '## 9.', 'J1', 'J2', 'J3', 'J4', 'J5', 'J6', 'J7', '待用户补验'], 'README.md')
-  return 'sections 1 / 8 / 9 present'
+  mustInclude(readme, [
+    '## 1.', '## 8.', '## 9.',
+    'J1', 'J2', 'J3', 'J4', 'J5', 'J6', 'J7',
+    'K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8', 'K9', 'K10',
+    '待用户补验'
+  ], 'README.md')
+  return 'sections 1 / 8 / 9 present; J1-J7 + K1-K10 marked 待用户补验'
 })
 
 check('CHANGELOG has v0.1.0 and v0.1.1 entries', () => {

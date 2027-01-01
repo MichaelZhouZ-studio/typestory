@@ -9,18 +9,16 @@ TypeStory 是一个以 **Typst 语法为唯一真源、编译结果为唯一视�
 - 许可证：BSL 1.1（保留署名），见 `LICENSE`；第三方许可见 `NOTICE.md`
 - 底座：Tylina v0.15.2（MIT），见 `NOTICE.md`
 
-## 1. 本轮范围（v0.1.0）
+## 1. 本轮范围（v0.1.1 定皮轮）
 
-本轮只做“底座定型”：
+按路线图顺序推进 v0.1.1 两阶段，不插队、不跳号：
 
-- **A0 四问书面结论**：`docs/reports/base-assessment.md`（审阅/批注/撤销栈、单文件容器、不暴露源码的边界、底座成熟度与二开成本，含“再止损判定线”）。
-- **最小可运行骨架**：接线 Tylina 底座，跑通“打开文档 → 真实编译结果呈现 → 在排版页面上点选改字 → 语法补丁 → 增量重编译 → 刷新编辑面”；保留本机字体、主题浅/深/跟随系统、单实例、诊断与编译出错仍可编辑、导出 PDF/PNG/SVG。
-- **Word 式 Ribbon / Backstage 外壳骨架**：只有选项卡与分组占位，**不填任何功能按钮**。
-- **门禁**：`npm run verify:all`（含真机端到端单实例阶段）。
-- **文档与台账**：`docs/naming.md`、`docs/capability-map.md`、`docs/roadmap.md`、`docs/tech-debt.md`、`docs/verify-guide.md`、`docs/word-reference.md`、`docs/prompts/v0.1.0.md`。
-- **发版**：安装包 + 两枚 `.sig` + `updates/latest.json`（Release 资产通道）。
+- **阶段一（设计系统定稿）**：`DESIGN.md` 与两层 token（Global / Semantic），`paper`（纸页）/ `ink`（墨夜）两套皮肤 × `system` / `light` / `dark` 三种模式；唯一首帧主题解析层、首帧无闪与原生窗口外观跟随；外壳重皮（7 个选项卡名称与顺序冻结）；原创品牌图标母版 + 多尺寸 PNG/ICO/social preview，功能图标统一 Lucide (ISC)。
+- **阶段二（能力面按钮化①）**：按「图纸拼图判据」在「开始」选项卡落地剪贴板/字体/段落/样式共 29 个真实控件；每个按钮只发出 `TypeStoryRibbonCommand`，落成纯函数 Typst 语法补丁 → 编译校验 → 增量重编译 → 源码反查按钮态；`docs/capability-map.md` 五列台账更新。
+- **回归**：`npm run verify:all` 沿用 8 阶段名称与检查范围，新增断言并入既有阶段；v0.1.0 全部能力回归，`nativeDialogVerified=false` 如实保留。
+- **发版**：`TypeStory-0.1.1-win-x64.exe` + 两枚 `.sig` + `updates/latest.json`（Release 资产通道）。
 
-明确**不做**：填 Ribbon 功能按钮、docx 双向、升 Typst、实现 `.typk` 双击打开、任何特色功能（`.typstyle`、数学、版本历史、安装器美化等）。
+明确**不做**：`.typk` 双击打开（v0.1.3）、docx 双向（v0.1.6）、任何特色功能、Typst 升 0.15、审阅重做；不新增选项卡、不改 7 选项卡顺序、不放假按钮。
 
 ## 2. 单文件交付硬红线
 
@@ -65,13 +63,16 @@ npm run verify:update-endpoints
 ## 5. 目录导航
 
 - `docs/naming.md` — 命名冻结表（唯一命名真源）
-- `docs/capability-map.md` — 语法能力面 → 编辑界面 → 按钮 五列骨架
+- `DESIGN.md` — 两层设计 token、2 皮肤 × 3 模式与参考项目落地对照
+- `docs/capability-map.md` — 语法能力面 → 编辑界面 → 按钮 五列台账
+- `docs/prompts/v0.1.1.md` / `docs/prompts/v0.1.0.md` — 两轮任务书原文
 - `docs/roadmap.md` — 固定台账（本轮推进 / 还欠什么 / 后续版本顺序）
 - `docs/tech-debt.md` — 技术债台账
 - `docs/verify-guide.md` — `verify:all` 分层、阶段名与加断言位置
 - `docs/release-signing.md` — Ed25519 发布签名公钥与验签方法
 - `docs/word-reference.md` — Word 功能列表对照与选项卡排布参照（只作参照）
 - `docs/reports/base-assessment.md` — A0 四问核实报告
+- `docs/reports/v0.1.0-final.md` — v0.1.0 底座定型轮终报
 - `docs/prompts/v0.1.0.md` — 本轮提示词原文
 - `NOTICE.md` / `LICENSE` — 许可与署名
 
@@ -87,9 +88,10 @@ npm run verify:update-endpoints
 TypeStory 自有部分：Business Source License 1.1（保留署名），`LICENSE`。
 Tylina 底座：MIT，`third_party/tylina/LICENSE`。其他第三方见 `NOTICE.md`。
 
-## 8. 已知限制（v0.1.0）
+## 8. 已知限制（v0.1.1）
 
-- Ribbon / Backstage 只有外壳骨架，选项卡下没有功能按钮（符合本轮范围）。
+- 「开始」选项卡已落地文本/段落 29 个真实控件；Backstage 9 项与「插入/布局/引用/审阅/视图」5 个选项卡仍为分组占位，无功能按钮（符合本轮范围，逐条原因与归属轮次见 `docs/capability-map.md`）。
+- 字体族/字号/字重/对齐采用 `#text(...)` / `#align(...)` 包裹，行距/段距/两端对齐采用 `#set par(...)`；跨段落选区的作用域语义与 Word 未必完全等价（见 `docs/tech-debt.md` TS-D14）。
 - `.typk` 单文件双击打开与保存回写尚未实现（方案见 `docs/reports/base-assessment.md`，计划 v0.1.3）。
 - 审阅 / 修订 / 批注 / 完整撤销栈尚未实现（方案与再止损判定线见报告）。
 - 默认界面仍继承 Tylina 的桌面布局：Split / Source Lens 作为“高级 / 需要时”入口保留，未完全降级为普通用户不可见的薄层。
@@ -109,3 +111,18 @@ Tylina 底座：MIT，`third_party/tylina/LICENSE`。其他第三方见 `NOTICE.
 | J5 | 全程无源码面板作为默认路径；Ribbon/Backstage 外壳骨架可见但无功能按钮 | 待用户补验 |
 | J6 | GitHub Release v0.1.0 带安装包 + 两枚 `.sig` + `updates/latest.json` | 待用户补验（已上传，链接见 Release 页） |
 | J7 | 普通用户打开与保存始终面向一个文件，无目录选择器作为默认路径 | 待用户补验（本轮为方案确认，v0.1.3 起实测） |
+
+### v0.1.1 人工验收清单（全部待用户补验）
+
+| 编号 | 验收项 | 状态 |
+|---|---|---|
+| K1 | `npm run verify:all` 8 阶段一条命令全绿 | 待用户补验（自动阶段已跑绿，见 `docs/verify-guide.md`） |
+| K2 | 两套皮肤 `paper` / `ink` 各自浅色、深色观感完整；切皮肤只换配色与质感，布局与控件不变 | 待用户补验 |
+| K3 | 默认跟随系统：运行中改 Windows 深浅色实时跟随；显式浅/深覆盖系统且重启保持；改回跟随系统实时恢复 | 待用户补验（自动门禁已验 CDP 系统偏好切换与重启保持） |
+| K4 | 冷启动首帧无白闪/无主题跳变；系统偏好为深色时首次打开即为深色 | 待用户补验（首帧内联脚本与启动色已自动验证） |
+| K5 | 外壳无巨大衬线标题、无虚线占位框、无内部调试文案、无重复标题；表面层级与间距节奏成立 | 待用户补验 |
+| K6 | 品牌图标为原创、亮暗底均可辨；功能图标全产品同一套、风格统一 | 待用户补验 |
+| K7 | 文本段落按钮逐项可用：改字体/字号/加粗/对齐/标题/列表后真实排版立即变化，撤销可回退，中文输入正常 | 待用户补验（7 项真机闭环与撤销/重做已自动覆盖） |
+| K8 | 7 个选项卡名称与顺序不变；无假按钮；未落地项在 `capability-map` 有原因与归属轮次 | 待用户补验 |
+| K9 | v0.1.0 能力无退化：排版页直接点选改字、写坏语法仍可输入、单实例、主题三态 | 待用户补验（真机端到端已自动覆盖） |
+| K10 | GitHub Release v0.1.1 带安装包 + 两枚 `.sig` + `updates/latest.json`；帮助/选项处检查更新能发现 0.1.1 | 待用户补验（资产上传与端点直连已自动验证；应用内点击人工） |

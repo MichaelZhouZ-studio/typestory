@@ -20,10 +20,10 @@ npm run verify:all
 | 1 | `guard.disk-workspace` | `node scripts/build-guard.mjs` | 物理工作区解析、Node/pnpm 版本、C/D 盘余量、7 天前过期留证清理、签名私钥路径在仓库外、磁盘低于 1 GB 直接失败 |
 | 2 | `contracts.repo-truth` | `node scripts/typestory/verify-contracts.mjs` | 命名/许可/提示词原文/NOTICE/账号与版本同步/更新端点为 Release 资产通道/无构建产物入库/无密钥/无第二模型依赖/五列能力面与路线图顺序 |
 | 3 | `unit.release-manifest` | `node --test scripts/typestory/release-manifest.test.mjs` | 清单文件名、URL、字段、Ed25519 签名与篡改拒绝、私钥路径守卫、Tylina 更新器 schema 兼容与非法 URL 拒绝 |
-| 4 | `component.shell-ssr` | `node scripts/typestory/verify-shell-ssr.mjs` | 真实 `ShellSkeleton` 经 esbuild + `react-dom/server` 渲染：7 个选项卡、默认 4 个分组占位、Ribbon 主体 0 个交互控件、编辑宿主保留 |
+| 4 | `component.shell-ssr` | `node scripts/typestory/verify-shell-ssr.mjs` | 真实 `ShellSkeleton` 经 esbuild + `react-dom/server` 渲染：7 个选项卡、开始选项卡 4 个功能分组/29 个控件、其余选项卡分组占位且 0 控件、编辑宿主保留；并调用 `verify-design-tokens.mjs`（两层 token、4 组语义块对比度 ≥ 4.5:1、单解析层、CSP SHA-256、原创 ICO/Lucide ISC）与 `verify-ribbon-syntax.mjs`（7 项纯函数语法闭环 + 14 项源码反查） |
 | 5 | `build.desktop` | `pnpm --filter @tylina/desktop build` | TypeScript 类型检查 + electron-vite 主进程/预加载/渲染器构建 |
 | 6 | `package.desktop-dir` | `pnpm exec electron-builder --dir --publish never`（`apps/desktop`） | 产物级真实打包（`release/win-unpacked/TypeStory.exe` + 原生运行时） |
-| 7 | `smoke.coldstart` | `node apps/desktop/tests/typestory/coldstart-smoke.mjs` | 无文件冷启动：1 个窗口、窗口与文档标题均为 `TypeStory`、外壳 7 选项卡、0 功能按钮 |
+| 7 | `smoke.coldstart` | `node apps/desktop/tests/typestory/coldstart-smoke.mjs` | 无文件冷启动：1 个窗口、窗口与文档标题均为 `TypeStory`、外壳 7 选项卡、29 个开始选项卡控件；外观 `ink/dark` 持久化与首帧内联脚本留在 `<head>` |
 | 8 | `e2e.runtime-single-instance` | `node apps/desktop/tests/typestory/electron-runtime-e2e.mjs` | 单个 Electron 实例覆盖真实运行时链路（详见下节） |
 
 `npm run verify:static` 可单独跑 1–4 层；`npm run verify:e2e` 直接跑第 7–8 层（要求已打包）。
@@ -33,14 +33,16 @@ npm run verify:all
 夹具：临时目录内 `main.typ`（420pt × 260pt 页面，含标题 `TypeStory 叙页` 与正文 `Hello TypeStory editable text.`）与 `second.typ`；每次使用全新 `TYLINA_USER_DATA_DIR`。全程只启动一次 Playwright Electron 实例：
 
 1. **打开 → 真实编译**：`[data-testid="tylina-root"]` 的 `data-compile-status="success"`，`.typstIncrementalSvgRoot svg` 存在、`.typst-page-inner` 存在、`foreignObject` 文本块存在，窗口标题含 `main.typ`。
-2. **外壳骨架**：`data-typestory-version="0.1.0"`；7 个选项卡（文件 + 6 个）；逐个切换 6 个选项卡后 `data-active-tab` 正确、分组占位 ≥ 1、**主体内 `button/input/select/textarea` 数量 = 0**；点"文件"打开 Backstage：9 个占位、除关闭按钮外 0 个功能按钮、含 `.typk` 单文件提示；关闭后 Backstage 从 DOM 移除。
+2. **外壳骨架**：`data-typestory-version="0.1.1"`、`data-skin`/`data-mode`；7 个选项卡（文件 + 6 个）名称与顺序冻结；开始选项卡 4 个功能分组、29 个真实控件（含全部 `ts-cmd-*` 测试锚点）；其余 5 个选项卡逐一切换后 `data-active-tab` 正确、分组占位 ≥ 1、**主体内控件数 = 0**；点"文件"打开 Backstage：9 个占位、除关闭按钮外 0 个功能按钮、含 `.typk` 单文件提示；关闭后 Backstage 从 DOM 移除。
+2b. **主题解析层单一真源与 2×3 矩阵**：`<head>` 首个脚本内联 `__typestoryTheme`、`window.__typestoryTheme.apply` 为唯一解析入口；`paper`/`ink` × `light`/`dark`/`system` 六组合语义 `--ts-background` 与 `colorScheme` 同步；CDP `Emulation.setEmulatedMedia` 在运行中切换 `prefers-color-scheme`，`system` 模式 `--ts-background` 实时在 `#1c1b18` / `#f7f5f0` 间切换。
 3. **能力面契约**：`window.tylina.export.writeResult / chooseDestination`、`documentIntelligence.renderedPositionsForSourceOffset`、`editorSettings.updateColorTheme`、`applicationUpdate.check` 均为函数（事件/返回值契约，不是静态字符串检查）。
 4. **点选改字 → 语法补丁 → 重编译 → 刷新**：从真实页面 `boundingBox()` 计算正文词内坐标 → 鼠标点击 → 断言焦点落到 `document-input-bridge` → 键盘输入 `Q` → 读磁盘文件断言它是**恰好插入一个字符 `Q`**（前后缀匹配，字节差 +1，不假定插入位置）→ 断言渲染 SVG 文本包含改后正文行且 `compileStatus=success` → 断言 DOM 非空白（svg≥1、page≥1、foreignObject≥1、文本长度≥10）。
 5. **主题三态**：`dark` → `data-theme=dark`（实测 `body` 背景 `rgb(23, 25, 29)`）；`light` → `light`；`system` → 与 `matchMedia('(prefers-color-scheme: dark)')` 一致；最后回到 `light`。
 6. **编译出错降级**：在正文点击后输入 `#let bad = (` 打开源码浮窗并触发失败 → `compileStatus=failed`、出现"编译失败 / failed to compile"诊断、**上一帧页面仍在**（page≥1、foreignObject≥1、仍显示改后正文）、继续输入 `Z` 被浮窗接受；`Escape` 取消后恢复 `success`；再次点击正文输入 `W`，磁盘断言恰好插入单字符 `W`，渲染包含新行。
-7. **单实例转发**：用同一 `TYLINA_USER_DATA_DIR` 启动第二个 `TypeStory.exe second.typ` → 第二个进程在超时内以退出码 0 退出（实测约 0.36 s）→ 首个窗口标题变为 `second.typ - TypeStory`、渲染 `Second Story`、窗口数仍为 1。
+7. **开始选项卡按钮闭环**（v0.1.1 阶段二）：对加粗 / 字号 / 颜色 / 居中对齐 / 行距 / 标题 2 / 无序列表 7 项逐项执行「页面选区 → 点按钮或选下拉 → 磁盘 `.typ` 出现预期 `#strong[...]` / `#text(...)` / `#align(...)` / `#set par(...)` / `== ` / `- ` 语法补丁 → 真实重编译刷新 → `inspectTypstTextContext` 从源码反查并回显按钮态（`aria-pressed` 或 select 值）→ 点撤销恢复原文」；另验重做、以及 `paper`/`ink` × `light`/`dark` 四组合下按钮态与图标 token 可读。
+8. **单实例转发**：用同一 `TYLINA_USER_DATA_DIR` 启动第二个 `TypeStory.exe second.typ` → 第二个进程在超时内以退出码 0 退出 → 首个窗口标题变为 `second.typ - TypeStory`、渲染 `Second Story`、窗口数仍为 1。
 
-留证：`e2e-artifacts/latest/result.json` + 5 张截图（Backstage、改字后、暗色、编译错误、恢复改字）、`e2e-artifacts/coldstart/`。`e2e-artifacts/` 与 `release/` 均被 `.gitignore` 忽略，是**一次性可复现留证产物**，不是应用运行时代码。
+留证：`e2e-artifacts/latest/result.json` + 6 张截图（Backstage、改字后、暗色、编译错误、恢复改字、按钮命令）、`e2e-artifacts/coldstart/`。`e2e-artifacts/` 与 `release/` 均被 `.gitignore` 忽略，是**一次性可复现留证产物**，不是应用运行时代码。
 
 ### 必须显式标为未自动验证的项
 

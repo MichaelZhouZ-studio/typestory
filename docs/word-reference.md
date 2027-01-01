@@ -6,12 +6,12 @@
 >
 > **功能枚举一律不向 Word 借。** TypeStory 的功能只从 Typst 语法能力面长出来（见 `docs/capability-map.md`）。本表既不表示已实现，也不表示已批准排期。
 
-## 1. 外壳对照（v0.1.0 已冻结的 Ribbon 选项卡）
+## 1. 外壳对照（v0.1.1 已冻结的 Ribbon 选项卡）
 
-| TypeStory 选项卡 | Word 参照 | v0.1.0 分组占位 | 状态 |
+| TypeStory 选项卡 | Word 参照 | 分组与落地情况 | 状态 |
 |---|---|---|---|
 | 文件（Backstage） | File / Backstage | 信息、新建、打开、保存、另存为、打印、导出、账户、选项（9 项占位） | 外壳占位，无功能按钮 |
-| 开始 | Home | 剪贴板、字体、段落、样式 | 外壳占位，无功能按钮 |
+| 开始 | Home | 剪贴板、字体、段落、样式 | 已落地 29 个文本/段落真实控件（v0.1.1 阶段二） |
 | 插入 | Insert | 页面、表格、插图、符号 | 外壳占位，无功能按钮 |
 | 布局 | Layout | 页面设置、段落布局 | 外壳占位，无功能按钮 |
 | 引用 | References | 目录、文献、交叉引用 | 外壳占位，无功能按钮 |
@@ -24,10 +24,10 @@
 
 | Word 功能 | Word 所在位置（参照） | 对应 Typst 能力面 | TypeStory 处理方向 | 状态 / 边界 |
 |---|---|---|---|---|
-| 撤销 / 重做 | 快速访问工具栏 / 开始 | Monaco canonical undo service | 复用底座 canonical source 撤销栈 | 底座已核实 |
-| 字体、字号、粗体、斜体、下划线 | 开始 → 字体 | `set text` / `strong` / `emph` / `underline` / `raw` | 只写 Typst 语法补丁，不做 CSS 近似 | v0.1.1 按钮化候选 |
-| 段落对齐、缩进、行距、列表 | 开始 → 段落 | Typst 段落属性与 `list` / `enum` / `terms` | 同上 | v0.1.1 按钮化候选 |
-| 样式 | 开始 → 样式 | Typst 函数 / show-set 规则 / `.typstyle`（未来） | 不照搬 Word 样式模型；`.typstyle` 仅命名冻结 | 入口已预留 / 实现方案待逐条确认 |
+| 撤销 / 重做 | 快速访问工具栏 / 开始 | Monaco canonical undo service | 复用底座 canonical source 撤销栈 | 已落地（开始 → 剪贴板组） |
+| 字体、字号、字重、颜色、粗体、斜体、下划线、删除线、高亮、上下标、行内代码 | 开始 → 字体 | `#text` / `#set text` / `strong` / `emph` / `underline` / `strike` / `highlight` / `super` / `sub` / `raw` | 只写 Typst 语法补丁，不做 CSS 近似 | 已落地（v0.1.1 阶段二） |
+| 段落对齐、缩进、行距、段距、列表 | 开始 → 段落 | `#align` / `#set par` / `list` / `enum` / `terms` | 同上；列表内缩进走 AST `indentList`，正文走 `indentLines` | 已落地（v0.1.1 阶段二） |
+| 标题层级 / 正文样式 | 开始 → 样式 | `= `…`======` / `#set` 规则 | 不照搬 Word 样式模型；`.typstyle` 仅命名冻结 | 正文 + 标题 1–6 / 三类列表已落地；`.typstyle` 入口已预留 / 实现方案待逐条确认 |
 | 页面大小、边距、方向、分栏 | 布局 → 页面设置 | `#set page(...)`、`columns` | 表单位于 Typst 语义之上；不用 CSS 页面布局 | v0.1.4 评估 |
 | 表格 | 插入 → 表格 | Typst `table` / `grid` | 基础插入在 v0.1.1+ 候选；表设计层延后 | 表设计层入口已预留 / 待确认 |
 | 图片、图形、形状 | 插入 → 插图 | `image`、`figure`、Typst 绘图 | 只做 Typst 源码补丁 | v0.1.1 候选 |

@@ -25,18 +25,19 @@
 - 安装器美化、自动下载并替换安装。
 - ARM64 / macOS / Linux 打包（仅 Windows x64）。
 
-## v0.1.1 两阶段推进（定皮轮，2027-01-01）
+## v0.1.1 已推进（两阶段，定皮轮，2027-01-01）
 
-- **阶段一（设计系统定稿）**：`DESIGN.md` + 两层 token（`tokens.css`）、`paper`/`ink` 双皮肤 × `system`/`light`/`dark` 三模式、单一首帧解析层、首帧无闪与原生窗口外观跟随、外壳重皮（7 选项卡名称与顺序不变）、原创品牌图标与 Lucide (ISC) 功能图标库。
-- **阶段二（能力面按钮化①）**：按图纸拼图判据落实文本与段落按钮（纯函数语法变换 → 增量重编译 → 编辑面刷新），更新 `docs/capability-map.md` 五列台账与门禁断言。
+- **阶段一（设计系统定稿，commit `b6560c8`）**：`DESIGN.md` + 两层 token（`tokens.css`）、`paper`/`ink` 双皮肤 × `system`/`light`/`dark` 三模式、单一首帧解析层、首帧无闪与原生窗口外观跟随、外壳重皮（7 选项卡名称与顺序不变）、原创品牌图标与 Lucide (ISC) 功能图标库。
+- **阶段二（能力面按钮化①，commit `59305f5`）**：按图纸拼图判据在「开始」选项卡落地剪贴板/字体/段落/样式共 29 个真实控件；每个按钮只发 `TypeStoryRibbonCommand`，复用 AST 命令与纯函数 Typst 语法变换，经 `SourceCommandPlan` 校验与应用通路增量重编译；按钮态由 `inspectTypstTextContext` 从源码反查。五列 `docs/capability-map.md` 已更新文本/段落类为「已落地」。
+- **门禁**：沿用既有 8 阶段名称与检查范围，新增断言并入 `component.shell-ssr`（`verify-design-tokens` + `verify-ribbon-syntax`）、`smoke.coldstart`、`e2e.runtime-single-instance`；8/8 全绿。
 - 本轮不做：`.typk` 双击打开（v0.1.3）、docx 双向（v0.1.6）、任何特色功能、Typst 升 0.15、审阅重做。
 
-## 本轮还欠什么（明确不在 v0.1.1 范围）
+## v0.1.1 还欠什么（明确不在 v0.1.1 范围）
 
 - `.typk` 单文件双击打开、临时工作区不可见与保存回写全生命周期（v0.1.3）。
 - 结构化元素（表格/图片/链接等）按钮化（v0.1.2）；Word 必需交集与不能实现清单（v0.1.4）；基础编辑体验收口（v0.1.5）。
 - docx 双向、Typst 升 0.15、审阅重做、特色波次与样式包 `.typstyle`。
-- 原生导出对话框与安装向导人工点击（`nativeDialogVerified=false`，待用户补验）。
+- 原生导出对话框与安装向导人工点击（`nativeDialogVerified=false`，待用户补验）；K1–K10 人工验收清单见 `README.md` §9。
 
 ## 后续版本顺序（固定，不跳号合并）
 

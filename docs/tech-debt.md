@@ -1,10 +1,10 @@
-# TypeStory 技术债台账（v0.1.0）
+# TypeStory 技术债台账（v0.1.1）
 
 > 本台账只记录本仓库（TypeStory）自己的债务，编号自 `TS-D` 起，不复用旧项目 `typdoc` 的技术债编号（#41–#57）。每条债务都写清影响、当前处理与计划版本；"已登记"不等于已解决。
 
 | 编号 | 债务 | 影响 | 当前处理 | 计划版本 |
 |---|---|---|---|---|
-| TS-D01 | Ribbon / Backstage 只有外壳，没有任何功能按钮 | 用户不能用 Ribbon 改格式，只能走底座原生编辑面与菜单 | 明确写入 README §8 与路线图；端到端断言 Ribbon 主体 0 控件，防止假按钮混入 | v0.1.1 |
+| TS-D01 | ~~Ribbon / Backstage 只有外壳，没有任何功能按钮~~ | 已在 v0.1.1 阶段二解决「开始」选项卡文本/段落类；Backstage 9 项与其他 5 个选项卡仍为占位 | 开始选项卡落地 29 个真实控件并过按钮闭环；其余占位在 `capability-map` 逐项写明归属轮次，不放假按钮 | 其余分组按 v0.1.2–v0.2.0 推进 |
 | TS-D02 | `.typk` 单文件打开 / 保存 / 临时工作区生命周期未实现 | 当前仍以 Tylina 目录工作区或单 `.typ` 文件运行；普通用户单文件交付红线尚未在运行时兑现 | A0 报告给出容器与 sidecar 方案；Backstage 与 README 标注 `.typk` v0.1.3 落地；门禁无 `.typk` 用例（不假装实现） | v0.1.3 |
 | TS-D03 | 审阅 / 修订 / 批注 / 审阅 sidecar 未实现 | 审阅选项卡只有占位 | A0 报告论证只存 source range/哈希与语法补丁、不建第二模型；`state` 只存审阅/批注/偏好 | v0.2.0（入口已预留，方案待逐条确认） |
 | TS-D04 | 源码入口未完全降级为"高级 / 需要时" | Tylina 原生菜单/快捷键仍可直接打开 Split / Source 等高级入口；默认界面仍带底座布局 | 本轮不删除底座能力（保留精细控制），Ribbon 主路径不提供源码按钮；端到端确认默认呈现真实排版页而非源码面板 | v0.1.1 |
@@ -16,9 +16,12 @@
 | TS-D10 | 端到端编辑用例用页面比例坐标定位正文词（`139.3/420`、`80/260`） | 夹具版式或底座分页变化时坐标会失效，属于测试脆弱点 | 夹具固定 420×260pt 页面与小字号；失败会直接报点击/补丁断言，不静默通过；后续可优先用 `window.tylina.documentIntelligence.renderedPositionsForSourceOffset` 派生坐标 | v0.1.1 门禁加固 |
 | TS-D11 | 帮助文档 `resources/help/`、内部包名 `@tylina/*`、部分原生菜单文案仍保留 Tylina 名称 | 产品品牌不完全统一（窗口标题、关于页、安装包已改 TypeStory） | 本轮只改产品可见主路径与版本口径；`NOTICE.md` 保留 Tylina 署名；不把内部包重命名作为本轮目标 | 后续轮次逐步收敛 |
 | TS-D12 | 更新清单同时携带 Tylina 字段（`schemaVersion` 等）与发布字段（`platforms`、`pub_date`） | 两套消费者读同一文件，字段变更需同步 | 单元测试锁定 `buildLatestManifest` 输出与 `normalizeApplicationUpdateManifest` 期望形状；`updates/latest.json` 只作为 Release 资产发布 | 后续收敛为单一 schema |
-| TS-D13 | `verify:all` 会触发 electron-builder 目录打包，耗时较长且需要本机已有 Electron 二进制 | 首次在新机器上跑可能因网络/Electron 下载失败而红 | 门禁分层打印阶段；`build-guard` 先检查磁盘与路径；README 写明前置 `pnpm install` 与首次构建说明 | 视反馈优化缓存 |
+| TS-D13 | `verify:all` 会触发 electron-builder 目录打包，耗时较长且需要本机已有 Electron 二进制 | 首次在新机器上跑可能因网络/Electron 下载失败而红 | 门禁分层打印阶段；`build-guard` 先检查磁盘与路径；README 写明前置 `pnpm install` 与首次构建说明；旧缓存可逆移出 C 盘 `%TEMP%` 以避开批量删除保护 | 视反馈优化缓存 |
+| TS-D14 | 字体族 / 字号 / 字重 / 对齐采用 `#text(...)` / `#align(...)` 包裹，行距 / 段距 / 两端对齐插入或就地更新 `#set par(...)` | 在跨段落选区或复杂 `#set` 作用域下，包裹语义可能与 Word 的「应用到整段」不完全等价 | `preparePureSyntaxCommand` 纯函数生成补丁并经 `validateDocumentSourceCommandCandidate` 编译校验后才落盘；v0.1.5 基础编辑体验收口时复核作用域语义 | v0.1.5 |
+| TS-D15 | 按钮态反查 `inspectTypstTextContext` 基于 Typst 源码局部语法扫描 | 极端嵌套或字符串内含 `#text(` 字面量时可能出现误判；选区跨块时按钮态以「命中最内层调用」近似 | 纯函数、无副作用、不建第二模型；门禁已覆盖 14 项源码反查 + 7 项真机按钮态回显；后续可接入更完整的 Typst AST 查询 | v0.1.5 / 视需要 |
 
 ## 不列入债务的事项（按范围刻意不做）
 
-- 填 Ribbon 功能按钮、docx 双向、Typst 升级、`.typk` 双击打开、`.typstyle`、数学、表设计层、字体嵌入设置、版本历史、安装器美化：均为本轮明确禁止项，按路线图排队，不作为"遗漏"。
+- docx 双向、Typst 升级、`.typk` 双击打开、`.typstyle`、数学、表设计层、字体嵌入设置、版本历史、安装器美化：均为本轮明确禁止项，按路线图排队，不作为"遗漏"。
+- Backstage 9 项与「插入/布局/引用/审阅/视图」选项卡按钮：本轮刻意保持占位，见 `docs/capability-map.md` 原因与归属轮次。
 - 旧项目 `typdoc` 的 `.typz` 语义、阶段名与债务编号：不继承、不复用。
