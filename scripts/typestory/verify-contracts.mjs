@@ -340,6 +340,20 @@ check('v0.1.2 shell relocation: native menu cleared, workspace sidebar not rende
   return 'Menu null + sidebar removed + 4 backstage pages; only v0.1.3-owned slots interactive'
 })
 
+check('v0.1.4 word-exclusions: 11 archived screenshots and completed per-image audit', () => {
+  const source = read('docs/word-exclusions.md')
+  if (!source.includes('逐图收口') || !source.includes('TS-D23 已补齐')) {
+    throw new Error('word-exclusions.md is not marked as completed')
+  }
+  const imageDir = join(repoRoot, 'docs', 'media', 'word-exclusions')
+  const images = existsSync(imageDir) ? readdirSync(imageDir).filter((name) => name.endsWith('.png')) : []
+  if (images.length < 11) throw new Error(`expected 11 archived Word screenshots, found ${images.length}`)
+  const rows = [...source.matchAll(/^\| 图 \d\d /gm)]
+  if (rows.length < 11) throw new Error(`expected 11 per-image audit rows, found ${rows.length}`)
+  if (/\| 待补图 \|/.test(source)) throw new Error('word-exclusions still contains pending-image rows')
+  return `${images.length} archived screenshots + ${rows.length} per-image rows; TS-D23 closed`
+})
+
 check('v0.1.2 atoms: one color picker implementation, fonts from FontBook', () => {
   const ribbon = read('apps/desktop/src/renderer/src/shell/RibbonHomeControls.tsx')
   if (!ribbon.includes('@tylina/editor/text-color-control')) throw new Error('ribbon color button does not reuse the base TextColorControl atom')
