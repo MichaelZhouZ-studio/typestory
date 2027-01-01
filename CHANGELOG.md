@@ -2,7 +2,24 @@
 
 本项目的版本号只跟“有没有变动并打包”走：每一轮推进 = 一个版本号 = 一次打包 + 一个 tag + 一个 Release。
 
-## [0.1.3] - 2027-01-01（本地实现与门禁已完成；push/tag/Release 待代理恢复）
+## [0.1.4] - 2027-01-02
+
+归位轮（阶段一 + 阶段二，统一一个 tag 与一个 Release）：
+
+步骤 0：补完 v0.1.3 上线收口（main push、tag `v0.1.3`、Release 4 资产、`latest.json` 直连 `200 / 0.1.3 / 签名匹配`）。
+
+阶段一（功能原子化 + 白名单回填 + 残影 P0 + UI 呈现精修）：
+
+- 11 张 Word 打叉截图逐图收口（20 条判读，TS-D23 关闭；顶栏搜索/自动保存按图校正为未打叉；表设计/表布局边界复核为非常驻上下文层），原图归档 `docs/media/word-exclusions/`。
+- 新建 `docs/feature-atoms.md` 与注册层单一真源 `typestory-feature-registry.ts`（10 已启用 / 11 隔离）；AI 对话侧栏、双栏、版本历史、批注/审阅、AI 魔法星五枚残影按五项摘注册，诊断/引导弹窗回归纯诊断态、功能入口 0；不删 Tylina 底座源码。
+- 下拉/浮层精修：351 个本机字体族可搜索过滤、键盘导航与无障碍标签、四类交互态、选中态回显；仅消费 `--ts-*` token 并参照 Fluent 2 / shadcn / Radix 规范思路（零代码复制）；修复包裹型纯函数语法命令选区映射使按钮态源码反查真正通过；唯一取色原子不回退。
+
+阶段二（Word 必需交集与不能实现清单）：
+
+- 新建 `docs/word-feature-coverage.md`：交集逐项状态 + 不能实现清单逐条原因（XPS 与 `.doc`/`.odt`/`.dotx`/`.rtf`/`.mht`/`.txt` 等）+「Word 有但 Typst 原生弱」待用户拍板清单；不新增按钮、不硬做格式、不改 7 选项卡。
+- 门禁仍为 8 阶段且断言收紧（23 项 contracts、`feature-atoms` 12 处挂载点、E2E `featureGateAudit` 与 351 字体过滤），`npm run verify:all` 8/8 全绿；`nativeDialogVerified=false` 如实保留。
+
+## [0.1.3] - 2027-01-01（上线收口见 `docs/reports/v0.1.3-online-closure.md`）
 
 单文件交付轮（阶段一 + 阶段二）：
 

@@ -97,6 +97,13 @@ npm run verify:update-endpoints
 - `e2e.runtime-single-instance`：`.typk` 单文件全生命周期（标准 typst-pack v2 清单 + SHA-256 校验 + 标准 `project/.typestory/state.json` sidecar → C 盘内部临时工作区 → 单文件编辑 → 原子写回同一 `.typk` → 写后读回比对 → 二次启动/双击转发 → 坏文件中文诊断不白屏 → 单文件目录无额外文件夹）；页面级 3 项真机闭环（语法补丁 → 真实渲染 → 源码反查 → 撤销）、include 源文件与同文档多文件切换；Backstage `litSlots=5, unownedFunctionalButtons=0, slotsWithoutOwner=0`；9 组合与 v0.1.2 能力无退化。
 - 单文件生命周期断言说明：临时目录路径不得出现在 `document.title` / `document.body.innerText`；标题栏显示文档名而非 `main.typ`；原生文件对话框与 Word/WPS 打开仍 `nativeDialogVerified=false`，不写成自动验证。
 
+## v0.1.4 新增断言（并入既有 8 阶段，反而收紧）
+
+- `contracts.repo-truth`：新增 4 项（共 23 项）——`word-exclusions` 11 张截图 + 20 条逐图判读且无「待补图」；`word-feature-coverage` 显式交集与不能实现清单逐条原因；`presentation refinement` 351 字体搜索/过滤与四类交互态、零从 0 自生成；与既有 Backstage、原子、结构化断言并存。
+- `component.shell-ssr`：新增 `verify-feature-atoms.mjs`（`[feature-atoms] PASS mountPoints=12`），校验 `TYPESTORY_FEATURE_WHITELIST` 与 `docs/feature-atoms.md` 一致、已批准原子入口齐全、未启用原子在 12 处挂载点（含诊断/引导弹窗）注册点 = 0；`shell-ssr` 开始控件由 29 扩为 30（新增 351 字体搜索框）。
+- `smoke.coldstart`：版本期望随 0.1.4 同步；开始控件 30、7 选项卡、单实例与 `.typk` 标题规则不退化。
+- `e2e.runtime-single-instance`：新增 `featureGateAudit`（`isolatedEntries=0`、`titlebarFeatureGate=typestory-whitelist`、`noticeFunctionalActions=0`，证明 AI 侧栏/双栏/版本历史/批注/魔法星五枚残影五项皆零）；新增 `fontSearch`（351 族过滤 `YaHei` → 2 项、无障碍标签）；修复包裹型纯函数语法命令选区映射，使字体族按钮态源码反查真正通过（不再以硬编码 `readback:true` 代替断言）。
+
 ## 向前核查（每轮复用方式）
 
 1. 列出上一轮为止所有可见控件（`RibbonHomeControls.tsx` + `ShellSkeleton.tsx`）。

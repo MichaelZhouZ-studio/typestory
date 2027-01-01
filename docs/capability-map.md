@@ -4,6 +4,8 @@
 >
 > 真源规则：Typst 语法是唯一真源；编译结果是唯一视觉真源；编辑动作落成语法补丁；不维护第二份富文本模型，不做第二套 CSS 排版引擎；`state` 私有数据只存审阅 / 批注 / 偏好。
 >
+> **v0.1.4 进度（交集状态更新）**：本轮以已收口的 11 张 Word 打叉截图（`docs/word-exclusions.md`）与闭合后的本表为输入，产出 `docs/word-feature-coverage.md`（Word 必需交集逐项状态 + 不能实现清单）；打叉项不进入本表，未落地交集项均写明归属轮次或待用户拍板，不新增按钮、不改 7 选项卡。
+>
 > **v0.1.3 进度（能力面全集闭合定稿）**：阶段一落地 `.typk` 单文件全生命周期（文件关联、C 盘内部临时工作区、原子写回同一文件、私有 sidecar 标准项目文件、Backstage 归属位置点亮）；阶段二落地页面级按钮（页边距 / 纸张布局 / 文档标题 / include 源文件 / 多文件切换）并按图纸拼图判据排布至「布局」选项卡；自定义包块 / `#show` / `#let` / 脚本 / 数据加载 / 块级代码统一登记为**能力面源码入口（高级/需要时）**，不伪装成按钮。以下五列台账覆盖 Typst 语法能力面全集，未落地项逐条写明不能实现原因与归属轮次，Word 必需交集待判项明确交由 v0.1.4；`docs/word-exclusions.md` 打叉项不进入本表。
 >
 > **v0.1.2 进度**：阶段一（外壳归位 / classic 皮肤 / 原子化复用 / 字体枚举 / 卡片骨架）与阶段二（结构化元素按钮）均已完成；下表「已落地（v0.1.2 阶段二）」行为插入 / 引用选项卡的结构化按钮（表格、插图、题注、公式、脚注、链接、标签、交叉引用、目录），全部经 `preparePureSyntaxCommand → validateDocumentSourceCommandCandidate → applySourceCommandPlanPreservingSelection` 唯一通路落成语法补丁，按钮态由 `inspectTypstTextContext` 从源码反查（含 `imageWidth` / `tableColumns` / `figureCaption` 反查）。
