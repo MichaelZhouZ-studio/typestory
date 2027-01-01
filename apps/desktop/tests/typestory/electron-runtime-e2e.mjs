@@ -230,7 +230,7 @@ try {
   result.checks.shellVersion = await win.evaluate(
     () => document.querySelector('[data-testid="typestory-shell"]')?.getAttribute('data-typestory-version')
   )
-  const expectedShellVersion = '0.1.3'
+  const expectedShellVersion = '0.1.4'
   if (result.checks.shellVersion !== expectedShellVersion) {
     throw new Error(`shell version mismatch: got ${result.checks.shellVersion}, expected ${expectedShellVersion}`)
   }
