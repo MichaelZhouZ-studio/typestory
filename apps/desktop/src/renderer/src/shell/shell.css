@@ -1,0 +1,228 @@
+/* TypeStory 外壳骨架样式（BSL 1.1）。使用底座语义变量以自动跟随浅/深/跟随系统主题。 */
+
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.tsShell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: var(--tylina-surface);
+  color: var(--tylina-text);
+  font-family: var(--tylina-font-ui);
+}
+
+.tsRibbon {
+  flex: 0 0 auto;
+  border-bottom: 1px solid var(--tylina-border-subtle);
+  background: var(--tylina-surface-subtle);
+  user-select: none;
+}
+
+.tsRibbonTabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 10px 0;
+  border-bottom: 1px solid var(--tylina-border-subtle);
+}
+
+.tsRibbonTab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--tylina-text-muted);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  padding: 8px 12px 9px;
+  border-radius: 6px 6px 0 0;
+  cursor: pointer;
+}
+
+.tsRibbonTab:hover {
+  background: var(--tylina-surface-hover);
+  color: var(--tylina-text);
+}
+
+.tsRibbonTab[aria-selected='true'] {
+  background: var(--tylina-surface);
+  color: var(--tylina-text);
+  box-shadow: inset 0 -2px 0 var(--tylina-accent);
+}
+
+.tsRibbonTabFile {
+  color: var(--tylina-surface);
+  background: var(--tylina-accent);
+  margin-right: 6px;
+}
+
+.tsRibbonTabFile:hover {
+  color: var(--tylina-surface);
+  background: var(--tylina-accent);
+  filter: brightness(1.06);
+}
+
+.tsRibbonBrand {
+  margin-left: auto;
+  padding: 0 6px 2px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--tylina-text-muted);
+}
+
+.tsRibbonBrand em {
+  font-style: normal;
+  font-weight: 400;
+  margin-left: 4px;
+  color: var(--tylina-text-faint);
+}
+
+.tsRibbonBody {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  min-height: 58px;
+  padding: 6px 10px;
+  overflow: hidden;
+}
+
+.tsRibbonGroup {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 88px;
+  padding: 4px 8px;
+  border: 1px dashed var(--tylina-border);
+  border-radius: 6px;
+  opacity: 0.75;
+}
+
+.tsRibbonGroupLabel {
+  font-size: 11px;
+  line-height: 1;
+  color: var(--tylina-text-faint);
+}
+
+.tsRibbonGroupBlank {
+  height: 20px;
+}
+
+.tsRibbonNote {
+  margin: auto 0 auto auto;
+  padding-right: 4px;
+  font-size: 11px;
+  color: var(--tylina-text-faint);
+  white-space: nowrap;
+}
+
+.tsEditorHost {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.tsEditorHost > * {
+  position: absolute;
+  inset: 0;
+}
+
+.tsBackstage {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  background: color-mix(in srgb, var(--tylina-surface) 92%, transparent);
+  backdrop-filter: blur(6px);
+}
+
+.tsBackstagePanel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: min(560px, 92vw);
+  height: 100%;
+  padding: 28px 26px;
+  background: var(--tylina-surface);
+  border-right: 1px solid var(--tylina-border-subtle);
+  box-shadow: var(--tylina-shadow-raised);
+}
+
+.tsBackstageHeader h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.tsBackstageHeader h1 span {
+  font-weight: 400;
+  color: var(--tylina-text-muted);
+  margin-left: 6px;
+  font-size: 20px;
+}
+
+.tsBackstageHeader p {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--tylina-text-faint);
+}
+
+.tsBackstageNav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tsBackstageItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px;
+  border-radius: 6px;
+  font-size: 14px;
+  color: var(--tylina-text-muted);
+  background: transparent;
+}
+
+.tsBackstageItem em {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--tylina-text-faint);
+  border: 1px dashed var(--tylina-border);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+
+.tsBackstageHint {
+  margin: 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--tylina-surface-subtle);
+  color: var(--tylina-text-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.tsBackstageClose {
+  align-self: flex-start;
+  appearance: none;
+  border: 1px solid var(--tylina-border);
+  border-radius: 6px;
+  padding: 7px 14px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--tylina-text);
+  background: var(--tylina-surface-raised);
+  cursor: pointer;
+}
+
+.tsBackstageClose:hover {
+  background: var(--tylina-surface-hover);
+}

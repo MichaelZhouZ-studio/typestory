@@ -1,5 +1,6 @@
+// TypeStory: 更新清单走 GitHub Release 资产通道（不放分支文件）。
 export const APPLICATION_UPDATE_MANIFEST_URL =
-  'https://tylina.github.io/updates/stable.json'
+  'https://github.com/MichaelZhouZ-studio/typestory/releases/latest/download/latest.json'
 
 export const APPLICATION_UPDATE_CHANNELS = {
   check: 'tylina:application-update:check',
@@ -65,8 +66,8 @@ function normalizeOfficialDownloadUrl(value: unknown): string | null {
   if (typeof value !== 'string') return null
   try {
     const url = new URL(value)
-    return url.origin === 'https://tylina.github.io' &&
-      url.pathname === '/download/' &&
+    return url.origin === 'https://github.com' &&
+      url.pathname.startsWith('/MichaelZhouZ-studio/typestory/releases/download/') &&
       url.search === '' &&
       url.hash === ''
       ? url.href
@@ -81,7 +82,7 @@ function normalizeOfficialReleaseNotesUrl(value: unknown): string | null {
   try {
     const url = new URL(value)
     return url.origin === 'https://github.com' &&
-      url.pathname.startsWith('/tylina/tylina-issues/releases/') &&
+      url.pathname.startsWith('/MichaelZhouZ-studio/typestory/releases/') &&
       url.search === '' &&
       url.hash === ''
       ? url.href

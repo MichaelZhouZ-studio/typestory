@@ -1,7 +1,7 @@
 {
-  "name": "tylina",
-  "version": "0.15.2",
-  "description": "A document-first Typst editor for desktop and the Web.",
+  "name": "typestory",
+  "version": "0.1.0",
+  "description": "TypeStory (叙页): a document-first Typst editor. Write on the page; Typst source is the single truth.",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.9.0",
@@ -93,7 +93,13 @@
     "verify:version": "node scripts/verify-release-version.mjs",
     "verify:release-contracts": "node scripts/verify-release-contracts.mjs",
     "test:release": "node --test tests/release/*.test.mjs",
-    "prepare:native-runtime": "node scripts/prepare-native-runtime.mjs"
+    "prepare:native-runtime": "node scripts/prepare-native-runtime.mjs",
+    "verify:all": "node scripts/typestory/verify-all.mjs",
+    "verify:static": "node scripts/typestory/verify-all.mjs --static",
+    "verify:e2e": "node scripts/typestory/verify-all.mjs --e2e",
+    "verify:update-endpoints": "node scripts/typestory/verify-update-endpoints.mjs",
+    "verify:signature": "node scripts/typestory/verify-signature.mjs",
+    "release:win": "node scripts/typestory/release-win.mjs"
   },
   "devDependencies": {
     "@agentclientprotocol/sdk": "1.3.0",

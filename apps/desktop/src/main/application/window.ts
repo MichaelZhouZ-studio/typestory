@@ -56,7 +56,7 @@ export function createMainWindowOptions({
     height: 900,
     minWidth: 900,
     minHeight: 640,
-    title: 'Tylina',
+    title: 'TypeStory',
     backgroundColor: '#ffffff',
     show: false,
     autoHideMenuBar: false,

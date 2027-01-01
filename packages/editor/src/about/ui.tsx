@@ -39,7 +39,7 @@ export function AboutModal({
         <div className="aboutBody">
           <img className="aboutIcon" src={appIconUrl} alt="" aria-hidden="true" />
           <div className="aboutDetails">
-            <strong>Tylina</strong>
+            <strong>TypeStory 叙页</strong>
             <p>{t('about.description')}</p>
             <p className="aboutTypstVersion">
               {t('about.typstVersion', { version: __TYLINA_TYPST_VERSION__ })}

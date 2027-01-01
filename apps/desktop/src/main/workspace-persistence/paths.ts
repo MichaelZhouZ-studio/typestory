@@ -22,7 +22,7 @@ export function createTylinaUserDataDir({
   overridePath?: string | null
 }): string {
   const trimmedOverridePath = overridePath?.trim()
-  return trimmedOverridePath ? trimmedOverridePath : join(appDataPath, 'Tylina')
+  return trimmedOverridePath ? trimmedOverridePath : join(appDataPath, 'TypeStory')
 }
 
 export function createWorkspacePersistencePaths(appDataDir: string): WorkspacePersistencePaths {

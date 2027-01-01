@@ -177,6 +177,7 @@ import { createCoreSkillCollectionUpdateRuntime } from './core-skill-update/runt
 import { createNodeCoreSkillCollectionRuntime } from '@tylina/node-runtime/core-skill-runtime'
 
 const isDev = !app.isPackaged
+app.setName('TypeStory')
 const userDataOverride = process.env.TYLINA_USER_DATA_DIR?.trim()
 if (userDataOverride) app.setPath('userData', userDataOverride)
 const hasSingleInstanceLock = app.requestSingleInstanceLock()
@@ -217,9 +218,12 @@ const hostPathActions = createHostPathActions({
     await shell.openPath(path)
   }
 })
-const updateManifestOverride = isDev
-  ? process.env.TYLINA_UPDATE_MANIFEST_URL?.trim()
-  : undefined
+const updateManifestOverride =
+  process.env.TYPESTORY_UPDATE_MANIFEST_URL?.trim() ||
+  process.env.TYLINA_UPDATE_MANIFEST_URL?.trim()
+// 端到端门禁不依赖真实网络：显式置 1 时延后后台更新检查（手动检查仍可用）。
+const disableBackgroundUpdateCheck =
+  process.env.TYPESTORY_DISABLE_UPDATE_CHECK === '1'
 const helpDocumentActions = createHelpDocumentActions({
   isPackaged: app.isPackaged,
   appPath: app.getAppPath(),
@@ -237,6 +241,9 @@ const applicationUpdateRuntime = createApplicationUpdateRuntime({
     workspacePersistencePaths.applicationUpdatePreferencesFilePath,
   ...(updateManifestOverride
     ? { manifestUrl: updateManifestOverride }
+    : {}),
+  ...(disableBackgroundUpdateCheck
+    ? { backgroundCheckDelayMs: 2_147_483_647 }
     : {})
 })
 const coreSkillCollectionUpdateRuntime = createCoreSkillCollectionUpdateRuntime({

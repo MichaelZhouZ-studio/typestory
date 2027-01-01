@@ -55,7 +55,10 @@ export default defineConfig({
     publicDir: resolve('../../packages/editor/public'),
     assetsInclude: ['**/*.onnx'],
     define: {
-      __TYLINA_TYPST_VERSION__: JSON.stringify(typstVersion)
+      __TYLINA_TYPST_VERSION__: JSON.stringify(typstVersion),
+      __TYPESTORY_VERSION__: JSON.stringify(
+        JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version
+      )
     },
     optimizeDeps: {
       exclude: ['detypify-service', 'onnxruntime-web']

@@ -6,4 +6,5 @@ declare global {
     tylina?: TylinaApi
     tylinaPresenter?: PresenterAudienceApi
   }
+  const __TYPESTORY_VERSION__: string
 }

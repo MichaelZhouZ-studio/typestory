@@ -1,11 +1,11 @@
-appId: orangex4.tylina
-productName: Tylina
+appId: studio.michaelzhou.typestory
+productName: TypeStory
+copyright: Copyright (c) 2027 Zhou Michael. TypeStory is based on Tylina (MIT).
+npmRebuild: false
 asar: true
 compression: maximum
-electronLanguages:
-  - en
-  - zh_CN
-  - zh_TW
+# 不裁剪 Electron 语言包：保留完整 locales，避免打包阶段批量删除缓存文件
+# （同时保证 verify:all 在同一工作区内可重复执行）。
 
 directories:
   output: ../../release
@@ -42,6 +42,7 @@ asarUnpack:
   - node_modules/node-pty/**/*
 
 artifactName: ${productName}-${version}-${os}-${arch}.${ext}
+executableName: TypeStory
 
 mac:
   icon: app.svg

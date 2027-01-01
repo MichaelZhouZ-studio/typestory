@@ -27,7 +27,9 @@ export type AppTitlebarDock = 'left' | 'right'
 
 export function createWindowDocumentTitle(activeWorkspaceTitle: string): string {
   const title = activeWorkspaceTitle.trim()
-  return title || 'Untitled'
+  // TypeStory: 空白草稿的窗口标题固定为产品名；打开文档后切换为“文档名 - TypeStory”。
+  if (!title || title === 'Untitled' || title === '未命名') return 'TypeStory'
+  return title.includes('TypeStory') ? title : `${title} - TypeStory`
 }
 
 export function resolveAppTitlebarDock(

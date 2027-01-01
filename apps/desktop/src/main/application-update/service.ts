@@ -108,13 +108,14 @@ export function normalizeApplicationUpdateManifest(
     return null
   }
   const downloadUrl = normalizeUrl(candidate.downloadUrl, ({ origin, pathname }) =>
-    origin === 'https://tylina.github.io' && pathname === '/download/'
+    origin === 'https://github.com' &&
+    pathname.startsWith('/MichaelZhouZ-studio/typestory/releases/download/')
   )
   const releaseNotesUrl = normalizeUrl(
     candidate.releaseNotesUrl,
     ({ origin, pathname }) =>
       origin === 'https://github.com' &&
-      pathname.startsWith('/tylina/tylina-issues/releases/')
+      pathname.startsWith('/MichaelZhouZ-studio/typestory/releases/')
   )
   const highlights = normalizeManifestHighlights(candidate.highlights)
   return downloadUrl && releaseNotesUrl && highlights
