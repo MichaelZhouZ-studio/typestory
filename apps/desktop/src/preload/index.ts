@@ -71,6 +71,7 @@ import {
 import { createDocumentIntelligencePreloadApi } from './document-intelligence'
 import { createTypeStoryRibbonPreloadApi } from './typestory-ribbon'
 import { createTypeStoryPackagePreloadApi } from './typestory-package'
+import { createTypeStoryFontPreloadApi } from './typestory-fonts'
 import { CITATION_METADATA_CHANNELS } from '@tylina/editor-host/citation-metadata'
 import { createManagedSkillsPreload } from './managed-skills'
 
@@ -236,6 +237,7 @@ const api: TylinaApi = {
     }
   },
   typestoryRibbon: createTypeStoryRibbonPreloadApi(ipcRenderer),
+  typestoryFonts: createTypeStoryFontPreloadApi(ipcRenderer),
   typestoryPackage: createTypeStoryPackagePreloadApi(ipcRenderer),
   editorCommands: {
     dispatchUndo() {

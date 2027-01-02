@@ -122,6 +122,7 @@ import { registerWorkspaceHistoryIpc } from './workspace-history/ipc'
 import { setupWorkspaceGit } from './workspace-git'
 import { registerCitationMetadataIpc } from './citation-metadata'
 import { registerTypestoryPackageIpc } from './typestory-package/ipc'
+import { registerTypestoryFontIpc } from './typestory-fonts/ipc'
 import { createTypestoryPackageService } from './typestory-package/service'
 
 import { WORKSPACE_HISTORY_CHANNELS } from '@tylina/editor-host/workspace-history'
@@ -496,6 +497,7 @@ registerTypestoryPackageIpc(
   createTypestoryPackageService(app.getPath('temp')),
   getEditorWindow
 )
+registerTypestoryFontIpc(ipcMain)
 registerWorkspaceLinksIpc(ipcMain, workspaceGitAccess.service, getEditorWindow, () => resolveAppLocale(localePreference, app.getLocale()))
 registerWorkspaceHistoryIpc(ipcMain, workspaceHistoryService)
 registerWorkspaceTerminalIpc(ipcMain, workspaceTerminalService)

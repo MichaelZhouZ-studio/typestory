@@ -15,6 +15,7 @@ const shellDir = join(repoRoot, 'apps/desktop/src/renderer/src/shell')
 const tokensCss = readFileSync(join(themeDir, 'tokens.css'), 'utf8')
 const shellCss = readFileSync(join(shellDir, 'shell.css'), 'utf8')
 const shellTsx = readFileSync(join(shellDir, 'ShellSkeleton.tsx'), 'utf8')
+const backstageTsx = readFileSync(join(shellDir, 'WordBackstage.tsx'), 'utf8')
 const firstFrame = readFileSync(join(themeDir, 'first-frame.js'), 'utf8')
 const html = readFileSync(join(repoRoot, 'apps/desktop/src/renderer/index.html'), 'utf8')
 const failures = []
@@ -84,7 +85,8 @@ check(JSON.stringify(resolvedModes) === JSON.stringify(MODES), `first-frame VALI
 const appearanceSource = readFileSync(join(themeDir, 'appearance.ts'), 'utf8')
 for (const skin of SKINS) {
   check(appearanceSource.includes(`'${skin}'`), `appearance.ts does not accept skin ${skin}`)
-  check(shellTsx.includes(`id: '${skin}'`), `shell skin switch missing ${skin}`)
+  check(backstageTsx.includes(`id: '${skin}'`), `Backstage options skin switch missing ${skin}`)
+  check(!shellTsx.includes(`data-testid="ts-skin-${skin}"`), `topbar still exposes skin shortcut ${skin}`)
 }
 // classic hard-edge Global overrides: radius 0-2px, flat (no blur) shadows, instant states
 const classicGlobal = /html\[data-skin='classic'\]\s*\{([\s\S]*?)\}/.exec(tokensCss)
@@ -120,6 +122,9 @@ check(tokensCss.includes('--tylina-surface: var(--ts-background)'), 'tokens.css 
 // 4. 主题解析层单一真源 + 首帧脚本 CSP 哈希 + 双独立属性
 check(shellTsx.includes('data-skin={appearance.skin}') && shellTsx.includes('data-mode={appearance.mode}'),
   'shell does not expose data-skin x data-mode')
+check(!shellTsx.includes('data-testid={`ts-mode-'), 'topbar still exposes mode shortcuts')
+check(backstageTsx.includes("id: 'system'") && backstageTsx.includes("id: 'light'") && backstageTsx.includes("id: 'dark'"),
+  'Backstage options mode switches missing')
 const appearanceTs = readFileSync(join(themeDir, 'appearance.ts'), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '')
 check(!appearanceTs.includes('matchMedia'), 'appearance.ts must not add a second matchMedia listener')

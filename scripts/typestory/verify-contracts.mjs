@@ -8,6 +8,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { verifyRebuildAtoms } from './verify-rebuild-atoms.mjs'
+import { verifyWordPanelSpec } from './verify-word-panel-spec.mjs'
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const failures = []
@@ -59,6 +60,7 @@ check('required docs exist', () => {
     'docs/prompts/v0.1.2.md',
     'docs/prompts/v0.1.6-rebuild.md',
     'docs/rebuild-atoms.md',
+    'docs/word-panel-spec.md',
     'docs/ui-atoms.md',
     'docs/word-exclusions.md',
     'docs/backstage-slots.md',
@@ -326,27 +328,25 @@ check('v0.1.2 shell relocation: native menu cleared, workspace sidebar not rende
   if (/<WorkspaceSidebar[\s>]/.test(surface)) throw new Error('AppSurface still renders WorkspaceSidebar')
   if (/<WorkspaceSidebarDrawer[\s>]/.test(surface)) throw new Error('AppSurface still renders WorkspaceSidebarDrawer')
   if (!surface.includes('data-workspace-sidebar-collapsed="true"')) throw new Error('sidebar state is not pinned collapsed')
-  const shell = read('apps/desktop/src/renderer/src/shell/ShellSkeleton.tsx')
+  const backstage = read('apps/desktop/src/renderer/src/shell/WordBackstage.tsx')
   for (const page of ['info', 'save-as', 'export', 'change-type']) {
-    if (!shell.includes(`id: '${page}'`)) throw new Error(`Backstage page ${page} missing`)
+    if (!backstage.includes(`data-testid="ts-backstage-page-${page}"`)) throw new Error(`Backstage page ${page} missing`)
   }
-  if (!shell.includes('aria-disabled="true"')) throw new Error('Backstage slots are not non-interactive placeholders')
-  const slotBlock = shell.slice(shell.indexOf('className="tsBackstageSlots"'), shell.indexOf('</section>', shell.indexOf('className="tsBackstageSlots"')))
-  // v0.1.3 只点亮 data-owner="v0.1.3" 的位置；v0.1.5 阶段二加点亮导出槽位（导出体验收口）。
-  // 其余位置不得出现可交互控件。
-  const unownedBlock = slotBlock
-    .replace(/<(?:button|label|div)[^>]*data-owner="v0\.1\.3"[^>]*>[\s\S]*?<\/(?:button|label|div)>/g, '')
-    .replace(/<(?:button|label|div)[^>]*data-owner="v0\.1\.5"[^>]*>[\s\S]*?<\/(?:button|label|div)>/g, '')
-  if (!slotBlock || /<button|<select|<input/.test(unownedBlock)) {
-    throw new Error('Backstage slot container renders interactive buttons on unowned slots')
+  const placeholder = read('apps/desktop/src/renderer/src/shell/WordPlaceholderControl.tsx')
+  if (!placeholder.includes('aria-disabled="true"')) throw new Error('Backstage placeholders are not aria-disabled')
+  if (/<(?:button|a|input|select|textarea)\b/.test(placeholder)) {
+    throw new Error('placeholder component renders an interactive element')
   }
-  if ((slotBlock.match(/data-owner="v0\.1\.3"/g) ?? []).length < 3) {
-    throw new Error('v0.1.3-owned Backstage slots are not lit')
+  if ((backstage.match(/data-owner="v0\.1\.3"/g) ?? []).length < 3) {
+    throw new Error('v0.1.3-owned Backstage actions are not lit')
   }
-  if (!/data-owner="v0\.1\.5"/.test(slotBlock)) {
-    throw new Error('v0.1.5 export slot is not lit')
+  if (!backstage.includes('data-testid="ts-backstage-action-export-create-pdf-xps"') || !/data-owner="v0\.1\.5"/.test(backstage)) {
+    throw new Error('v0.1.5 export action is not lit')
   }
-  return 'Menu null + sidebar removed + 4 backstage pages; v0.1.3-owned slots + v0.1.5 export slot interactive'
+  if (!backstage.includes('data-testid="ts-settings-page"') || !/data-owner="v0\.1\.6"/.test(backstage)) {
+    throw new Error('v0.1.6 Options page is not owned or reachable')
+  }
+  return 'Menu null + sidebar removed + 4 Backstage pages + Options; only owned actions are interactive'
 })
 
 check('v0.1.4 word-feature-coverage: explicit intersection and cannot-implement list with reasons', () => {
@@ -558,7 +558,9 @@ check('v0.1.5 terminology consistency: no drift aliases, identifiers paired with
 
 check('v0.1.5 ui copy stays chinese: frozen tab / skin / mode / backstage labels', () => {
   const shell = read('apps/desktop/src/renderer/src/shell/ShellSkeleton.tsx')
-  const tabs = [...shell.matchAll(/\{ id: '[a-z]+', label: '([^']+)', groups:/g)].map((m) => m[1])
+  const panel = read('apps/desktop/src/renderer/src/shell/word-panel-spec.ts')
+  const backstage = read('apps/desktop/src/renderer/src/shell/WordBackstage.tsx')
+  const tabs = [...panel.matchAll(/\{ id: '[a-z]+', label: '([^']+)', groups:/g)].map((match) => match[1])
   if (tabs.join(',') !== '开始,插入,布局,引用,审阅,视图') {
     throw new Error(`ribbon tab labels drifted: ${tabs.join(',')}`)
   }
@@ -568,11 +570,11 @@ check('v0.1.5 ui copy stays chinese: frozen tab / skin / mode / backstage labels
     throw new Error('file tab label is missing or not Chinese')
   }
   mustInclude(
-    shell,
-    ["'跟随系统'", "'浅色'", "'深色'", "'纸页'", "'墨夜'", "'经典蓝'", "title: '信息'", "title: '另存为'", "title: '导出'", "title: '更改文件类型'"],
-    'ShellSkeleton.tsx'
+    backstage,
+    ["'跟随系统'", "'浅色'", "'深色'", "'纸页'", "'墨夜'", "'经典蓝'", "data-testid=\"ts-backstage-page-info\"", "data-testid=\"ts-backstage-page-save-as\"", "data-testid=\"ts-backstage-page-export\"", "data-testid=\"ts-backstage-page-change-type\""],
+    'WordBackstage.tsx'
   )
-  return 'file + 6 ribbon tabs frozen in order; 4 backstage pages, 3 skins, 3 modes all Chinese'
+  return 'file + 6 ribbon tabs frozen in order; 4 Backstage pages, 3 skins, 3 modes all Chinese'
 })
 
 check('v0.1.5 readme acceptance O1-O14 in Chinese, all pending user verification', () => {
@@ -639,8 +641,9 @@ check('v0.1.5 stage one: four isolated atoms whitelisted, base parts reused, tab
   const sidebarTools = read('packages/editor/src/workspace/sidebar-tools.tsx')
   mustInclude(sidebarTools, ['initialTool?: SidebarTool | null', 'initialTool !== undefined ? initialTool'], 'sidebar-tools.tsx')
   const shell = read('apps/desktop/src/renderer/src/shell/ShellSkeleton.tsx')
-  mustInclude(shell, ['RibbonViewControls', "active.id === 'view' && group === '显示'"], 'ShellSkeleton.tsx')
-  const shellTabs = [...shell.matchAll(/\{ id: '[a-z]+', label: '([^']+)', groups:/g)].map((m) => m[1])
+  const panel = read('apps/desktop/src/renderer/src/shell/word-panel-spec.ts')
+  mustInclude(shell, ['RibbonViewControls', "active.id === 'view' && group === '显示'", 'wordPanelPlaceholders'], 'ShellSkeleton.tsx')
+  const shellTabs = [...panel.matchAll(/\{ id: '[a-z]+', label: '([^']+)', groups:/g)].map((match) => match[1])
   if (shellTabs.length !== 6) throw new Error(`ribbon tabs changed: ${shellTabs.join(',')}`)
   const viewControls = read('apps/desktop/src/renderer/src/shell/RibbonViewControls.tsx')
   mustInclude(viewControls, ["'toggleNavigationPane'", "'setNavigationPaneView'", 'ts-cmd-toggle-navigation-pane', 'aria-pressed', '导航窗格'], 'RibbonViewControls.tsx')

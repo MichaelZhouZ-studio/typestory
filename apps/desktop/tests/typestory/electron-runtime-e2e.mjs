@@ -192,15 +192,36 @@ async function clickEditTarget(win) {
   }
   // Page points chosen inside the word "TypeStory" of the body paragraph
   // (verified against the real page: 420pt x 260pt fixture, margin 24pt).
-  const x = pageRect.x + pageRect.width * (139.3 / 420)
-  const y = pageRect.y + pageRect.height * (80 / 260)
-  await win.mouse.click(x, y)
-  await win.waitForFunction(
-    () => document.activeElement?.getAttribute('data-testid') === 'document-input-bridge',
-    null,
-    { timeout: 5_000 }
-  )
-  return { x, y, pageRect }
+  // A click only focuses the real input bridge; retrying the same click cannot
+  // create a second edit because no text is typed until focus is observed.
+  let lastError = null
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    pageRect = await win.locator('.typst-page-inner[data-page-number="0"]').boundingBox() ?? pageRect
+    const x = pageRect.x + pageRect.width * (139.3 / 420)
+    const y = pageRect.y + pageRect.height * (80 / 260)
+    await win.mouse.click(x, y)
+    try {
+      await win.waitForFunction(
+        () => document.activeElement?.getAttribute('data-testid') === 'document-input-bridge',
+        null,
+        { timeout: 5_000 }
+      )
+      return { x, y, pageRect }
+    } catch (error) {
+      lastError = error
+      await win.waitForTimeout(250)
+    }
+  }
+  const debug = await win.evaluate(({ x, y }) => {
+    const hit = document.elementFromPoint(x, y)
+    return {
+      active: document.activeElement?.getAttribute('data-testid') ?? document.activeElement?.tagName ?? null,
+      hit: hit?.getAttribute('data-testid') ?? hit?.className ?? hit?.tagName ?? null,
+      bridges: document.querySelectorAll('[data-testid="document-input-bridge"]').length,
+      compileStatus: document.querySelector('[data-testid="tylina-root"]')?.getAttribute('data-compile-status') ?? null
+    }
+  }, { x: pageRect.x + pageRect.width * (139.3 / 420), y: pageRect.y + pageRect.height * (80 / 260) })
+  throw new Error(`document input bridge did not receive focus: ${JSON.stringify(debug)}; ${lastError}`)
 }
 
 async function screenshot(win, name) {
@@ -257,6 +278,9 @@ try {
   result.checks.firstFrameTheme = firstFrameCheck
 
   const matrix = []
+  await win.click('[data-testid="ts-tab-file"]')
+  await win.click('[data-testid="ts-backstage-nav-options"]')
+  await win.waitForSelector('[data-testid="ts-settings-page"]', { timeout: 5_000 })
   for (const skin of ['paper', 'ink', 'classic']) {
     await win.click(`[data-testid="ts-skin-${skin}"]`)
     for (const mode of ['light', 'dark', 'system']) {
@@ -310,6 +334,8 @@ try {
     liveSystemDarkToken: systemDarkToken,
     liveSystemLightToken: systemLightToken
   }
+  await win.click('[data-testid="ts-backstage-back"]')
+  await win.waitForSelector('[data-testid="typestory-backstage"]', { state: 'detached', timeout: 5_000 })
 
   const expectedHomeControls = [
     'ts-cmd-paste', 'ts-cmd-cut', 'ts-cmd-copy', 'ts-cmd-undo', 'ts-cmd-redo', 'ts-cmd-select-all',
@@ -330,10 +356,19 @@ try {
       tabs,
       bodyButtonCount: body ? body.querySelectorAll('button, input, select, textarea').length : -1,
       homeGroups: body?.querySelectorAll('[data-testid="ts-ribbon-group"]').length ?? -1,
+      titlebar: Boolean(document.querySelector('[data-testid="ts-titlebar"]')),
+      statusBar: Boolean(document.querySelector('[data-testid="ts-status-bar"]')),
+      placeholders: document.querySelectorAll('[data-testid^="ts-word-control-"]').length,
+      fakeButtons: [...document.querySelectorAll('[data-testid^="ts-word-control-"]')]
+        .filter((node) => node.matches('button, a, input, select, textarea')).length,
+      topbarAppearanceControls: document.querySelectorAll('[data-testid="ts-titlebar"] [data-testid^="ts-skin-"], [data-testid="ts-titlebar"] [data-testid^="ts-mode-"]').length,
+      fontComboboxes: document.querySelectorAll('[role="combobox"][data-testid="ts-cmd-font-family-search"]').length,
       missing
     }
   }, expectedHomeControls)
-  if (ribbonAudit.bodyButtonCount !== expectedHomeControls.length || ribbonAudit.homeGroups !== 4 || ribbonAudit.missing.length > 0) {
+  if (ribbonAudit.bodyButtonCount !== expectedHomeControls.length - 1 || ribbonAudit.homeGroups !== 5 || ribbonAudit.missing.length > 0 ||
+      !ribbonAudit.titlebar || !ribbonAudit.statusBar || ribbonAudit.placeholders !== 19 || ribbonAudit.fakeButtons !== 0 ||
+      ribbonAudit.topbarAppearanceControls !== 0 || ribbonAudit.fontComboboxes !== 1) {
     throw new Error(`home ribbon controls audit failed: ${JSON.stringify(ribbonAudit)}`)
   }
   if (ribbonAudit.tabs.length !== 7) {
@@ -341,11 +376,11 @@ try {
   }
   // 插入 / 引用：v0.1.2 阶段二结构化元素控件（其余分组仍是位置占位）
   const tabLayout = {
-    insert: { controls: 10, placeholders: 1 },
-    layout: { controls: 5, placeholders: 0 },
-    references: { controls: 5, placeholders: 0 },
-    review: { controls: 0, placeholders: 2 },
-    view: { controls: 3, placeholders: 1 }
+    insert: { controls: 10, placeholders: 18, groups: 8 },
+    layout: { controls: 5, placeholders: 17, groups: 3 },
+    references: { controls: 5, placeholders: 15, groups: 6 },
+    review: { controls: 0, placeholders: 25, groups: 8 },
+    view: { controls: 3, placeholders: 23, groups: 6 }
   }
   const structuredTabAudit = {}
   for (const [tab, expected] of Object.entries(tabLayout)) {
@@ -354,11 +389,15 @@ try {
       const body = document.querySelector('[data-testid="ts-ribbon-body"]')
       return {
         active: body?.getAttribute('data-active-tab'),
-        placeholders: body?.querySelectorAll('[data-testid="ts-ribbon-group-placeholder"]').length ?? -1,
+        placeholders: body?.querySelectorAll('[data-testid^="ts-word-control-"]').length ?? -1,
+        groups: body?.querySelectorAll('[data-testid="ts-ribbon-group"]').length ?? -1,
+        fakeButtons: [...(body?.querySelectorAll('[data-testid^="ts-word-control-"]') ?? [])]
+          .filter((node) => node.matches('button, a, input, select, textarea')).length,
         controls: body?.querySelectorAll('button, input, select, textarea').length ?? -1
       }
     })
-    if (state.active !== tab || state.placeholders !== expected.placeholders || state.controls !== expected.controls) {
+    if (state.active !== tab || state.placeholders !== expected.placeholders || state.groups !== expected.groups ||
+        state.controls !== expected.controls || state.fakeButtons !== 0) {
       throw new Error(`ribbon tab ${tab} failed audit: ${JSON.stringify({ state, expected })}`)
     }
     structuredTabAudit[tab] = state
@@ -442,35 +481,46 @@ try {
 
   await win.click('[data-testid="ts-tab-file"]')
   await win.waitForSelector('[data-testid="typestory-backstage"]', { timeout: 5_000 })
-  const backstage = await win.evaluate(() => {
+  const auditBackstagePage = async () => win.evaluate(() => {
     const root = document.querySelector('[data-testid="typestory-backstage"]')
+    const buttons = [...(root?.querySelectorAll('button') ?? [])]
+      .filter((button) => button.getAttribute('data-testid') !== 'ts-backstage-back')
+    const placeholders = [...(root?.querySelectorAll('[data-testid^="ts-word-control-"]') ?? [])]
     return {
-      placeholders: root?.querySelectorAll('[data-testid="ts-backstage-placeholder"]').length ?? -1,
-      functionalButtons: root
-        ? [...root.querySelectorAll('button')].filter((button) => button.getAttribute('data-testid') !== 'ts-backstage-close').length
-        : -1,
-      unownedFunctionalButtons: root
-        ? [...root.querySelectorAll('button')].filter((button) =>
-          button.getAttribute('data-testid') !== 'ts-backstage-close' &&
-          button.getAttribute('data-owner') !== 'v0.1.3' &&
-          button.getAttribute('data-owner') !== 'v0.1.5').length
-        : -1,
-      pages: root?.querySelectorAll('[data-testid^="ts-backstage-page-"]').length ?? -1,
-      slots: root?.querySelectorAll('[data-testid="ts-backstage-slot"]').length ?? -1,
-      litSlots: root?.querySelectorAll('[data-testid^="ts-backstage-action-"]').length ?? -1,
-      slotsWithoutOwner: root
-        ? [...root.querySelectorAll('[data-testid="ts-backstage-slot"]')].filter((slot) => !slot.getAttribute('data-owner')).length
-        : -1,
+      page: root?.querySelector('[data-testid^="ts-backstage-page-"], [data-testid="ts-settings-page"]')?.getAttribute('data-testid') ?? null,
+      navPlaceholders: root?.querySelectorAll('[data-testid="ts-backstage-placeholder"]').length ?? -1,
+      functionalButtons: buttons.length,
+      unownedFunctionalButtons: buttons.filter((button) => !['v0.1.3', 'v0.1.5', 'v0.1.6'].includes(button.getAttribute('data-owner') ?? '')).length,
+      placeholders: placeholders.length,
+      fakeButtons: placeholders.filter((node) => node.matches('button, a, input, select, textarea')).length,
       mentionsSingleFile: root?.textContent?.includes('.typk') ?? false
     }
   })
-  if (backstage.placeholders !== 6 || backstage.functionalButtons < 3 || backstage.unownedFunctionalButtons !== 0 ||
-      !backstage.mentionsSingleFile || backstage.pages !== 4 || backstage.slots < 7 ||
-      backstage.litSlots < 4 || backstage.slotsWithoutOwner !== 0) {
+  const backstagePages = [await auditBackstagePage()]
+  await win.click('[data-testid="ts-backstage-nav-save-as"]')
+  backstagePages.push(await auditBackstagePage())
+  await win.click('[data-testid="ts-backstage-nav-export"]')
+  backstagePages.push(await auditBackstagePage())
+  await win.click('[data-testid="ts-backstage-action-export-change-file-type"]')
+  backstagePages.push(await auditBackstagePage())
+  await win.click('[data-testid="ts-backstage-nav-options"]')
+  backstagePages.push(await auditBackstagePage())
+  const backstage = {
+    pages: backstagePages.map((page) => page.page),
+    navPlaceholders: backstagePages[0].navPlaceholders,
+    functionalButtons: Math.max(...backstagePages.map((page) => page.functionalButtons)),
+    unownedFunctionalButtons: Math.max(...backstagePages.map((page) => page.unownedFunctionalButtons)),
+    placeholders: Math.max(...backstagePages.map((page) => page.placeholders)),
+    fakeButtons: Math.max(...backstagePages.map((page) => page.fakeButtons)),
+    mentionsSingleFile: backstagePages.every((page) => page.mentionsSingleFile)
+  }
+  if (backstage.pages.join(',') !== 'ts-backstage-page-info,ts-backstage-page-save-as,ts-backstage-page-export,ts-backstage-page-change-type,ts-settings-page' ||
+      backstage.navPlaceholders !== 3 || backstage.functionalButtons < 3 || backstage.unownedFunctionalButtons !== 0 ||
+      backstage.placeholders < 1 || backstage.fakeButtons !== 0 || !backstage.mentionsSingleFile) {
     throw new Error(`Backstage shell audit failed: ${JSON.stringify(backstage)}`)
   }
   await screenshot(win, '01-shell-backstage.png')
-  await win.click('[data-testid="ts-backstage-close"]')
+  await win.click('[data-testid="ts-backstage-back"]')
   await win.waitForSelector('[data-testid="typestory-backstage"]', { state: 'detached', timeout: 5_000 })
   result.checks.backstage = backstage
 
@@ -756,7 +806,21 @@ try {
       patchedSourceLine: patched.split('\n').find((line) => item.expect.test(line)) ?? ''
     })
     await win.click('[data-testid="ts-cmd-undo"]')
-    await waitForFile((text) => text === before, 20_000, `ribbon ${item.label} undo restores source`)
+    try {
+      await waitForFile((text) => text === before, 20_000, `ribbon ${item.label} undo restores source`)
+    } catch (error) {
+      const debug = await win.evaluate(() => {
+        const undo = document.querySelector('[data-testid="ts-cmd-undo"]')
+        return {
+          undoDisabled: undo?.getAttribute('aria-disabled') ?? null,
+          canUndo: window.__tsRibbonLastState?.canUndo ?? null,
+          active: document.activeElement?.getAttribute('data-testid') ?? document.activeElement?.tagName ?? null,
+          selection: [window.__tsRibbonLastState?.selectionStart, window.__tsRibbonLastState?.selectionEnd],
+          revision: window.__tsRibbonLastState?.revision
+        }
+      })
+      throw new Error(`ribbon ${item.label} undo failed; before=${JSON.stringify(before)}; current=${JSON.stringify(normalizeEol(readFileSync(mainFile, 'utf8')))}; debug=${JSON.stringify(debug)}; ${error}`)
+    }
   }
 
   // --- v0.1.5 阶段一：标准键盘快捷键（不新增按钮）---
@@ -819,6 +883,14 @@ try {
       'ribbon paste restores the exact Typst source (format-preserving via own MIME)'
     )
     result.checks.clipboardButtons = { cutThenPasteRoundtrip: true, redoAvailableAfterCut: true }
+    // 粘贴后底座保留“剪贴板内容”格式切换条；按 Word 范式用 Esc 收起，再做下一次页面定位。
+    if (await win.locator('[data-testid="content-import-picker"]').count() > 0) {
+      await win.keyboard.press('Escape')
+      await win.waitForSelector('[data-testid="content-import-picker"]', { state: 'detached', timeout: 8_000 })
+    }
+    // 粘贴落盘后先等真实页面完成重编译，再开始下一次指针定位；不跳过任何闭环断言。
+    await waitForRenderedDocument(win, { timeout: 25_000 })
+    await win.waitForTimeout(300)
 
     // 2) 撤销 / 重做按钮态与重做后确定性：加粗 → 撤销 → 重做恢复同一结果。
     await selectBodyRun()
@@ -880,6 +952,7 @@ try {
     // 4) 导出收口：Backstage 导出槽位 → 导出对话框 → 同文件夹导出（覆盖确认 = 自动序号；状态中文）。
     await win.click('[data-testid="ts-tab-file"]')
     await win.waitForSelector('[data-testid="typestory-backstage"]', { timeout: 5_000 })
+    await win.click('[data-testid="ts-backstage-nav-export"]')
     await win.click('[data-testid="ts-backstage-action-export-create-pdf-xps"]')
     await win.waitForSelector('[data-testid="export-tool-backdrop"]', { timeout: 8_000 })
     const exportModalState = await win.evaluate(() => {
@@ -917,21 +990,27 @@ try {
     await win.waitForFunction(() => !document.querySelector('[data-testid="export-tool-backdrop"]'), null, { timeout: 8_000 })
     result.checks.exportClosure = { ...exportModalState, statusText: exportStatusText.trim() }
   }
-  // --- 本机字体枚举：下拉来自 FontBook（不再是硬编码 5 项），选中后真实排版变化 ---
-  const fontFamilies = await win.evaluate(() => {
-    const select = document.querySelector('[data-testid="ts-cmd-font-family"]')
-    return select ? [...select.options].map((option) => option.value).filter(Boolean) : []
-  })
+  // --- 本机字体：运行时系统扫描 ∩ 编译器 FontBook；搜索与选择是同一个 Combobox ---
+  await win.click('[data-testid="ts-cmd-font-family-search"]')
+  const fontFamilies = await win.evaluate(() =>
+    [...document.querySelectorAll('[data-testid="ts-font-option"]')]
+      .map((option) => option.getAttribute('data-value') ?? '').filter(Boolean))
+  const fontService = await win.evaluate(() => ({
+    status: window.__tsRibbonLastState?.fontServiceStatus ?? null,
+    files: window.__tsRibbonLastState?.fontScanFiles ?? 0,
+    directories: window.__tsRibbonLastState?.fontScanDirectories ?? 0
+  }))
   result.checks.fontFamilies = {
     count: fontFamilies.length,
     hasCjkFont: fontFamilies.some((name) => /yahei|simsun|dengxian|songti|heiti|noto.*cjk/i.test(name)),
-    sample: fontFamilies.slice(0, 6)
+    sample: fontFamilies.slice(0, 6),
+    service: fontService
   }
-  if (fontFamilies.length <= 5) {
-    throw new Error(`font dropdown still limited to the static fallback list: ${JSON.stringify(fontFamilies)}`)
+  if (fontFamilies.length <= 5 || fontService.status !== 'ready' || fontService.files <= 0 || fontService.directories <= 0) {
+    throw new Error(`runtime font service failed: ${JSON.stringify(result.checks.fontFamilies)}`)
   }
   if (!result.checks.fontFamilies.hasCjkFont) {
-    throw new Error(`font dropdown has no CJK family from FontBook: ${JSON.stringify(fontFamilies.slice(0, 12))}`)
+    throw new Error(`font combobox has no CJK family from system ∩ FontBook: ${JSON.stringify(fontFamilies.slice(0, 12))}`)
   }
   const fontSearchMeta = await win.evaluate(() => {
     const input = document.querySelector('[data-testid="ts-cmd-font-family-search"]')
@@ -946,7 +1025,8 @@ try {
   }
   await win.fill('[data-testid="ts-cmd-font-family-search"]', 'YaHei')
   const filteredFonts = await win.evaluate(() =>
-    [...document.querySelectorAll('[data-testid="ts-cmd-font-family"] option')].map((option) => option.value).filter(Boolean))
+    [...document.querySelectorAll('[data-testid="ts-font-option"]')]
+      .map((option) => option.getAttribute('data-value') ?? '').filter(Boolean))
   if (filteredFonts.length === 0 || !filteredFonts.every((name) => /yahei/i.test(name))) {
     throw new Error(`font search filter failed: ${JSON.stringify(filteredFonts)}`)
   }
@@ -955,7 +1035,8 @@ try {
   {
     const before = normalizeEol(readFileSync(mainFile, 'utf8'))
     await selectBodyRun()
-    await win.selectOption('[data-testid="ts-cmd-font-family"]', 'Microsoft YaHei')
+    await win.fill('[data-testid="ts-cmd-font-family-search"]', 'Microsoft YaHei')
+    await win.locator('[data-testid="ts-font-option"][data-value="Microsoft YaHei"]').dispatchEvent('mousedown')
     const patched = await waitForFile(
       (text) => text !== before && /#text\(font:\s*"Microsoft YaHei"\)\[/.test(text),
       20_000,
@@ -964,18 +1045,19 @@ try {
     await waitForRenderedDocument(win, { timeout: 25_000 })
     try {
       await win.waitForFunction(
-        () => document.querySelector('[data-testid="ts-cmd-font-family"]')?.value === 'Microsoft YaHei',
+        () => document.querySelector('[data-testid="ts-cmd-font-family"]')?.getAttribute('data-state-value') === 'Microsoft YaHei',
         null,
         { timeout: 12_000 }
       )
     } catch (error) {
       const debug = await win.evaluate((source) => {
-        const select = document.querySelector('[data-testid="ts-cmd-font-family"]')
+        const combobox = document.querySelector('[data-testid="ts-cmd-font-family"]')
+        const input = document.querySelector('[data-testid="ts-cmd-font-family-search"]')
         return {
-          value: select?.value,
-          stateValue: select?.getAttribute('data-state-value'),
-          options: select?.options.length,
-          filter: document.querySelector('[data-testid="ts-cmd-font-family-search"]')?.value,
+          stateValue: combobox?.getAttribute('data-state-value'),
+          service: combobox?.getAttribute('data-font-service'),
+          visibleOptions: document.querySelectorAll('[data-testid="ts-font-option"]').length,
+          filter: input?.value,
           ribbonFontFamily: window.__tsRibbonLastState?.fontFamily,
           selection: [window.__tsRibbonLastState?.selectionStart, window.__tsRibbonLastState?.selectionEnd],
           snippet: window.__tsRibbonLastState?.snippet,
@@ -992,6 +1074,26 @@ try {
     }
     await win.click('[data-testid="ts-cmd-undo"]')
     await waitForFile((text) => text === before, 20_000, 'font family undo restores source')
+  }
+
+  {
+    const before = normalizeEol(readFileSync(mainFile, 'utf8'))
+    await win.evaluate(() => window.tylina.typestoryRibbon.execute({
+      kind: 'setFontFamily',
+      value: 'Definitely Missing TypeStory Font'
+    }))
+    await win.waitForFunction(
+      () => /不可用/.test(window.__tsRibbonLastState?.fontNotice ?? ''),
+      null,
+      { timeout: 8_000 }
+    )
+    await win.waitForTimeout(300)
+    const after = normalizeEol(readFileSync(mainFile, 'utf8'))
+    if (after !== before) throw new Error('unavailable font command polluted the canonical source')
+    result.checks.fontUnavailableGuard = {
+      notice: await win.evaluate(() => window.__tsRibbonLastState?.fontNotice ?? ''),
+      sourceUnchanged: true
+    }
   }
 
   // --- 结构化元素按钮闭环（v0.1.2 阶段二）：插入 / 引用 ---
@@ -1160,9 +1262,14 @@ try {
   // 3 皮肤 × 2 外观组合下按钮态与图标可读（语义 token 生效且不重挂）
   const ribbonAppearance = []
   for (const skin of ['paper', 'ink', 'classic']) {
-    await win.click(`[data-testid="ts-skin-${skin}"]`)
     for (const mode of ['light', 'dark']) {
+      await win.click('[data-testid="ts-tab-file"]')
+      await win.click('[data-testid="ts-backstage-nav-options"]')
+      await win.waitForSelector('[data-testid="ts-settings-page"]', { timeout: 5_000 })
+      await win.click(`[data-testid="ts-skin-${skin}"]`)
       await win.click(`[data-testid="ts-mode-${mode}"]`)
+      await win.click('[data-testid="ts-backstage-back"]')
+      await win.waitForSelector('[data-testid="typestory-backstage"]', { state: 'detached', timeout: 5_000 })
       const observed = await win.evaluate(() => {
         const button = document.querySelector('[data-testid="ts-cmd-bold"]')
         const style = button ? getComputedStyle(button) : null
@@ -1200,8 +1307,12 @@ try {
       ribbonAppearance.push(observed)
     }
   }
+  await win.click('[data-testid="ts-tab-file"]')
+  await win.click('[data-testid="ts-backstage-nav-options"]')
   await win.click('[data-testid="ts-skin-paper"]')
   await win.click('[data-testid="ts-mode-light"]')
+  await win.click('[data-testid="ts-backstage-back"]')
+  await win.waitForSelector('[data-testid="typestory-backstage"]', { state: 'detached', timeout: 5_000 })
   await screenshot(win, '06-ribbon-commands.png')
   result.checks.ribbonClosedLoop = ribbonClosedLoop
   result.checks.ribbonAppearance = ribbonAppearance

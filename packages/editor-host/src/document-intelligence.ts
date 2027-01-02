@@ -452,6 +452,7 @@ export interface TylinaApi {
   contentImport: ContentImportApi
   editorCommands: EditorCommandsApi
   typestoryRibbon?: import('./typestory-ribbon').TypeStoryRibbonApi
+  typestoryFonts?: import('./typestory-fonts').TypeStoryFontApi
   typestoryPackage?: import('./typestory-package').TypeStoryPackageApi
   editorTools: EditorToolsApi
   documentIntelligence: {

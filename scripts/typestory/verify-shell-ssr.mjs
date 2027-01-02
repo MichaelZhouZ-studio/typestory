@@ -85,13 +85,15 @@ const bodyMatch = html.match(/<div[^>]*data-testid="ts-ribbon-body"[^>]*>([\s\S]
 assert(html.includes('data-testid="typestory-shell"'), 'shell root missing')
 assert(html.includes('data-typestory-version="0.1.1"'), 'shell version attribute missing')
 assert(html.includes('data-skin=') && html.includes('data-mode='), 'data-skin x data-mode attributes missing')
-assert(html.includes('data-testid="ts-skin-control"') && html.includes('data-testid="ts-mode-control"'), 'appearance controls missing')
+assert(html.includes('data-testid="ts-titlebar"'), 'Word titlebar missing')
+assert(html.includes('data-testid="ts-quick-save"') && html.includes('data-testid="ts-quick-undo"') && html.includes('data-testid="ts-quick-redo"'), 'quick access controls missing')
+assert(!html.includes('data-testid="ts-skin-control"') && !html.includes('data-testid="ts-mode-control"'), 'topbar still exposes appearance shortcuts')
 assert(html.includes('TypeStory') && html.includes('叙页'), 'brand text missing')
 assert(tabCount === 7, `expected 7 tab buttons, got ${tabCount}`)
 for (const id of ['file', 'home', 'insert', 'layout', 'references', 'review', 'view']) {
   assert(html.includes(`data-testid="ts-tab-${id}"`), `tab ${id} missing`)
 }
-assert(homeGroupCount === 4, `expected 4 functional groups on default home tab, got ${homeGroupCount}`)
+assert(homeGroupCount === 5, `expected 5 Word groups on default home tab, got ${homeGroupCount}`)
 assert(placeholderGroupCount === 0, `home tab still exposes ${placeholderGroupCount} placeholder groups`)
 for (const group of ['剪贴板', '字体', '段落', '样式']) {
   assert(html.includes(`>${group}<`), `group label ${group} missing`)
@@ -118,17 +120,25 @@ assert(bodyMatch, 'ribbon body could not be isolated')
 if (bodyMatch) {
   const body = bodyMatch[1]
   const controls = body.match(/<(?:button|input|select|textarea)\b/g) ?? []
-  assert(controls.length === expectedControls.length,
-    `expected ${expectedControls.length} functional home controls, got ${controls.length}`)
+  // 字体 wrapper 与 combobox input 共用一个 testid 族；搜索 + 选择不再计为两个控件。
+  assert(controls.length === expectedControls.length - 1,
+    `expected ${expectedControls.length - 1} functional home controls, got ${controls.length}`)
 }
 assert(!html.includes('data-testid="typestory-backstage"'), 'backstage must be closed initially')
-assert(html.includes('data-testid="ts-skin-classic"'), 'classic skin option missing')
-assert((html.match(/data-testid="ts-skin-(paper|ink|classic)"/g) ?? []).length === 3, 'expected 3 skin options (paper/ink/classic)')
+assert(!html.includes('data-testid="ts-skin-classic"'), 'appearance options must stay inside closed Backstage')
+assert(!html.includes('data-testid="ts-context-tabs"'), 'contextual table tabs must be absent outside table context')
+assert(html.includes('data-testid="ts-status-bar"'), 'status bar missing')
+const placeholderTags = html.match(/<div[^>]*data-testid="ts-word-control-[^"]+"[^>]*>/g) ?? []
+assert(placeholderTags.length > 0, 'Word placeholders missing')
+assert(placeholderTags.every((tag) => tag.includes('aria-disabled="true"')), 'a Word placeholder is not aria-disabled')
+assert(!/<(?:button|a|input|select|textarea)\b[^>]*data-testid="ts-word-control-/.test(html), 'placeholder rendered as an interactive element')
+assert((html.match(/role="combobox"/g) ?? []).length === 1, 'font search and selection must be one combobox')
+assert(!/<select[^>]*data-testid="ts-cmd-font-family"/.test(html), 'font family still has a separate select')
 assert(!/workspace-sidebar|WorkspaceSidebar|未分组|未命名草稿/i.test(html), 'workspace sidebar leaked into shell markup')
 assert(html.includes('data-testid="ts-cmd-text-color"') && html.includes('data-selection-action="setTextColor"'), 'ribbon text color does not reuse the base TextColorControl atom')
 assert(!/data-testid="ts-cmd-text-color"[^>]*>[\s\S]{0,400}<option/.test(html), 'ribbon text color still renders a second select-based picker')
 
-for (const script of ['verify-design-tokens.mjs', 'verify-ribbon-syntax.mjs', 'verify-feature-atoms.mjs']) {
+for (const script of ['verify-design-tokens.mjs', 'verify-ribbon-syntax.mjs', 'verify-feature-atoms.mjs', 'verify-word-panel-spec.mjs']) {
   const check = spawnSync(process.execPath, [join(here, script)], { stdio: 'inherit' })
   if (check.status !== 0) failures.push(`${script} failed`)
 }

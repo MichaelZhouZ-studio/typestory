@@ -19,7 +19,6 @@ import {
   isPlausibleFontFamilyName,
   parseTableSize,
   parseTypeStoryImageInsert,
-  FONT_FAMILIES,
   FONT_SIZES,
   FONT_WEIGHTS,
   LINE_SPACINGS,

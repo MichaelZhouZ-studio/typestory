@@ -66,11 +66,6 @@ const TABLE_BUTTONS: StructuredButtonSpec[] = [
   }
 ]
 
-const INSERT_BUTTONS: StructuredButtonSpec[] = [
-  { id: 'insert-caption', label: '题注', icon: 'quote', command: { kind: 'insertFigureCaption', value: '图 1' }, activeKey: 'insertFigureCaption' },
-  { id: 'insert-label', label: '标签', icon: 'link', command: { kind: 'insertLabel' }, activeKey: 'insertLabel' }
-]
-
 const LINK_BUTTONS: StructuredButtonSpec[] = [
   { id: 'insert-link', label: '链接', icon: 'link', command: { kind: 'insertLink' }, activeKey: 'insertLink' }
 ]
@@ -84,15 +79,20 @@ const TOC_BUTTONS: StructuredButtonSpec[] = [
   { id: 'insert-toc', label: '目录', icon: 'list-tree', command: { kind: 'insertToc' }, activeKey: 'insertToc' }
 ]
 
-const BIBLIOGRAPHY_BUTTONS: StructuredButtonSpec[] = [
-  { id: 'insert-footnote', label: '脚注', icon: 'book-text', command: { kind: 'insertFootnote' }, activeKey: 'insertFootnote' },
-  { id: 'insert-reference', label: '引用', icon: 'quote', command: { kind: 'insertReference' }, activeKey: 'insertReference' }
-]
+const INSERT_BUTTONS: StructuredButtonSpec[] = [
+  { id: 'insert-caption', label: '题注', icon: 'quote', command: { kind: 'insertFigureCaption', value: '图 1' }, activeKey: 'insertFigureCaption' },
+  { id: 'insert-reference', label: '交叉引用', icon: 'quote', command: { kind: 'insertReference' }, activeKey: 'insertReference' },
+  { id: 'insert-label', label: '标签', icon: 'link', command: { kind: 'insertLabel' }, activeKey: 'insertLabel' }
+] as const satisfies StructuredButtonSpec[]
 
-/** 该 (tab, group) 是否有真实控件；其余分组仍是位置占位。 */
+const BIBLIOGRAPHY_BUTTONS: StructuredButtonSpec[] = [
+  { id: 'insert-footnote', label: '脚注', icon: 'book-text', command: { kind: 'insertFootnote' }, activeKey: 'insertFootnote' }
+] as const satisfies StructuredButtonSpec[]
+
+/** 该 (tab, group) 是否有真实控件；其余控件由 Word 空架子规格渲染为非交互占位。 */
 export function hasStructuredControls(tab: string, group: string): boolean {
   if (tab === 'insert') return ['表格', '插图', '链接', '符号'].includes(group)
-  if (tab === 'references') return ['目录', '文献', '交叉引用'].includes(group)
+  if (tab === 'references') return ['目录', '脚注', '题注'].includes(group)
   return false
 }
 
@@ -291,9 +291,9 @@ export function RibbonStructuredControls({
     )
   }
 
-  if (tab === 'references' && group === '文献') {
+  if (tab === 'references' && group === '脚注') {
     return (
-      <div className="tsRibbonControls" data-testid="ts-group-controls-文献">
+      <div className="tsRibbonControls" data-testid="ts-group-controls-脚注">
         <div className="tsRibbonRow">
           {BIBLIOGRAPHY_BUTTONS.map((spec) => (
             <StructuredButton key={spec.id} spec={spec} active={pressed(spec)} />
@@ -303,9 +303,9 @@ export function RibbonStructuredControls({
     )
   }
 
-  if (tab === 'references' && group === '交叉引用') {
+  if (tab === 'references' && group === '题注') {
     return (
-      <div className="tsRibbonControls" data-testid="ts-group-controls-交叉引用">
+      <div className="tsRibbonControls" data-testid="ts-group-controls-题注">
         <div className="tsRibbonRow">
           {INSERT_BUTTONS.map((spec) => (
             <StructuredButton key={spec.id} spec={spec} active={pressed(spec)} />

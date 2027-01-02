@@ -84,7 +84,7 @@ export function RibbonPageControls({ group }: { group: string }): ReactElement |
     )
   }
 
-  if (group === '段落布局') {
+  if (group === '段落') {
     const includeFiles = files.length > 0 ? files : ['main.typ']
     return (
       <div className="tsRibbonControls" data-testid="ts-group-controls-段落布局">

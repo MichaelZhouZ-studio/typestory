@@ -49,7 +49,7 @@ const e2eOnly = args.has('--e2e')
 if (!e2eOnly) {
   run('guard.disk-workspace', process.execPath, ['scripts/build-guard.mjs'], { shell: false })
   run('contracts.repo-truth', process.execPath, ['scripts/typestory/verify-contracts.mjs'], { shell: false })
-  run('unit.release-manifest', process.execPath, ['--test', 'scripts/typestory/release-manifest.test.mjs', 'scripts/typestory/v015-unit.test.mjs'], { shell: false })
+  run('unit.release-manifest', process.execPath, ['--test', 'scripts/typestory/release-manifest.test.mjs', 'scripts/typestory/v015-unit.test.mjs', 'scripts/typestory/v016-unit.test.mjs'], { shell: false })
   run('component.shell-ssr', process.execPath, ['scripts/typestory/verify-shell-ssr.mjs'], { shell: false })
 }
 if (!staticOnly) {

@@ -14,6 +14,7 @@ import {
   type TypeStoryNavigationPaneView,
   type TypeStoryRibbonCommand
 } from '@tylina/editor-host/typestory-ribbon'
+import { alignTypeStoryFontFamilies } from '@tylina/editor-host/typestory-fonts'
 import type { InsertMarkupCommand } from '@tylina/editor-host/editor-commands'
 import type { ContentImportApi } from '@tylina/editor-host/content-import'
 import type { EditorPasteCommand } from '@tylina/editor-host/clipboard'
@@ -143,13 +144,21 @@ export function useTypeStoryRibbon({
   navigationPaneVisibleRef.current = navigationPaneVisible
   const outlineViewRef = useRef(outlineSidebarView.view)
   outlineViewRef.current = outlineSidebarView.view
-  // 本机 FontBook：Tinymist getResources(/fonts) → normalizeFontResource（底座既有原子，唯一数据源）。
+  // 本机字体：每次语言服务会话重新扫描系统字体目录，再与 Tinymist FontBook 精确对齐。
+  // 不缓存跨会话结果、不使用静态兜底表；失败时发布「字体服务不可用」。
   const fontFamiliesRef = useRef<string[]>([])
-  // 每个语言服务会话只扫描一次 FontBook；sourceEditorDocument 每次按键都会变化，不能作为触发条件。
+  const fontServiceStatusRef = useRef<'ready' | 'unavailable'>('unavailable')
+  const fontNoticeRef = useRef('')
+  const fontScanRef = useRef({ files: 0, directories: 0 })
   const fontScannedSessionRef = useRef<SourceEditorLanguageServiceSession | null>(null)
-  const withFonts = <T extends { fontFamilies?: string[] }>(state: T): T => (
-    fontFamiliesRef.current.length > 0 ? { ...state, fontFamilies: fontFamiliesRef.current } : state
-  )
+  const withFonts = <T extends { fontFamilies?: string[] }>(state: T): T => ({
+    ...state,
+    fontFamilies: fontFamiliesRef.current,
+    fontServiceStatus: fontServiceStatusRef.current,
+    fontNotice: fontNoticeRef.current,
+    fontScanFiles: fontScanRef.current.files,
+    fontScanDirectories: fontScanRef.current.directories
+  })
   // 按钮态 + 呈现态一起回送：字体族 + 导航窗格可见性/视图 + 撤销栈可用性
   // （canUndo/canRedo 由仓库从 Monaco undo-redo service 反查，撤销栈显式化）。
   const decorate = <T extends { fontFamilies?: string[] }>(state: T): T => {
@@ -181,38 +190,55 @@ export function useTypeStoryRibbon({
     let cancelled = false
     let retryTimer: ReturnType<typeof setTimeout> | undefined
     let attempts = 0
+    const publishFontState = (): void => {
+      const state = editorStateRef.current
+      const selection = currentSelection(state, editorSourceRuntimeRef.current.repository)
+      typestoryRibbon.publishState(decorate(inspectTypstTextContext({
+        source: selection?.source ?? '',
+        startOffset: selection?.startOffset ?? 0,
+        endOffset: selection?.endOffset ?? 0,
+        revision: state.workspace.sourceRevision
+      })))
+    }
     const scan = (): void => {
       const document = fontDocumentRef.current
       if (!document) {
         retryTimer = setTimeout(scan, 400)
         return
       }
-      fontScannedSessionRef.current = languageServiceSession
-      // 直接走语言服务 client 的只读资源命令：不触发文档同步/重编译，空工作区也不会挂起。
-      void languageServiceSession.client.executeCommand({
-        command: 'tinymist.getResources',
-        args: ['/fonts']
-      }).then((resource) => {
-        if (cancelled) return
-        const names = normalizeFontResource(resource).map((family) => family.name).filter(Boolean)
-        if (names.length === 0) throw new Error('empty FontBook')
-        if (names.join('\n') === fontFamiliesRef.current.join('\n')) return
-        fontFamiliesRef.current = names
-        const state = editorStateRef.current
-        const selection = currentSelection(state, editorSourceRuntimeRef.current.repository)
-        typestoryRibbon.publishState(decorate(inspectTypstTextContext({
-          source: selection?.source ?? '',
-          startOffset: selection?.startOffset ?? 0,
-          endOffset: selection?.endOffset ?? 0,
-          revision: state.workspace.sourceRevision
-        })))
-      }).catch((error: unknown) => {
-        if (cancelled) return
-        fontScannedSessionRef.current = null
-        attempts += 1
-        // FontBook 暂不可用：下拉退回静态兜底表，稍后重试；不阻断编辑。
-        if (attempts < 5) retryTimer = setTimeout(scan, 1000 * attempts)
-      })
+      void (async () => {
+        try {
+          const fontApi = window.tylina?.typestoryFonts
+          if (!fontApi) throw new Error('字体服务不可用')
+          const [system, resource] = await Promise.all([
+            fontApi.scan(),
+            // 直接走语言服务 client 的只读资源命令：不触发文档同步 / 重编译。
+            languageServiceSession.client.executeCommand({ command: 'tinymist.getResources', args: ['/fonts'] })
+          ])
+          if (cancelled) return
+          if (!system.ok) throw new Error(system.error ?? '字体服务不可用')
+          const compiler = normalizeFontResource(resource).map((family) => family.name).filter(Boolean)
+          const names = alignTypeStoryFontFamilies(system.families, compiler)
+          if (names.length === 0) throw new Error('系统字体与编译器 FontBook 没有可用交集')
+          fontFamiliesRef.current = names
+          fontServiceStatusRef.current = 'ready'
+          fontNoticeRef.current = ''
+          fontScanRef.current = { files: system.files, directories: system.directories.length }
+          fontScannedSessionRef.current = languageServiceSession
+          publishFontState()
+        } catch {
+          if (cancelled) return
+          fontFamiliesRef.current = []
+          fontServiceStatusRef.current = 'unavailable'
+          fontNoticeRef.current = '字体服务不可用'
+          fontScanRef.current = { files: 0, directories: 0 }
+          fontScannedSessionRef.current = null
+          attempts += 1
+          publishFontState()
+          // 仅重试当前会话；失败状态始终明确可见，绝不回退静态五项。
+          if (attempts < 5) retryTimer = setTimeout(scan, 1000 * attempts)
+        }
+      })()
     }
     scan()
     return () => {
@@ -265,6 +291,21 @@ export function useTypeStoryRibbon({
     }
 
     const applyPureSyntax = async (command: TypeStoryRibbonCommand): Promise<boolean> => {
+      if (command.kind === 'setFontFamily') {
+        const requested = command.value?.trim() ?? ''
+        const available = fontFamiliesRef.current.some(
+          (family) => family.toLocaleLowerCase() === requested.toLocaleLowerCase()
+        )
+        if (fontServiceStatusRef.current !== 'ready' || !available) {
+          // 规范化 → 列表核对 → 拒绝写补丁：不存在的字体不进入源码、不污染 preamble / 撤销栈。
+          fontNoticeRef.current = fontServiceStatusRef.current !== 'ready'
+            ? '字体服务不可用'
+            : `字体“${requested}”在当前电脑或编译器中不可用，未修改文档`
+          publish()
+          return false
+        }
+        fontNoticeRef.current = ''
+      }
       if (!documentIntelligence) return false
       const state = editorStateRef.current
       const repository = editorSourceRuntimeRef.current.repository

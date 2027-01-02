@@ -143,8 +143,15 @@ export interface TypeStoryRibbonState {
   selectionStart: number
   selectionEnd: number
   snippet: string
-  /** 本机 FontBook（Tinymist getResources(/fonts)）真实字体族；缺省时下拉退回 FONT_FAMILIES 静态表。 */
+  /** 当前会话扫描到的本机字体，并与编译器 FontBook 精确对齐；空数组不表示可回退静态表。 */
   fontFamilies?: string[]
+  /** 字体服务状态；不可用时 UI 必须显示中文提示，不得展示静态兜底列表。 */
+  fontServiceStatus?: 'ready' | 'unavailable'
+  /** 最近一次字体命令的中文提示（例如字体不在当前机器与 FontBook 的交集中）。 */
+  fontNotice?: string
+  /** 当前会话扫描的字体文件数 / 可读目录数，仅作诊断。 */
+  fontScanFiles?: number
+  fontScanDirectories?: number
   /** 光标位于 `#image(...)` 参数内时的宽度参数（从源码反查）；不在图片内为空串。 */
   imageWidth: string
   /** 光标位于 `#table(...)` 内时的列宽分布（equal / first-wide / last-wide / custom）。 */
@@ -172,15 +179,6 @@ export interface TypeStoryRibbonApi {
   publishState(state: TypeStoryRibbonState): void
   onState(handler: (state: TypeStoryRibbonState) => void): () => void
 }
-
-/** 静态兜底表：FontBook 尚未返回时的占位选项；不是字体数据源。 */
-export const FONT_FAMILIES = [
-  'New Byzantine',
-  'Noto Serif CJK SC',
-  'Noto Sans CJK SC',
-  'Linux Libertine',
-  'Source Han Sans SC'
-] as const
 
 export const FONT_SIZES = [
   '10pt', '11pt', '12pt', '14pt', '16pt', '18pt', '20pt', '24pt', '28pt', '36pt'
@@ -228,7 +226,6 @@ export const PAGE_MARGINS = ['14pt', '24pt', '36pt'] as const
 export const PAGE_LAYOUTS = ['a4', 'a4-landscape', 'us-letter'] as const
 
 const VALUE_ALLOWLISTS: Partial<Record<TypeStoryRibbonCommandKind, readonly string[]>> = {
-  setFontFamily: FONT_FAMILIES,
   setFontSize: FONT_SIZES,
   setFontWeight: FONT_WEIGHTS,
   setTextAlign: TEXT_ALIGNMENTS,

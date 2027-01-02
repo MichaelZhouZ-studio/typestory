@@ -7,7 +7,6 @@
  */
 import { useEffect, useState, type ReactElement } from 'react'
 import {
-  FONT_FAMILIES,
   FONT_SIZES,
   FONT_WEIGHTS,
   LINE_SPACINGS,
@@ -175,6 +174,93 @@ function ToolSelect({
   )
 }
 
+function FontCombobox({ state }: { state: TypeStoryRibbonState }): ReactElement {
+  const [query, setQuery] = useState('')
+  const [open, setOpen] = useState(false)
+  const [activeIndex, setActiveIndex] = useState(0)
+  const families = state.fontFamilies ?? []
+  const normalizedQuery = query.trim().toLocaleLowerCase()
+  const visible = normalizedQuery
+    ? families.filter((family) => family.toLocaleLowerCase().includes(normalizedQuery))
+    : families
+  const unavailable = state.fontServiceStatus !== 'ready'
+  const listboxId = 'ts-font-family-listbox'
+  const select = (family: string): void => {
+    setQuery(family)
+    setOpen(false)
+    execute({ kind: 'setFontFamily', value: family })
+  }
+  return (
+    <div
+      className="tsFontCombobox"
+      data-testid="ts-cmd-font-family"
+      data-atom="typestory-font-combobox"
+      data-state-value={state.fontFamily}
+      data-font-service={state.fontServiceStatus ?? 'unavailable'}
+    >
+      <input
+        type="text"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={open && !unavailable}
+        aria-controls={listboxId}
+        aria-activedescendant={open && visible[activeIndex] ? `ts-font-option-${activeIndex}` : undefined}
+        aria-label="字体"
+        aria-describedby={unavailable || state.fontNotice ? 'ts-font-service-status' : undefined}
+        data-testid="ts-cmd-font-family-search"
+        data-font-count={families.length}
+        data-visible-count={visible.length}
+        disabled={unavailable}
+        placeholder={unavailable ? '字体' : `搜索 ${families.length} 个本机字体…`}
+        value={open ? query : state.fontFamily || query}
+        onFocus={() => { setQuery(''); setActiveIndex(0); setOpen(true) }}
+        onBlur={() => setOpen(false)}
+        onChange={(event) => { setQuery(event.target.value); setActiveIndex(0); setOpen(true) }}
+        onKeyDown={(event) => {
+          if (unavailable) return
+          if (event.key === 'ArrowDown') {
+            event.preventDefault()
+            setOpen(true)
+            setActiveIndex((index) => Math.min(index + 1, Math.max(visible.length - 1, 0)))
+          } else if (event.key === 'ArrowUp') {
+            event.preventDefault()
+            setActiveIndex((index) => Math.max(index - 1, 0))
+          } else if (event.key === 'Enter' && open && visible[activeIndex]) {
+            event.preventDefault()
+            select(visible[activeIndex])
+          } else if (event.key === 'Escape') {
+            setOpen(false)
+          }
+        }}
+      />
+      {open && !unavailable && (
+        <ul id={listboxId} role="listbox" aria-label="本机字体" className="tsFontComboboxList">
+          {visible.map((family, index) => (
+            <li
+              key={family}
+              id={`ts-font-option-${index}`}
+              role="option"
+              aria-selected={family === state.fontFamily}
+              data-testid="ts-font-option"
+              data-value={family}
+              className={index === activeIndex ? 'tsFontComboboxOption tsFontComboboxOptionActive' : 'tsFontComboboxOption'}
+              onMouseDown={(event) => { event.preventDefault(); select(family) }}
+            >
+              {family}
+            </li>
+          ))}
+          {visible.length === 0 && <li className="tsFontComboboxEmpty">没有匹配的本机字体</li>}
+        </ul>
+      )}
+      {(unavailable || state.fontNotice) && (
+        <span id="ts-font-service-status" role="status" className="tsFontServiceStatus" data-testid="ts-font-service-status">
+          {state.fontNotice || '字体服务不可用'}
+        </span>
+      )}
+    </div>
+  )
+}
+
 export function RibbonHomeControls({ group }: { group: string }): ReactElement | null {
   const [state, setState] = useState<TypeStoryRibbonState>(EMPTY_STATE)
 
@@ -184,14 +270,7 @@ export function RibbonHomeControls({ group }: { group: string }): ReactElement |
     return ribbon.onState((next) => setState(next))
   }, [])
 
-  const [fontQuery, setFontQuery] = useState('')
   const active = new Set(state.activeCommands)
-  // 真实本机 FontBook 优先；尚未回填时退回静态兜底表。
-  const allFontFamilies = state.fontFamilies && state.fontFamilies.length > 0 ? state.fontFamilies : FONT_FAMILIES
-  const query = fontQuery.trim().toLowerCase()
-  const fontFamilies = query
-    ? allFontFamilies.filter((family) => family.toLowerCase().includes(query))
-    : allFontFamilies
 
   if (group === '剪贴板') {
     return (
@@ -215,18 +294,7 @@ export function RibbonHomeControls({ group }: { group: string }): ReactElement |
     return (
       <div className="tsRibbonControls" data-testid="ts-group-controls-字体">
         <div className="tsRibbonRow">
-          <label className="tsRibbonFontSearch">
-            <span>搜索字体</span>
-            <input type="search" data-testid="ts-cmd-font-family-search" data-atom="typestory-combobox-filter"
-              data-font-count={allFontFamilies.length} data-visible-count={fontFamilies.length}
-              aria-label="搜索本机已安装字体" placeholder={`搜索 ${allFontFamilies.length} 个本机字体…`}
-              value={fontQuery} onChange={(event) => setFontQuery(event.target.value)} />
-          </label>
-          <ToolSelect
-            testId="ts-cmd-font-family" label="字体" value={state.fontFamily}
-            options={fontFamilies.map((family) => ({ value: family, label: family }))}
-            onSelect={(value) => execute({ kind: 'setFontFamily', value })}
-          />
+          <FontCombobox state={state} />
           <ToolSelect
             testId="ts-cmd-font-size" label="字号" value={state.fontSize}
             options={FONT_SIZES.map((size) => ({ value: size, label: size }))}

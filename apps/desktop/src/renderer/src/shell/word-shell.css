@@ -1,0 +1,638 @@
+/* v0.1.6 P0-2A：搜索与选择是同一个可搜索 Combobox；没有第二控件，也没有静态字体表。 */
+.tsFontCombobox {
+  position: relative;
+  width: 168px;
+  min-width: 168px;
+}
+
+.tsFontCombobox input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 24px;
+  padding: 0 var(--ts-space-2);
+  border: 1px solid var(--ts-border);
+  border-radius: var(--ts-radius-xs);
+  background: var(--ts-card);
+  color: var(--ts-foreground);
+  font: inherit;
+  font-size: var(--ts-text-xs);
+}
+
+.tsFontCombobox input:hover:not(:disabled) {
+  border-color: var(--ts-accent);
+  background: var(--ts-hover, var(--ts-card));
+}
+
+.tsFontCombobox input:focus-visible {
+  outline: 2px solid var(--ts-accent);
+  outline-offset: 1px;
+  border-color: var(--ts-accent);
+}
+
+.tsFontCombobox input:disabled {
+  color: var(--ts-muted-foreground);
+  background: var(--ts-surface-2);
+  cursor: not-allowed;
+}
+
+.tsFontComboboxList {
+  position: absolute;
+  z-index: 60;
+  top: 26px;
+  left: 0;
+  width: 100%;
+  max-height: 240px;
+  margin: 0;
+  padding: 2px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--ts-border);
+  border-radius: var(--ts-radius-sm);
+  background: var(--ts-popover);
+  color: var(--ts-popover-foreground);
+  box-shadow: var(--ts-shadow-raised);
+}
+
+.tsFontComboboxOption,
+.tsFontComboboxEmpty {
+  min-height: 24px;
+  padding: 4px var(--ts-space-2);
+  font-size: var(--ts-text-xs);
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.tsFontComboboxOption:hover,
+.tsFontComboboxOptionActive {
+  background: var(--ts-accent);
+  color: var(--ts-accent-foreground);
+}
+
+.tsFontComboboxOption[aria-selected='true'] {
+  font-weight: var(--ts-weight-semibold);
+}
+
+.tsFontComboboxEmpty {
+  color: var(--ts-muted-foreground);
+}
+
+.tsFontServiceStatus {
+  position: absolute;
+  z-index: 61;
+  top: 26px;
+  left: 0;
+  width: max-content;
+  max-width: 240px;
+  padding: 3px var(--ts-space-2);
+  border: 1px solid var(--ts-border);
+  border-radius: var(--ts-radius-xs);
+  background: var(--ts-popover);
+  color: var(--ts-popover-foreground);
+  font-size: var(--ts-text-xs);
+  line-height: 16px;
+  pointer-events: none;
+}
+
+html[data-skin='classic'] .tsFontCombobox input,
+html[data-skin='classic'] .tsFontComboboxList,
+html[data-skin='classic'] .tsFontServiceStatus {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* ---- v0.1.6 Word 外壳：标题栏 / 快速访问 / 选项卡 / Ribbon / 状态栏 ---- */
+.tsTitlebar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--ts-space-2);
+  height: 46px;
+  padding: 0 var(--ts-space-3);
+  background: var(--ts-surface-1);
+  border-bottom: 1px solid var(--ts-border-subtle);
+  user-select: none;
+}
+
+.tsTitlebarBrand {
+  display: inline-flex;
+  width: 22px;
+  height: 22px;
+}
+
+.tsTitlebarBrand svg {
+  width: 22px;
+  height: 22px;
+}
+
+.tsQuickAccess {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.tsQuickButton {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--ts-radius-xs);
+  background: transparent;
+  color: var(--ts-foreground);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tsQuickButton:hover {
+  background: var(--ts-surface-3);
+}
+
+.tsQuickButton:active {
+  background: var(--ts-accent);
+  color: var(--ts-accent-foreground);
+}
+
+.tsQuickButton:focus-visible,
+.tsBackstageBack:focus-visible,
+.tsBackstageItem:focus-visible,
+.tsBackstageAction:focus-visible,
+.tsBackstagePrimary:focus-visible,
+.tsSettingsOption:focus-visible {
+  outline: 2px solid var(--ts-ring);
+  outline-offset: 1px;
+}
+
+.tsDocumentTitle {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ts-space-2);
+  min-width: 0;
+  margin-left: var(--ts-space-2);
+  font-size: var(--ts-text-sm);
+}
+
+.tsDocumentTitle strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--ts-weight-medium);
+}
+
+.tsDocumentTitle span {
+  color: var(--ts-muted-foreground);
+  font-size: var(--ts-text-xs);
+  white-space: nowrap;
+}
+
+.tsTitlebar > .tsWordControl-field {
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  width: 320px;
+  min-width: 320px;
+  height: 30px;
+  transform: translateX(-50%);
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: var(--ts-space-2);
+  border: 1px solid var(--ts-border-subtle);
+  border-radius: var(--ts-radius-xs);
+  background: var(--ts-card);
+}
+
+.tsTitlebar > .tsWordControl-field .tsWordControlIcon {
+  display: none;
+}
+
+.tsTitlebar > .tsWordControl-field .tsWordControlChevron {
+  position: static;
+  margin-left: auto;
+}
+
+.tsTitlebarProduct {
+  margin-left: auto;
+  color: var(--ts-muted-foreground);
+  font-size: var(--ts-text-xs);
+  white-space: nowrap;
+}
+
+.tsRibbonTabs {
+  height: 46px;
+  padding: 6px var(--ts-space-3) 0;
+  gap: 2px;
+  box-sizing: border-box;
+}
+
+.tsRibbonTab {
+  min-width: 56px;
+  height: 32px;
+  padding: 0 var(--ts-space-3);
+  border-radius: var(--ts-radius-xs) var(--ts-radius-xs) 0 0;
+}
+
+.tsRibbonTabFile {
+  margin-right: var(--ts-space-2);
+}
+
+.tsContextTabs {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ts-space-2);
+  margin-left: var(--ts-space-3);
+  color: var(--ts-primary);
+  font-size: var(--ts-text-sm);
+}
+
+.tsContextTabs span {
+  padding: 4px 6px;
+  border-bottom: 2px solid var(--ts-primary);
+  opacity: 0.6;
+}
+
+.tsRibbonBody {
+  align-items: stretch;
+  gap: 0;
+  min-height: 132px;
+  padding: 6px var(--ts-space-2) 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  box-sizing: border-box;
+}
+
+.tsRibbonGroup {
+  flex: 0 0 auto;
+  min-width: 72px;
+  padding: 0 var(--ts-space-2) 4px;
+  gap: 2px;
+  border-right: 1px solid var(--ts-border-subtle);
+}
+
+.tsRibbonGroupContent {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 96px;
+}
+
+.tsRibbonGroupContent > .tsRibbonControls {
+  flex-direction: column;
+  align-items: flex-start;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.tsRibbonGroupLabel {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.tsWordPlaceholderRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.tsWordControl {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  box-sizing: border-box;
+  color: var(--ts-muted-foreground);
+  opacity: 0.62;
+  cursor: default;
+  pointer-events: none;
+  user-select: none;
+}
+
+.tsWordControl-large {
+  width: 64px;
+  height: 76px;
+  padding: 4px 2px;
+}
+
+.tsWordControl-small {
+  width: 48px;
+  height: 48px;
+  padding: 3px 2px;
+}
+
+.tsWordControl-dropdown,
+.tsWordControl-field {
+  width: 120px;
+  height: 48px;
+  padding: 4px var(--ts-space-2);
+  align-items: flex-start;
+}
+
+.tsWordControlIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 18px;
+}
+
+.tsWordControlLabel {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--ts-text-xs);
+  line-height: 14px;
+}
+
+.tsWordControlChevron {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  font-size: 10px;
+}
+
+.tsStatusBar {
+  display: flex;
+  align-items: center;
+  gap: var(--ts-space-2);
+  height: 24px;
+  padding: 0 var(--ts-space-3);
+  border-top: 1px solid var(--ts-border-subtle);
+  background: var(--ts-surface-1);
+  overflow: hidden;
+}
+
+.tsStatusBar .tsWordControl {
+  flex-direction: row;
+  width: auto;
+  height: 22px;
+  padding: 0 var(--ts-space-1);
+  gap: 4px;
+}
+
+.tsStatusBar .tsWordControlIcon {
+  display: none;
+}
+
+.tsStatusBar .tsWordControlChevron {
+  position: static;
+}
+
+/* ---- v0.1.6 Backstage：导航 + 单页内容 ---- */
+.tsBackstage {
+  background: var(--ts-card);
+  backdrop-filter: none;
+}
+
+.tsBackstagePanel {
+  display: grid;
+  grid-template-columns: 184px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: var(--ts-card);
+}
+
+.tsBackstageNav {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--ts-space-3) var(--ts-space-2);
+  border-right: 1px solid var(--ts-border-subtle);
+  background: var(--ts-surface-1);
+  overflow-y: auto;
+}
+
+.tsBackstageBack {
+  appearance: none;
+  width: 36px;
+  height: 36px;
+  margin-bottom: var(--ts-space-3);
+  border: 1px solid var(--ts-border-subtle);
+  border-radius: var(--ts-radius-full);
+  background: var(--ts-card);
+  color: var(--ts-foreground);
+  font-size: var(--ts-text-lg);
+  cursor: pointer;
+}
+
+.tsBackstageBack:hover {
+  background: var(--ts-surface-3);
+}
+
+.tsBackstageItem {
+  min-height: 40px;
+  padding: 0 var(--ts-space-3);
+  border: 1px solid transparent;
+  border-radius: var(--ts-radius-xs);
+  font-size: var(--ts-text-sm);
+}
+
+.tsBackstageActionNav {
+  width: 100%;
+  appearance: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tsBackstageActionNav[aria-current='page'] {
+  background: var(--ts-accent);
+  color: var(--ts-accent-foreground);
+  border-color: var(--ts-border);
+}
+
+.tsBackstageNavSpacer {
+  flex: 1 1 auto;
+}
+
+.tsBackstageVersion {
+  padding: var(--ts-space-2);
+  color: var(--ts-muted-foreground);
+  font-size: var(--ts-text-xs);
+}
+
+.tsBackstagePages {
+  grid-column: 2;
+  grid-row: 1;
+  display: block;
+  min-width: 0;
+  overflow: auto;
+}
+
+.tsBackstagePage {
+  display: block;
+  min-height: 100%;
+  padding: var(--ts-space-6);
+  border: 0;
+  border-radius: 0;
+  background: var(--ts-card);
+}
+
+.tsBackstagePageHeader h2 {
+  font-size: var(--ts-text-xl);
+}
+
+.tsBackstagePageHeader p {
+  font-size: var(--ts-text-sm);
+}
+
+.tsBackstageInfoGrid,
+.tsBackstageColumns {
+  display: grid;
+  grid-template-columns: minmax(260px, 390px) minmax(0, 1fr);
+  gap: var(--ts-space-6);
+  margin-top: var(--ts-space-5);
+}
+
+.tsBackstageActionList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ts-space-2);
+}
+
+.tsBackstageActionList > .tsWordControl {
+  width: 100%;
+  height: 64px;
+  align-items: flex-start;
+  padding: var(--ts-space-3);
+  border: 1px solid var(--ts-border-subtle);
+  border-radius: var(--ts-radius-xs);
+  background: var(--ts-surface-2);
+}
+
+.tsBackstagePropertiesPanel,
+.tsBackstageExportDetail,
+.tsBackstageSaveForm,
+.tsBackstageTypeGrid {
+  min-width: 0;
+}
+
+.tsBackstagePropertiesPanel h3,
+.tsBackstageExportDetail h3 {
+  margin: 0 0 var(--ts-space-3);
+  font-size: var(--ts-text-md);
+}
+
+.tsBackstageExportDetail ul {
+  margin: 0 0 var(--ts-space-4);
+  padding-left: var(--ts-space-5);
+  color: var(--ts-muted-foreground);
+  line-height: var(--ts-leading-normal);
+}
+
+.tsBackstageField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: var(--ts-space-3);
+  padding: var(--ts-space-2) var(--ts-space-3);
+  border: 1px solid var(--ts-border-subtle);
+  border-radius: var(--ts-radius-xs);
+  background: var(--ts-surface-1);
+}
+
+.tsBackstageField span {
+  color: var(--ts-muted-foreground);
+  font-size: var(--ts-text-xs);
+}
+
+.tsBackstagePrimary {
+  appearance: none;
+  min-width: 96px;
+  height: 36px;
+  padding: 0 var(--ts-space-4);
+  border: 1px solid var(--ts-primary);
+  border-radius: var(--ts-radius-xs);
+  background: var(--ts-primary);
+  color: var(--ts-primary-foreground);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tsBackstagePrimary:hover {
+  filter: brightness(1.08);
+}
+
+.tsBackstageActionSelected {
+  border-color: var(--ts-primary);
+  box-shadow: inset 3px 0 0 var(--ts-primary);
+}
+
+.tsBackstageTypeCard {
+  width: min(420px, 100%);
+  min-height: 64px;
+}
+
+.tsBackstageHint {
+  grid-column: 2;
+  grid-row: 2;
+  margin: 0;
+  padding: var(--ts-space-2) var(--ts-space-6);
+  border-top: 1px solid var(--ts-border-subtle);
+  border-radius: 0;
+  background: var(--ts-surface-1);
+  font-size: var(--ts-text-xs);
+}
+
+.tsSettingsPage {
+  max-width: 760px;
+}
+
+.tsSettingsGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--ts-space-2);
+  margin-top: var(--ts-space-4);
+}
+
+.tsSettingsLabel {
+  width: 96px;
+  color: var(--ts-muted-foreground);
+  font-size: var(--ts-text-sm);
+}
+
+.tsSettingsOption {
+  appearance: none;
+  min-width: 88px;
+  height: 32px;
+  padding: 0 var(--ts-space-3);
+  border: 1px solid var(--ts-border);
+  border-radius: var(--ts-radius-xs);
+  background: var(--ts-card);
+  color: var(--ts-foreground);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tsSettingsOption:hover {
+  background: var(--ts-surface-3);
+}
+
+.tsSettingsOption:active {
+  background: var(--ts-accent);
+  color: var(--ts-accent-foreground);
+}
+
+.tsSettingsOption[aria-pressed='true'] {
+  background: var(--ts-primary);
+  border-color: var(--ts-primary);
+  color: var(--ts-primary-foreground);
+}
+
+html[data-skin='classic'] .tsQuickButton,
+html[data-skin='classic'] .tsRibbonTab,
+html[data-skin='classic'] .tsWordControl,
+html[data-skin='classic'] .tsBackstageBack,
+html[data-skin='classic'] .tsBackstageItem,
+html[data-skin='classic'] .tsBackstageField,
+html[data-skin='classic'] .tsBackstagePrimary,
+html[data-skin='classic'] .tsSettingsOption {
+  border-radius: 0;
+  box-shadow: none;
+}
