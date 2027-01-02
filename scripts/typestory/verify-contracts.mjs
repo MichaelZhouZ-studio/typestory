@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { verifyRebuildAtoms } from './verify-rebuild-atoms.mjs'
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const failures = []
@@ -56,6 +57,8 @@ check('required docs exist', () => {
     'docs/prompts/v0.1.0.md',
     'docs/prompts/v0.1.1.md',
     'docs/prompts/v0.1.2.md',
+    'docs/prompts/v0.1.6-rebuild.md',
+    'docs/rebuild-atoms.md',
     'docs/ui-atoms.md',
     'docs/word-exclusions.md',
     'docs/backstage-slots.md',
@@ -658,6 +661,15 @@ check('v0.1.5 stage one: four isolated atoms whitelisted, base parts reused, tab
     if (!audit.includes(id)) throw new Error(`Legacy Audit missing ${id}`)
   }
   return '4 atoms whitelisted; base nav/thumbnail/shortcut/diagnostic parts reused; 7 tabs unchanged; audit 56 rows (29+12+5+3+7)'
+})
+
+// ---- v0.1.6 step 1: full reference/base atom decomposition ----
+
+check('v0.1.6 rebuild atoms: README 30/30, full fields and auditable sources', () => {
+  const result = verifyRebuildAtoms()
+  const step0 = read('docs/reports/v0.1.6-step0.md')
+  mustInclude(step0, ['minimax-m4', 'MiniMax-M4 非 flash / 轻量档', '[rebuild-atoms:sample] PASS', 'D 盘零写入'], 'v0.1.6 step0 report')
+  return `atoms=${result.atoms} (30 README + 50 Tylina + 4 package + 28 existing); fields=${result.fields}/12; README=${result.readmeCoverage}; sources=${result.sources}/${result.atoms}`
 })
 
 if (failures.length) {
