@@ -76,7 +76,7 @@ test('feature registry: v0.1.5 atoms are whitelisted from isolated, consistency 
   const registry = await bundle('packages/editor-host/src/typestory-feature-registry.ts', 'feature-registry.mjs')
   const summary = registry.assertFeatureRegistryConsistency()
   assert.equal(summary.ok, true, `violations: ${summary.violations.join('; ')}`)
-  assert.equal(summary.enabled, 14)
+  assert.equal(summary.enabled, 17)
   assert.equal(summary.isolated, 11)
   for (const id of ['navigation-pane-outline', 'page-thumbnails', 'standard-keyboard-shortcuts', 'rich-diagnostic-notice']) {
     assert.equal(registry.isFeatureEnabled(id), true, `${id} must be enabled`)
@@ -86,5 +86,5 @@ test('feature registry: v0.1.5 atoms are whitelisted from isolated, consistency 
     assert.equal(atom.owner, 'v0.1.5')
     assert.ok(atom.mountPoints.length >= 2)
   }
-  assert.equal(registry.TYPESTORY_FEATURE_ATOMS.length, 25)
+  assert.equal(registry.TYPESTORY_FEATURE_ATOMS.length, 28)
 })

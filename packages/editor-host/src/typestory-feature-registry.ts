@@ -25,6 +25,9 @@ export type TypeStoryFeatureId =
   | 'page-thumbnails'
   | 'standard-keyboard-shortcuts'
   | 'rich-diagnostic-notice'
+  | 'clipboard-actions'
+  | 'find-replace'
+  | 'export-dialog-slot'
   | 'ai-assistant'
   | 'split-source-surface'
   | 'workspace-sidebar'
@@ -66,7 +69,11 @@ export const TYPESTORY_FEATURE_WHITELIST: readonly TypeStoryFeatureId[] = [
   'navigation-pane-outline',
   'page-thumbnails',
   'standard-keyboard-shortcuts',
-  'rich-diagnostic-notice'
+  'rich-diagnostic-notice',
+  // v0.1.5 阶段二：编辑动作层（复制粘贴保格式 / 查找替换 / 导出收口）。
+  'clipboard-actions',
+  'find-replace',
+  'export-dialog-slot'
 ]
 
 const WHITELIST_SET: ReadonlySet<string> = new Set(TYPESTORY_FEATURE_WHITELIST)
@@ -181,6 +188,27 @@ export const TYPESTORY_FEATURE_ATOMS: readonly FeatureAtom[] = [
     mountPoints: ['app-surface:compile-notice', 'editor:compile-status'],
     status: 'enabled', rationale: '①③④：只把编译错误文本翻译成可读中文（纯函数），保留上一帧与可继续输入；不改编译通路、不引入第二模型',
     owner: 'v0.1.5', prerequisites: '隔离登记 → 白名单批准（本轮完成）', dependencies: 'typst-compile-preview', removalImpact: '退回原始英文错误串'
+  },
+  {
+    id: 'clipboard-actions', label: '剪贴板按钮（粘贴 / 剪切 / 复制，保格式）',
+    source: 'packages/editor/src/clipboard/controller.ts:1; apps/desktop/src/renderer/src/shell/RibbonHomeControls.tsx:51',
+    mountPoints: ['main-ribbon:clipboard', 'editor:system-clipboard', 'ipc:content-import-read-clipboard'],
+    status: 'enabled', rationale: '①②③④：复用底座剪贴板控制器与自有 MIME Typst 源通路（不建第二剪贴板模型）；Word 剪贴板组范式；外部纯文本粘贴降级为转义文本；基础编辑必需',
+    owner: 'v0.1.5', prerequisites: '底座剪贴板控制器（既有）', dependencies: 'document-editing-core', removalImpact: '退回仅 Ctrl+X/C/V 原生事件通路'
+  },
+  {
+    id: 'find-replace', label: '查找替换面板（替换落语法补丁）',
+    source: 'packages/editor/src/document/find/use-document-find.ts:1; packages/editor/src/document/find/ui.tsx:1; packages/editor/src/App.tsx:applyDocumentFindReplace',
+    mountPoints: ['document-pane:find-panel', 'preview-pane:find-panel', 'shortcut:ctrl+f', 'shortcut:ctrl+h'],
+    status: 'enabled', rationale: '①②③④：复用底座 useDocumentFind 与唯一 SourceCommandPlan 通路（validate → apply，含陈旧偏移防护）；Word「查找和替换」面板范式，不把源码面板当界面；正则 / 全字匹配按判据④归不能实现清单；基础编辑必需',
+    owner: 'v0.1.5', prerequisites: '底座查找面板（既有）', dependencies: 'document-editing-core', removalImpact: '退回仅查找（底座），替换不可用'
+  },
+  {
+    id: 'export-dialog-slot', label: '导出对话框槽位（Backstage 导出点亮 + 覆盖保护）',
+    source: 'apps/desktop/src/renderer/src/shell/ShellSkeleton.tsx:1; packages/editor/src/export/tool-ui.tsx:1; apps/desktop/src/main/export/service.ts:resolveNonClobberPath',
+    mountPoints: ['backstage:export:create-pdf-xps', 'editor:export-tool-modal', 'main:export-service'],
+    status: 'enabled', rationale: '①②③④：复用既有导出对话框与执行通路（不改内核、不新增格式）；Word「创建 PDF/XPS」范式，Backstage 随之关闭；快速导出自动序号不静默覆盖；草稿映射不污染原 .typk',
+    owner: 'v0.1.5', prerequisites: '导出服务（既有）', dependencies: 'typst-compile-preview', removalImpact: '导出槽位退回占位，底层导出通路保留'
   },
   {
     id: 'ai-assistant', label: 'AI 对话侧栏 / 魔法星入口',

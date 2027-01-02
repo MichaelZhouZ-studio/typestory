@@ -18,7 +18,7 @@ Backstage（文件选项卡之后的全屏面板）在本轮只摆**位置骨架
 | 另存为 | 文件名 | v0.1.3 | 随 `.typk` 保存回写同一文件 | 骨架占位 |
 | 另存为 | 文件类型下拉 | v0.1.3（`.typk`）；`Word 文档 (*.docx)` → v0.1.6 | v0.1.4 不能实现清单给出其余类型理由 | 骨架占位 |
 | 另存为 | 保存 | v0.1.3 | 单文件原子替换 | 骨架占位 |
-| 导出 | 创建 PDF/XPS 文档 | PDF：v0.1.2 可点亮（PDF 能力自 v0.1.0 保留）；XPS：v0.1.4 不能实现清单 | XPS 于 Typst 无原生目标 | 骨架占位（本轮不点亮） |
+| 导出 | 创建 PDF/XPS 文档 | **v0.1.5 点亮**（阶段二导出体验收口）：打开既有导出对话框（`openExportTool` 经 Ribbon 唯一命令通路 → `ExportToolModal`）；Word 范式：Backstage 随之关闭；快速导出自动序号不静默覆盖，草稿映射不污染原 `.typk` | XPS 仍在 v0.1.4 不能实现清单；显式目标路径的覆盖确认由系统对话框承担，`nativeDialogVerified=false` 人工项如实保留 | **已点亮（data-owner v0.1.5）** |
 | 导出 | 更改文件类型 | v0.1.6 | docx 导出为交换格式，非编辑格式 | 骨架占位 |
 | 更改文件类型 | 文档文件类型（`Word 文档 (*.docx)`） | v0.1.6 | ①需要 docx 转换器；③仅作导出交换 | 骨架占位 |
 | 更改文件类型 | 其他文件类型（`.doc` / `.odt` / `.dotx` / `.rtf` / `.mht` / 纯文本 / `.xps`） | v0.1.4 不能实现清单 | ①Typst 无这些目标；③不得引入第二富文本模型硬做 | 骨架占位 |
@@ -63,7 +63,7 @@ Backstage（文件选项卡之后的全屏面板）在本轮只摆**位置骨架
 | 另存为 | 文件类型 | **已点亮**（唯一 `.typk` 选项，无假类型） | `ts-backstage-action-save-as-file-type` |
 | 另存为 | 保存 | **已点亮**（原子写回同一 `.typk`） | `ts-backstage-action-save-as-save` → `typestoryPackage.save()` + 写后读回校验 |
 | 更改文件类型 | 另存为 | **已点亮**（另存为 `.typk`） | `ts-backstage-action-change-type-save-as` → `pickSaveAs()` + `saveAs()` |
-| 信息其余 4 项 / 导出 2 项 / 更改文件类型 2 项 | — | 仍 `aria-disabled` 占位、`data-owner` 不变 | E2E `backstage={placeholders:6, unownedFunctionalButtons:0, slots:8, slotsWithoutOwner:0, litSlots:5, pages:4}` |
+| 信息其余 4 项 / 导出更改文件类型 1 项 / 更改文件类型 2 项 | — | 仍 `aria-disabled` 占位、`data-owner` 不变（v0.1.5 点亮导出「创建 PDF/XPS 文档」后：`placeholders:6, unownedFunctionalButtons:0, slots:7, slotsWithoutOwner:0, litSlots:6, pages:4`） | E2E backstage 断言同步（`electron-runtime-e2e.mjs`） |
 
 **资料资产两项复核（v0.1.3）**：内置 AI 对话框 / API 接口仍为「资料已登记 · 未实现」，无空壳命令、占位 API、隐藏假入口、新依赖、密钥或网络请求配置。
 

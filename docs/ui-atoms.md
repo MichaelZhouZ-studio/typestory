@@ -156,3 +156,22 @@ Verdict key: **A** = attach to existing atom; **B** = fix data source; **C** = s
 - 「无参考自生成且未挂接原子、台账无原因」= **0**。
 - 未重做 `TypeStoryRibbonCommand` 通路、未重写纯函数语法变换（`typestory-ribbon-syntax.ts`）、未改按钮态反查（`inspectTypstTextContext`）；v0.1.5 新增的按钮态字段 `navigationPaneVisible` / `navigationPaneView` 由既有 `publishState` 回送并在 `RibbonViewControls` 以 `aria-pressed` 回显。
 - 新增 3 个控件只在既有「视图」选项卡的「显示」分组内，**不新增选项卡、不改七个选项卡名称与顺序**；「视图模式」分组仍为占位（归属 v0.2.0 特色线演示互通）。
+
+## v0.1.5 阶段二 · Legacy Audit 扩展（50–56，编辑动作层）
+
+| # | 控件 / 呈现 | 来源参照 | 数据 / 命令通路 | 复用判据 | 复用说明 | 结论 |
+|---|---|---|---|---|---|---|
+| 50 | `ts-cmd-paste`（开始 → 剪贴板） | Word 剪贴板组范式 | `pasteClipboard` dispatch → 底座 `clipboardController.paste({ mode:'smart' })`；主进程 `contentImport.readClipboard` 全负载（自有 MIME 携带 Typst 源） | **A** | 复用既有剪贴板控制器与 IPC 原子，无第二剪贴板模型 | **Reused** |
+| 51 | `ts-cmd-cut`（开始 → 剪贴板） | 同上 | `cutSelection` dispatch → 底座 `cutDocumentSelection()` | **A** | 同上 | **Reused** |
+| 52 | `ts-cmd-copy`（开始 → 剪贴板） | 同上 | `copySelection` dispatch → 底座 `copyDocumentSelection()` | **A** | 同上 | **Reused** |
+| 53 | 替换行 + `ts-find-replace-input` / `ts-find-replace-one` / `ts-find-replace-all`（编辑面查找面板） | Word「查找和替换」对话框范式（面板内替换行，非 Ribbon 按钮） | `replaceAll` / `replaceOne` → 宿主回调 `applyDocumentFindReplace` → `validateDocumentSourceCommandCandidate → applySourceCommandPlanPreservingSelection` | **A**（通路复用）/ self-built 展示层（Accepted exception: presentation only） | 复用底座 `useDocumentFind` + 唯一语法补丁通路；陈旧偏移防护（替换前校验目标原文） | **Reused** |
+| 54 | `ts-cmd-undo` / `ts-cmd-redo` 按钮态显式化 | Word 撤销按钮置灰范式 | 仓库新增 `canUndo()` / `canRedo()`（Monaco undo-redo service 按 resource 反查）→ `publishState` 回送 → `aria-disabled` 回显 | **A** | 复用同一 Monaco 撤销栈，不建快照栈；按钮保持可点击避免态回读竞态 | **Reused** |
+| 55 | `ts-backstage-action-export-create-pdf-xps`（Backstage 导出槽位） | Word「创建 PDF/XPS」范式 | `openExportTool` dispatch → `exportController.openExportTool()` → 既有 `ExportToolModal` | **A** | 复用既有导出对话框 / 执行 / 预览原子，不改导出内核、不新增格式 | **Reused** |
+| 56 | 导出覆盖确认（主进程 `resolveNonClobberPath`） | Word 覆盖确认范式 | 快速导出（无显式目标）存在同名时自动追加 `-1` / `-2` 序号；显式目标路径走系统对话框 | **B**（行为层） | 不新增对话框组件；系统对话框确认属人工验收项（`nativeDialogVerified=false` 如实保留） | **Reused** |
+
+### v0.1.5 阶段二审计结论
+
+- Controls audited: **56**（29 文本段落 + 12 结构化 + 5 页面级 + 3 视图 / 显示 + 7 编辑动作层）。
+- 「无参考自生成且未挂接原子、台账无原因」= **0**。
+- 未重做 `TypeStoryRibbonCommand` 通路、未重写纯函数语法变换、未改按钮态源码反查；新增 `copySelection` / `cutSelection` / `pasteClipboard` / `openExportTool` 均为既有 dispatch 命令集的扩展，落在同一 `onApply` 分派器内。
+- Lucide (ISC) 图标 41 → **44 枚**（新增 copy / scissors / clipboard-paste，ISC 许可保留），`NOTICE.md` 已同步。

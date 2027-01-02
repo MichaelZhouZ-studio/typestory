@@ -59,14 +59,15 @@
 - **阶段二**：`docs/word-feature-coverage.md` Word 必需交集逐项状态 + 不能实现清单逐条原因（XPS 与 `.doc`/`.odt`/`.dotx`/`.rtf`/`.mht`/`.txt` 等）+ 「Word 有但 Typst 原生弱」待用户拍板项；不新增按钮、不硬做格式。
 - **v0.1.4 还欠什么**：人工验收 N1–N14 待用户补验；稳定版更新入口只登记归 v0.1.10；TS-D21 严格异机离线字体注入保持如实登记；`nativeDialogVerified=false` 如实保留。
 
-## v0.1.5 进行中（基础编辑体验收口 + 中文文件集中维护）
+## v0.1.5 推进中（基础编辑体验收口 + 中文文件集中维护；发版收口待步骤 5）
 
 - **步骤 0（已完成，提交 `33f9239`）**：开工实测与前置核账归档 `docs/reports/v0.1.5-step0.md`，任务书原文入库 `docs/prompts/v0.1.5.md`（逐字节一致）。
-- **步骤 1（已完成，单独提交）**：五个中文活文件集中维护（`README.md`、`CHANGELOG.md`、`docs/roadmap.md`、`docs/naming.md`、Release notes 摘要）；`docs/naming.md` 建立中文术语表与口径规则；中文维护门禁断言并入既有 `contracts.repo-truth` 阶段。
-- **步骤 2 / 阶段一（待推进）**：白名单批准回填（导航窗格 / 页面缩略图 / 标准键盘快捷键 / 富错误诊断由「隔离」批准启用）+ 已落地控件向前核查。
-- **步骤 3 / 阶段二（待推进）**：复制粘贴保格式、查找替换、撤销栈显式化、导出体验收口。
-- **步骤 4（待推进）**：文档与台账；**步骤 5（待推进）**：最终回归与统一发版 v0.1.5。
-- **v0.1.5 还欠什么**：O1–O14 人工验收待用户补验；`docs/word-feature-coverage.md` §3 待拍板项保持「待用户拍板」，「表设计 / 表布局」保持待确认；`nativeDialogVerified=false` 如实保留。
+- **步骤 1（已完成，单独提交 `edabcad`）**：五个中文活文件集中维护（`README.md`、`CHANGELOG.md`、`docs/roadmap.md`、`docs/naming.md`、Release notes 摘要）；`docs/naming.md` 建立中文术语表与口径规则；中文维护门禁断言并入既有 `contracts.repo-truth` 阶段。
+- **步骤 2 / 阶段一（已完成，提交 `e7eba60`）**：白名单批准回填——导航窗格（大纲）/ 页面缩略图 / 标准键盘快捷键 / 富错误诊断由「隔离」批准启用（原子 21 → 25，14 启用），全部复用底座零件、不新写等价实现；「视图」选项卡显示分组落地导航窗格开关与大纲 / 缩略图切换；Legacy Audit 扩展到 49 行；阶段一门禁断言并入既有 8 阶段。
+- **步骤 3 / 阶段二（已完成，提交 `0b4b388`）**：复制粘贴保格式（剪贴板组 29 → 33 控件，自有源语法补丁 / 外部纯文本转义降级）；查找替换（Ctrl+F / Ctrl+H，替换落语法补丁，正则 / 全字匹配入不能实现清单）；撤销栈显式化（`canUndo` / `canRedo` 按钮态回显，重做确定、保存不清栈）；导出体验收口（导出槽位点亮 → 既有对话框，快速导出自动序号不静默覆盖，文案中文化）；原子 25 → 28（17 启用）；Legacy Audit 56 行；阶段二四项闭环并入 E2E。
+- **步骤 4（已完成，本次提交）**：文档与台账同步（`capability-map.md`、`word-feature-coverage.md`、`backstage-slots.md`、`feature-atoms.md`、`ui-atoms.md`、`verify-guide.md`、`tech-debt.md`、`DESIGN.md`、`NOTICE.md`、`CHANGELOG.md`、`README.md`、`docs/roadmap.md`）。
+- **步骤 5（待推进）**：最终回归与统一发版 v0.1.5（版本号同步、单 exe + 两枚签名、进程级冒烟、`npm run verify:all` 8 阶段全量回归、push + Release + `latest.json` 资产通道、终报 `docs/reports/v0.1.5-final.md`）。
+- **v0.1.5 还欠什么**：O1–O14 人工验收待用户补验；`docs/word-feature-coverage.md` §3 待拍板项保持「待用户拍板」（导航窗格已落地，大纲拖拽 / 窗口拆分与同步滚动保持待拍板），「表设计 / 表布局」保持待确认；TS-D21 保持如实；`nativeDialogVerified=false` 如实保留。
 
 ## 后续版本顺序（固定，不跳号合并；本轮推进表保持不变）
 

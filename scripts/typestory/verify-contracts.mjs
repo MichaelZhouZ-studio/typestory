@@ -653,11 +653,11 @@ check('v0.1.5 stage one: four isolated atoms whitelisted, base parts reused, tab
   }
   const audit = read('docs/ui-atoms.md')
   const rows = audit.split('\n').filter((line) => /^\| \d+ \|/.test(line)).length
-  if (rows !== 49) throw new Error(`Legacy Audit must cover 49 controls (29 + 12 + 5 + 3), found ${rows}`)
+  if (rows !== 56) throw new Error(`Legacy Audit must cover 56 controls (29 + 12 + 5 + 3 + 7), found ${rows}`)
   for (const id of ['ts-cmd-toggle-navigation-pane', 'ts-cmd-nav-view-outline', 'ts-cmd-nav-view-thumbnails']) {
     if (!audit.includes(id)) throw new Error(`Legacy Audit missing ${id}`)
   }
-  return '4 atoms whitelisted; base nav/thumbnail/shortcut/diagnostic parts reused; 7 tabs unchanged; audit 49 rows'
+  return '4 atoms whitelisted; base nav/thumbnail/shortcut/diagnostic parts reused; 7 tabs unchanged; audit 56 rows (29+12+5+3+7)'
 })
 
 if (failures.length) {

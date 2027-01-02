@@ -104,6 +104,18 @@ npm run verify:update-endpoints
 - `smoke.coldstart`：版本期望随 0.1.4 同步；开始控件 30、7 选项卡、单实例与 `.typk` 标题规则不退化。
 - `e2e.runtime-single-instance`：新增 `featureGateAudit`（`isolatedEntries=0`、`titlebarFeatureGate=typestory-whitelist`、`noticeFunctionalActions=0`，证明 AI 侧栏/双栏/版本历史/批注/魔法星五枚残影五项皆零）；新增 `fontSearch`（351 族过滤 `YaHei` → 2 项、无障碍标签）；修复包裹型纯函数语法命令选区映射，使字体族按钮态源码反查真正通过（不再以硬编码 `readback:true` 代替断言）。
 
+## v0.1.5 新增断言（并入既有 8 阶段，不改阶段名）
+
+- `contracts.repo-truth`（23 → 29 项）：
+  - 中文维护 5 项：`docs/naming.md` 中文术语表与禁用别名、O1–O14 中文且全「待用户补验」、五个活文件术语对齐、历史英文技术文档未批量改写、`docs/prompts/` 原文链齐备。
+  - 阶段一 1 项：4 枚底座原子白名单批准（导航窗格 / 页面缩略图 / 标准快捷键 / 富诊断）、底座零件复用、7 选项卡不变、Legacy Audit 行数 = 已落地控件数。
+  - Backstage 交互断言更新：`data-owner="v0.1.3"` + `data-owner="v0.1.5"`（导出槽位点亮）之外的槽位不得出现可交互控件。
+- `unit.release-manifest`：清单单测 + `v015-unit.test.mjs`（富诊断中文翻译、视图 / 剪贴板 / 导出命令校验、注册表一致性 17 启用 / 28 原子）。
+- `component.shell-ssr`：开始控件 30 → **33**（新增粘贴 / 剪切 / 复制）；`[feature-atoms] PASS mountPoints=12` 不变。
+- `smoke.coldstart`：开始控件 33；版本期望仍 `0.1.4`（步骤 5 发版时随 0.1.5 同步）。
+- `e2e.runtime-single-instance`：新增 5 组——导航窗格开合 / 大纲与缩略图切换（按钮态回显）；富错误诊断中文（类别 / 解释 / 建议中文可读、原始诊断保留、保留上一帧）；`Ctrl+B` / `Ctrl+F` 真按键通路；阶段二四项闭环（剪贴板剪切 → 粘贴字节级还原、撤销 / 重做可用性与确定性、`Ctrl+H` 替换全部不暴露源码面板、Backstage 导出槽位 → 导出对话框 → 中文状态「已导出 1 个文件」）。
+- 断言位置不变：静态契约加在 `scripts/typestory/verify-contracts.mjs` 的 `check()` 序列；E2E 加在 `apps/desktop/tests/typestory/electron-runtime-e2e.mjs` 对应分段注释处。
+
 ## 向前核查（每轮复用方式）
 
 1. 列出上一轮为止所有可见控件（`RibbonHomeControls.tsx` + `ShellSkeleton.tsx`）。

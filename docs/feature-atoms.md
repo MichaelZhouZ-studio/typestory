@@ -1,4 +1,4 @@
-# TypeStory 功能原子白名单台账（v0.1.5 阶段一 · 注册层单一真源）
+# TypeStory 功能原子白名单台账（v0.1.5 阶段二 · 注册层单一真源）
 
 > 单一真源：`packages/editor-host/src/typestory-feature-registry.ts`（`TYPESTORY_FEATURE_ATOMS` + `TYPESTORY_FEATURE_WHITELIST` + `isFeatureEnabled` + `assertFeatureRegistryConsistency`）。
 > 分工：`feature-atoms.md`（底座一等入口启不启用 · 减法白名单）/ `ui-atoms.md`（呈现零件来源）/ `capability-map.md`（语法能力面→按钮·交集）/ `backstage-slots.md`（位置骨架与资料资产）。
@@ -24,6 +24,9 @@
 | `page-thumbnails` | 导航窗格 · 页面缩略图（同位置切换） | Tylina (MIT) / `sidebar-tools.tsx:1`, `slides-sidebar.tsx:1`, `outline-view-preference.ts:1` | main-ribbon:view、app-surface:ts-nav-pane、workspace:slidesWorkspace | 已启用·白名单批准（隔离登记 → 本轮批准） | ①②③：缩略图复用底座 `SlidesSidebar` + `slidesWorkspace`（不新写缩略图实现）；Word 导航窗格同位置大纲 / 缩略图切换；只读预览不破单文件 | v0.1.5 | 隔离登记后经白名单批准（本轮完成） | `navigation-pane-outline`；摘除后缩略图不可用、大纲不受影响 |
 | `standard-keyboard-shortcuts` | 标准键盘快捷键（全局命令绑定，不新增按钮） | TypeStory (BSL 1.1) / `use-standard-shortcuts.ts:1`；Tylina (MIT) / `keyboard-shortcuts.ts:1`, `keyboard-controller.ts:1` | editor:window-keydown、shortcut:ctrl+s、shortcut:ctrl+f、shortcut:ctrl+b/i/u、shortcut:ctrl+z/y | 已启用·白名单批准（隔离登记 → 本轮批准） | ①②③④：复用既有 `.typk` 保存、查找面板、`TypeStoryRibbonCommand` 与 `editorCommands`；Word 标准键位；不新建命令通路；基础编辑必需 | v0.1.5 | 隔离登记后经白名单批准（本轮完成） | `document-editing-core`；摘除后快捷键失效、Ribbon 按钮仍可用 |
 | `rich-diagnostic-notice` | 富错误诊断（中文位置 + 类别 + 解释 + 建议） | TypeStory (BSL 1.1) / `compile-diagnostic.ts:1`, `editor-availability-notices.tsx:1` | app-surface:compile-notice、editor:compile-status | 已启用·白名单批准（隔离登记 → 本轮批准） | ①③④：只把编译错误文本翻译成可读中文（纯函数），保留上一帧与可继续输入；不改编译通路、不引入第二模型 | v0.1.5 | 隔离登记后经白名单批准（本轮完成） | `typst-compile-preview`；摘除后退回原始英文错误串 |
+| `clipboard-actions` | 剪贴板按钮（粘贴 / 剪切 / 复制，保格式） | Tylina (MIT) / `clipboard/controller.ts:1`；TypeStory (BSL 1.1) / `RibbonHomeControls.tsx:51` | main-ribbon:clipboard、editor:system-clipboard、ipc:content-import-read-clipboard | 已启用·白名单批准 | ①②③④：复用底座剪贴板控制器与自有 MIME Typst 源通路（不建第二剪贴板模型）；Word 剪贴板组范式；外部纯文本粘贴降级为转义文本；基础编辑必需 | v0.1.5 | 底座剪贴板控制器（既有） | `document-editing-core`；摘除后退回仅 Ctrl+X/C/V 原生事件通路 |
+| `find-replace` | 查找替换面板（替换落语法补丁） | Tylina (MIT) / `document/find/*`；TypeStory (BSL 1.1) / `App.tsx:applyDocumentFindReplace` | document-pane:find-panel、preview-pane:find-panel、shortcut:ctrl+f、shortcut:ctrl+h | 已启用·白名单批准 | ①②③④：复用底座 `useDocumentFind` 与唯一 `SourceCommandPlan` 通路（validate → apply，含陈旧偏移防护）；Word「查找和替换」面板范式，不把源码面板当界面；正则 / 全字匹配按判据④归不能实现清单；基础编辑必需 | v0.1.5 | 底座查找面板（既有） | `document-editing-core`；摘除后退回仅查找（底座），替换不可用 |
+| `export-dialog-slot` | 导出对话框槽位（Backstage 导出点亮 + 覆盖保护） | Tylina (MIT) / `export/tool-ui.tsx:1`；TypeStory (BSL 1.1) / `ShellSkeleton.tsx:1`, `export/service.ts:resolveNonClobberPath` | backstage:export:create-pdf-xps、editor:export-tool-modal、main:export-service | 已启用·白名单批准 | ①②③④：复用既有导出对话框与执行通路（不改内核、不新增格式）；Word「创建 PDF/XPS」范式，Backstage 随之关闭；快速导出自动序号不静默覆盖；草稿映射不污染原 `.typk` | v0.1.5 | 导出服务（既有） | `typst-compile-preview`；摘除后导出槽位退回占位、底层通路保留 |
 | `ai-assistant` | AI 对话侧栏 / 魔法星入口 | Tylina (MIT) / `workspace-agent/runtime.tsx:1`, `chrome.tsx:229` | chrome:agentButton、getting-started:onAgent、interaction-shell:agentApi、settings:agent、quick-insert:ai、command:menu.agent、route:workspace-agent | **未启用·隔离** | ①③：无 Typst 语法模型、需外部服务与密钥，冲突单文件与真源 | v0.2.0 特色线 | 真源与权限边界确认、无外部密钥请求 | `workspaceAgent` preload；摘除零影响 |
 | `split-source-surface` | 双栏 / 源码默认入口 | Tylina (MIT) / `App.tsx:591`, `chrome.tsx:263`, `app-surface.tsx:152` | chrome:modeButton、app-surface:ConnectedSourcePane、editor-state:mode、command:mode.switch、settings:source | **未启用·隔离** | ③⑨：默认路径不接触源码；源码入口保留「高级/需要时」 | v0.1.5 复核 | 显式高级入口与源码边界确认 | `ConnectedSourcePane`；摘除零影响 |
 | `workspace-sidebar` | 工作区目录侧栏 | Tylina (MIT) / `chrome.tsx:274`, `app-surface.tsx:105,112` | chrome:workspaceSidebarTopToggle、app-surface:WorkspaceSidebar、getting-started:onWorkspace | **未启用·隔离** | ③⑧：目录型工作区泄漏破 `.typk` 红线 | 永久排除（用户可见层） | 不恢复 | workspace persistence；摘除零影响 |
@@ -44,9 +47,10 @@
 [feature-atoms] PASS mountPoints=12
 ```
 
-- 批准原子（白名单）= 14；隔离原子 = 11；`assertFeatureRegistryConsistency().violations = []`。
-- 未启用原子在所有挂载点（含诊断/测试态弹窗）的**注册点 = 0**；已批准原子入口齐全（29 + 12 + 5 控件 + v0.1.5 视图 / 显示 3 控件、Backstage 6 处、`.typk` 生命周期、3×3 外观、导航窗格 / 页面缩略图、标准快捷键、富错误诊断）。
+- 批准原子（白名单）= 17；隔离原子 = 11；`assertFeatureRegistryConsistency().violations = []`。
+- 未启用原子在所有挂载点（含诊断/测试态弹窗）的**注册点 = 0**；已批准原子入口齐全（29 + 12 + 5 控件 + v0.1.5 视图 / 显示 3 控件 + 编辑动作层 7 项（剪贴板 3 按钮、替换行 3 控件、导出槽位 1 按钮）、Backstage 6 处 + 导出槽位点亮、`.typk` 生命周期、3×3 外观、导航窗格 / 页面缩略图、标准快捷键、富错误诊断）。
 - **v0.1.5 阶段一白名单批准流程**：4 枚原子（`navigation-pane-outline`、`page-thumbnails`、`standard-keyboard-shortcuts`、`rich-diagnostic-notice`）先按「隔离 · 未启用」登记（注册点为 0），再按四条取舍判据 + Word 交互范式逐项批准为「已启用 · 白名单批准」并接入挂载点；**全部复用底座既有能力，未新写等价实现**（大纲 `WorkspaceSidebarTools` + `normalizeDocumentOutline`、缩略图 `SlidesSidebar` + `slidesWorkspace`、快捷键 `keyboard-shortcuts` / `keyboard-controller` + `editorCommands`、诊断 `compile-diagnostic` 纯函数 enrich + 既有 `EditorAvailabilityNotices`）。本轮无「确需自建」项。
+- **v0.1.5 阶段二白名单登记**：3 枚原子（`clipboard-actions`、`find-replace`、`export-dialog-slot`）直接按白名单批准入账——三者全部复用底座既有通路（剪贴板控制器 / `useDocumentFind` + `SourceCommandPlan` / 导出对话框 + 执行服务），属既有能力的入口收口与呈现接线，无新等价实现、无「确需自建」项；正则 / 全字匹配按四条取舍判据④不入（`word-feature-coverage.md` §2）。
 
 ## 3. 残影根因与五项摘注册实证（P0-1B / P0-1D）
 
