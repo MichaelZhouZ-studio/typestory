@@ -251,7 +251,7 @@ try {
   result.checks.shellVersion = await win.evaluate(
     () => document.querySelector('[data-testid="typestory-shell"]')?.getAttribute('data-typestory-version')
   )
-  const expectedShellVersion = '0.1.5'
+  const expectedShellVersion = '0.1.6'
   if (result.checks.shellVersion !== expectedShellVersion) {
     throw new Error(`shell version mismatch: got ${result.checks.shellVersion}, expected ${expectedShellVersion}`)
   }
@@ -1392,7 +1392,7 @@ try {
     { label: 'blank-page', tab: 'insert', testId: 'ts-cmd-blank-page', action: 'click',
       expect: /#pagebreak\(\)\n#pagebreak\(\)/,
       readback: () => document.querySelector('[data-testid="ts-cmd-blank-page"]')?.getAttribute('aria-pressed') === 'true' },
-    { label: 'cross-reference-insert', tab: 'insert', testId: 'ts-cmd-cross-reference-insert', action: 'select', value: 'label',
+    { label: 'cross-reference-insert', tab: 'insert', testId: 'ts-cmd-cross-reference-insert', action: 'select-at-line-end', value: 'label',
       expect: /@label/,
       readback: () => document.querySelector('[data-testid="ts-cmd-cross-reference-insert"]')?.value === 'label' },
     { label: 'indent-left', tab: 'layout', testId: 'ts-cmd-indent-left', action: 'fill', value: '2em',
@@ -1406,9 +1406,17 @@ try {
     await win.click(`[data-testid="ts-tab-${item.tab}"]`)
     await win.waitForSelector(`[data-testid="${item.testId}"]`, { timeout: 8_000 })
     // 每个命令都需要真实选区 / 光标：先点进渲染正文并选中一段，并确认按钮态确实反查到选区。
-    await selectBodyRun()
-    await win.waitForFunction(() => window.__tsRibbonLastState?.hasSelection === true, null, { timeout: 10_000 })
-    if (item.action === 'select') {
+    if (item.action === 'select-at-line-end') {
+      // 与底座 insert-reference 用例同一范式：点进正文后按 End 折叠到行尾，
+      // 避免把 @label 插进 #strong[...] 等既有标记内部导致候选校验拒绝。
+      await clickEditTarget(win)
+      await win.keyboard.press('End')
+      await win.waitForTimeout(200)
+    } else {
+      await selectBodyRun()
+      await win.waitForFunction(() => window.__tsRibbonLastState?.hasSelection === true, null, { timeout: 10_000 })
+    }
+    if (item.action === 'select' || item.action === 'select-at-line-end') {
       await win.selectOption(`[data-testid="${item.testId}"]`, item.value)
     } else if (item.action === 'fill') {
       await win.fill(`[data-testid="${item.testId}"]`, item.value)

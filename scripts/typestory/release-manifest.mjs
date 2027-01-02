@@ -74,6 +74,10 @@ const RELEASE_HIGHLIGHTS = {
   '0.1.5': {
     en: 'TypeStory v0.1.5: five living Chinese docs and terminology aligned, isolated atoms approved by whitelist, and copy/paste, find/replace, undo and export polish.',
     'zh-CN': 'TypeStory v0.1.5：五个中文活文件集中维护与术语对齐、隔离原子白名单批准启用、复制粘贴 / 查找替换 / 撤销栈 / 导出体验收口。'
+  },
+  '0.1.6': {
+    en: 'TypeStory v0.1.6: Word panel rebuilt from one spec source, runtime system-font scan with a single combobox, and 57 of 105 basic controls lit through the single syntax patch path.',
+    'zh-CN': 'TypeStory v0.1.6：Word 面板按单一规格源重建、运行时本机字体扫描与单一 Combobox、105 项基础功能中 57 项经唯一语法补丁通路点亮（54.3%）。'
   }
 }
 

@@ -94,7 +94,7 @@ try {
   if (documentTitle !== 'TypeStory') throw new Error(`cold-start document title is not TypeStory: ${JSON.stringify(documentTitle)}`)
   if (windowCount !== 1) throw new Error(`expected 1 window, got ${windowCount}`)
   if (!shell.mainBridgeAlive) throw new Error(`main-process bridge is not alive: ${JSON.stringify(shell)}`)
-  if (shell.shellVersion !== '0.1.5' || shell.ribbonTabs !== 7 || shell.ribbonBodyControls !== 36 ||
+  if (shell.shellVersion !== '0.1.6' || shell.ribbonTabs !== 7 || shell.ribbonBodyControls !== 36 ||
       !shell.titlebar || !shell.statusBar || shell.placeholders !== 15 || shell.fakeButtons !== 0 ||
       shell.topbarAppearanceControls !== 0 || shell.fontComboboxes !== 1 || shell.contextualTabs !== 0 ||
       shell.v016Controls !== 4) {

@@ -286,7 +286,7 @@ check('release signing public key is present and private key is absent', () => {
 check('version lockstep across manifests and docs', () => {
   const rootPkg = JSON.parse(read('package.json'))
   const desktopPkg = JSON.parse(read('apps/desktop/package.json'))
-  if (rootPkg.version !== '0.1.5' || desktopPkg.version !== '0.1.5') {
+  if (rootPkg.version !== '0.1.6' || desktopPkg.version !== '0.1.6') {
     throw new Error(`versions: root=${rootPkg.version}, desktop=${desktopPkg.version}`)
   }
   mustInclude(read('apps/desktop/electron-builder.yml'), [
@@ -295,8 +295,8 @@ check('version lockstep across manifests and docs', () => {
     'executableName: TypeStory',
     'icon: type-story.ico'
   ], 'electron-builder.yml')
-  mustInclude(read('README.md'), ['`0.1.5`'], 'README.md')
-  return '0.1.5 across package.json / desktop / builder / README / CHANGELOG'
+  mustInclude(read('README.md'), ['`0.1.6`'], 'README.md')
+  return '0.1.6 across package.json / desktop / builder / README / CHANGELOG'
 })
 
 check('update endpoint points at the GitHub Release asset channel', () => {

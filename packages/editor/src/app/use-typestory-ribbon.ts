@@ -412,7 +412,11 @@ export function useTypeStoryRibbon({
       if (
         snapshot.sourceRevision !== selection.revision ||
         snapshot.files.get(selection.filePath)?.text.getText() !== selection.source
-      ) return false
+      ) {
+        ribbonNoticeRef.current = '命令未应用：源码已变化，请重试，未修改文档'
+        publish()
+        return false
+      }
       const candidate = await validateDocumentSourceCommandCandidate({
         provider: documentIntelligence,
         workspace: projectWorkspaceSourceSnapshot(state, snapshot).workspace,
@@ -425,7 +429,12 @@ export function useTypeStoryRibbon({
         !candidate ||
         validatedSnapshot.sourceRevision !== selection.revision ||
         validatedSnapshot.files.get(selection.filePath)?.text.getText() !== selection.source
-      ) return false
+      ) {
+        // 候选未通过编译校验（如引用目标不可引用）时不静默失败，也不写补丁。
+        ribbonNoticeRef.current = '命令未应用：生成的语法未通过编译校验，未修改文档'
+        publish()
+        return false
+      }
       // 每次 Ribbon 语法命令都是一次完整撤销步：连续两次命令（如先插图再改宽度）不合并进同一 Monaco undo 组。
       const appliedResult = documentCommands.applySourceCommandPlanPreservingSelection({
         expectedSource: selection.source,
