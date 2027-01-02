@@ -49,6 +49,16 @@ function run(label, command, args, cwd = repoRoot) {
 run('guard disk-workspace', process.execPath, ['scripts/build-guard.mjs'])
 run('build desktop', isWindows ? 'pnpm.cmd' : 'pnpm', ['--filter', '@tylina/desktop', 'build'])
 movePreviousUnpackedAside()
-run('electron-builder NSIS', isWindows ? 'pnpm.cmd' : 'pnpm', ['exec', 'electron-builder', '--win', '--publish', 'never'], join(repoRoot, 'apps', 'desktop'))
+// 离线 Electron 分发（与 package-desktop-dir.mjs 同一约定）：网络镜像不稳定时避免重新下载。
+const builderArgs = ['exec', 'electron-builder', '--win', '--publish', 'never']
+const electronDist = process.env.TYPESTORY_ELECTRON_DIST?.trim()
+if (electronDist) {
+  if (!existsSync(electronDist)) {
+    console.error(`[release:win] TYPESTORY_ELECTRON_DIST not found: ${electronDist}`)
+    process.exit(1)
+  }
+  builderArgs.push(`-c.electronDist=${electronDist.includes(' ') ? `"${electronDist}"` : electronDist}`)
+}
+run('electron-builder NSIS', isWindows ? 'pnpm.cmd' : 'pnpm', builderArgs, join(repoRoot, 'apps', 'desktop'))
 run('sign installer + latest.json', process.execPath, ['scripts/typestory/prepare-release-assets.mjs'])
 console.log('\n[release:win] release assets prepared in release/')
