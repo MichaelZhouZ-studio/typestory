@@ -37,9 +37,13 @@ export function registerTypestoryPackageIpc(
     const window = getWindow()
     if (!window || window.isDestroyed()) return null
     const result = await dialog.showOpenDialog(window, {
-      title: '打开 TypeStory 单文件文档',
+      title: '打开 Typst 文档',
       properties: ['openFile'],
-      filters: [{ name: 'TypeStory 单文件文档', extensions: ['typk'] }]
+      filters: [
+        { name: 'Typst 文档', extensions: ['typ', 'typk'] },
+        { name: 'Typst 源文件', extensions: ['typ'] },
+        { name: 'TypeStory 单文件文档', extensions: ['typk'] }
+      ]
     })
     return result.canceled ? null : result.filePaths[0] ?? null
   })

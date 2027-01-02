@@ -293,6 +293,7 @@ function createLanguageSession(
     requestEphemeralCompletion: vi.fn(),
     exportDocument: vi.fn(),
     executeSyncedCommand: vi.fn(async () => [{ mode }]) as never,
+    executeInitializedCommand: vi.fn(),
     requestSyncedDocumentSymbols: vi.fn(),
     requestSyncedWorkspaceSymbols: vi.fn(),
     requestSyncedFileRename: vi.fn(),

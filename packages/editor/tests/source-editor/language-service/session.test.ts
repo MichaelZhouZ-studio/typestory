@@ -14,6 +14,47 @@ import {
 } from '../../../src/source-editor/model'
 
 describe('source editor language service session', () => {
+  test('waits for LSP initialize before running an initialized-only resource command', async () => {
+    const api = createLanguageServiceApi()
+    let finishInitialize!: (value: unknown) => void
+    vi.mocked(api.request).mockImplementation((message) => {
+      if (message.method === 'initialize') {
+        return new Promise((resolve) => { finishInitialize = resolve })
+      }
+      if (message.method === 'workspace/executeCommand') {
+        return Promise.resolve({ families: [{ name: 'Test Font' }] })
+      }
+      return Promise.resolve({})
+    })
+    const workspace = createWorkspaceState({
+      rootPath: '/workspace',
+      mainFilePath: '/workspace/main.typ',
+      files: { '/workspace/main.typ': '= Hello\n' }
+    })
+    const session = createSourceEditorLanguageServiceSession({ api })
+
+    const resource = session.executeInitializedCommand({
+      workspace,
+      command: 'tinymist.getResources',
+      args: ['/fonts']
+    })
+    await vi.waitFor(() => {
+      expect(vi.mocked(api.request)).toHaveBeenCalledTimes(1)
+    })
+    expect(vi.mocked(api.request).mock.calls[0]?.[0]).toMatchObject({ method: 'initialize' })
+
+    finishInitialize({ capabilities: {} })
+    await expect(resource).resolves.toEqual({ families: [{ name: 'Test Font' }] })
+    expect(vi.mocked(api.request).mock.calls.map(([message]) => message.method)).toEqual([
+      'initialize',
+      'workspace/executeCommand'
+    ])
+    expect(vi.mocked(api.notify).mock.calls.map(([message]) => message.method)).toEqual([
+      'initialized'
+    ])
+    session.dispose()
+  })
+
   test('initializes once before syncing source editor documents through IPC', async () => {
     const api = createLanguageServiceApi()
     vi.mocked(api.request).mockResolvedValue({ capabilities: {} })

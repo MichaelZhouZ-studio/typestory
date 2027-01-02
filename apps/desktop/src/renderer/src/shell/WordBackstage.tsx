@@ -188,7 +188,7 @@ export function WordBackstage({
           {NAV_ITEMS.map((item) => {
             if (item.id === 'open') {
               return <button key={item.id} type="button" className="tsBackstageItem tsBackstageActionNav" data-testid="ts-backstage-nav-open"
-                data-owner="v0.1.3" onClick={() => void typk.openTypk()}>{item.label}<em>.typk</em></button>
+                data-owner="v0.1.3" onClick={() => void typk.openTypk()}>{item.label}<em>.typ / .typk</em></button>
             }
             if (item.id === 'save') {
               return <button key={item.id} type="button" className="tsBackstageItem tsBackstageActionNav" data-testid="ts-backstage-nav-save"
@@ -206,7 +206,7 @@ export function WordBackstage({
         </nav>
         <main className="tsBackstagePages" aria-label="Backstage 页面">{renderPage()}</main>
         <p className="tsBackstageHint" data-testid="ts-backstage-status">
-          {typk.status || '普通用户打开与保存始终面向一个 .typk 单文件文档；内部工作目录对用户不可见。'}
+          {typk.status || '打开支持 .typ 与 .typk；保存写回当前文件，内部工作目录对用户不可见。'}
         </p>
       </div>
     </div>

@@ -187,6 +187,7 @@ function createSession(response: unknown): SourceEditorLanguageServiceSession {
     requestEphemeralCompletion: vi.fn(),
     exportDocument: vi.fn(),
     executeSyncedCommand,
+    executeInitializedCommand: vi.fn(),
     requestSyncedDocumentSymbols: vi.fn(),
     requestSyncedWorkspaceSymbols: vi.fn(),
     requestSyncedFileRename: vi.fn(),

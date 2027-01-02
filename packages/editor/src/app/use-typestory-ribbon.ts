@@ -31,6 +31,7 @@ import {
   preparePureSyntaxCommand,
   type TypeStoryPureCommand
 } from '@tylina/editor-host/typestory-ribbon-syntax'
+import { createWorkspaceProviderInput } from '../editor/state'
 import { createInsertMenuEdit } from '../editor/insert-menu'
 import type { EditorState } from '../editor/types'
 import type { DocumentSourceCommands } from '../editor/source-repository/document-source-commands'
@@ -247,8 +248,12 @@ export function useTypeStoryRibbon({
           if (!fontApi) throw new Error('字体服务不可用')
           const [system, resource] = await Promise.all([
             fontApi.scan(),
-            // 直接走语言服务 client 的只读资源命令：不触发文档同步 / 重编译。
-            languageServiceSession.client.executeCommand({ command: 'tinymist.getResources', args: ['/fonts'] })
+            // 只读资源命令：先等待 LSP initialize 完成，不触发文档同步 / 重编译。
+            languageServiceSession.executeInitializedCommand({
+              workspace: createWorkspaceProviderInput(editorStateRef.current.workspace),
+              command: 'tinymist.getResources',
+              args: ['/fonts']
+            })
           ])
           if (cancelled) return
           if (!system.ok) throw new Error(system.error ?? '字体服务不可用')

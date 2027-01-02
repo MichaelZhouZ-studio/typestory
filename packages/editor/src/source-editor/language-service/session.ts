@@ -73,6 +73,15 @@ export interface SourceEditorLanguageServiceSession {
     command: string
     args?: unknown[]
   }): Promise<TResponse>
+  executeInitializedCommand<TResponse = unknown>({
+    workspace,
+    command,
+    args
+  }: {
+    workspace: WorkspaceState
+    command: string
+    args?: unknown[]
+  }): Promise<TResponse>
   requestSyncedDocumentSymbols<TResponse = unknown>({
     workspace,
     document
@@ -389,6 +398,24 @@ export function createSourceEditorLanguageServiceSession({
     }) {
       const isReady = await syncCurrentDocument({ workspace, document })
       if (!isReady) {
+        throw new Error('Tinymist workspace changed while preparing the request')
+      }
+      return client.executeCommand<TResponse>({ command, args })
+    },
+
+    async executeInitializedCommand<TResponse>({
+      workspace,
+      command,
+      args
+    }: {
+      workspace: WorkspaceState
+      command: string
+      args?: unknown[]
+    }) {
+      // Workspace resource queries are read-only: ensure the LSP initialize
+      // handshake completed without syncing documents or triggering a compile.
+      const sessionToken = await ensureInitialized(workspace)
+      if (!sessionToken) {
         throw new Error('Tinymist workspace changed while preparing the request')
       }
       return client.executeCommand<TResponse>({ command, args })
