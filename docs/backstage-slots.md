@@ -84,3 +84,9 @@ Backstage（文件选项卡之后的全屏面板）在本轮只摆**位置骨架
 - v0.1.6：docx 类型与导出。
 - v0.1.8：保护/检查、审阅线。
 - v0.1.4：不能实现清单（XPS、.doc/.odt/.dotx/.rtf/.mht/纯文本）、OneDrive/共享/复制链接等云端协作类复核。
+
+## v0.1.6 步骤 3 复核
+
+- Backstage 四页与「选项」在本轮**未新增点亮项**：`backstage-*` / `save-as-*` / `change-type-save-as` / `info-properties` / `export-create-pdf-xps` 均为「已接通 · 不产生语法补丁」，不计入点亮率。
+- 表设计 / 表布局仍只在真实表格上下文出现、离表收起，方案待用户确认；本轮未接功能。
+- 顶栏皮肤 / 模式快捷切换仍在 Backstage「选项」内可达，顶栏不恢复外观控件。

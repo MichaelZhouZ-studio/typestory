@@ -72,3 +72,11 @@
 - `docs/word-exclusions.md` 状态：**已逐图收口（11 张 / 20 条）**，TS-D23 已关闭；打叉项不进入 `capability-map.md`。
 - 本表为不能实现清单显式产物；`verify-contracts` 断言交集对照表与不能实现清单存在、格式类逐条给出原因、无「待补图」残留。
 - 未落地交集项均写明归属轮次或待拍板状态，不擅自实现、不硬做格式、不新增选项卡。
+
+## v0.1.6 步骤 3 · 真实点亮率收口
+
+- 分母：`docs/word-panel-spec.md` 标为基础功能的 **105** 条（门禁锁定，任何收窄都会失败）。
+- 分子：满足完整闭环的 **57** 条 → **54.3%**，未达 80% 目标。
+- 差额构成：37 条已接通但不产生语法补丁；11 条未点亮且逐条有原因（见 `docs/word-exclusions.md` §4）。
+- 判据未放宽：渲染出按钮、已有入口、非补丁动作都不自动算点亮；`find` 打开面板只呈现，因此不计入分子。
+- 门禁：`scripts/typestory/verify-word-panel-spec.mjs` 断言 lit 命令必须真的落语法补丁、wired 命令必须不落；`scripts/typestory/verify-contracts.mjs` 断言生成文档写出真实点亮率与锁定分母。

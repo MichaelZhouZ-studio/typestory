@@ -71,3 +71,17 @@
 - 字体枚举：`FONT_FAMILIES` 静态表降级为 FontBook 未返回时的兜底；真实数据源为 `TypeStoryRibbonState.fontFamilies`（`use-typestory-ribbon.ts` 经 `tinymist.getResources(/fonts)` + `normalizeFontResource` 回填）。
 - 颜色控件：Ribbon 字色按钮与选区工具条共用同一 `TextColorControl` 原子（`packages/editor/src/document/text-color-control.tsx`），不存在第二套取色实现。
 - 块级代码：不属本轮，登记为 v0.1.3 能力面源码入口。
+
+## v0.1.6 步骤 3 闭合条目
+
+| 能力面 | 编辑面节点 | 按钮·对话框·快捷键 | 状态 | 不能实现原因 |
+|---|---|---|---|---|
+| 分页与空白页 | `#pagebreak()`（两个非 weak 分页符之间即一页空白页） | 插入 → 页面：`ts-cmd-page-break` / `ts-cmd-blank-page` | 已落地（v0.1.6 步骤 3） | 分节符本轮不接；分页位置仍由 Typst 编译结果唯一决定 |
+| 分栏与分栏符 | `#set page(columns: ...)` / `#colbreak()` | 布局 → 页面设置：`ts-cmd-columns` / `ts-cmd-breaks` | 已落地（v0.1.6 步骤 3） | 栏内平衡与跨栏对象位置不接 |
+| 页码 | `#set page(numbering: ...)` | 插入 → 页眉和页脚：`ts-cmd-page-number` | 已落地（v0.1.6 步骤 3） | 页眉 / 页脚模板库本轮不接；`none` 表示取消页码 |
+| 字号步进 | `#text(size: ...)` 包住选区 | 开始 → 字体：`ts-cmd-font-grow` / `ts-cmd-font-shrink` | 已落地（v0.1.6 步骤 3） | 需选区；到达 10pt / 36pt 边界时只提示、不写补丁 |
+| 段落缩进与段前段后 | `#block(inset: (left/right: ...))` / `#block(above/below: ...)` | 布局 → 段落：`ts-cmd-indent-left` / `ts-cmd-indent-right` / `ts-cmd-space-before` / `ts-cmd-space-after` | 已落地（v0.1.6 步骤 3） | 已在 `#block` 内时合并参数而非嵌套；不做 Word 式段落对话框 |
+| 交叉引用目标选择 | `@label`（目标列表从当前源码 `<label>` 反查） | 插入 → 链接：`ts-cmd-cross-reference-insert` | 已落地（v0.1.6 步骤 3） | 无标签时禁用并说明原因；不建第二份文档模型 |
+| 查找与替换入口 | 底座 `useDocumentFind` 面板（替换走唯一 `SourceCommandPlan` 通路） | 开始 → 编辑：`ts-cmd-find` / `ts-cmd-replace` | 已落地（v0.1.6 步骤 3） | 正则 / 全字匹配仍不采用；查找只呈现、不产生补丁 |
+| 清除格式 | — | 开始 → 字体：`clear-formatting` 保持非交互占位 | 未点亮 | 底座 `SourceCommandKind` 无可信等价 AST 命令；自写拆包会引入第二套格式语义 |
+| 符号面板 | 底座符号面板（走 Monaco 文本编辑，非唯一补丁通路） | 插入 → 符号：`symbol` 保持非交互占位 | 未点亮 | 自写第二套符号面板违反「同一能力禁止两套实现」 |

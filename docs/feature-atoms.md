@@ -73,3 +73,24 @@
 ## 5. 资料资产（只登记不实现，继承）
 
 内置 AI 对话框、API 接口、稳定版「检查更新」入口与官网下载链接（v0.1.10）均为文字登记；无空壳命令、占位 API、隐藏可点假入口、新依赖或密钥/网络请求配置。
+
+## 6. v0.1.6 步骤 3 新增原子（7 枚，全部已启用·白名单批准）
+
+> 单一真源仍为 `packages/editor-host/src/typestory-feature-registry.ts`；本节只同步台账。
+> 共同约束：全部经既有 `prepareSourceCommand → validate → applySourceCommandPlan` 唯一通路落语法补丁；
+> 分页符复用底座 `createInsertMenuEdit('page-break')`，不写第二套等价变换。
+
+| 原子 ID | 名称 | 来源项目与许可 / 文件+行号 | 注册点（全挂载点） | 状态 | 批准依据（四条取舍判据 + Word 范式） | 归属轮次 | 启用前置条件 | 依赖 / 摘除影响面 |
+|---|---|---|---|---|---|---|---|---|
+| `ribbon-break-controls` | 分页 / 空白页 / 分隔符（`#pagebreak` / `#colbreak`） | TypeStory (BSL 1.1) / `packages/editor-host/src/typestory-ribbon-syntax-v016.ts:1`；Tylina (MIT) / `packages/editor/src/editor/insert-menu.ts` page-break | main-ribbon:insert:页面、main-ribbon:layout:页面设置 | 已启用·白名单批准 | ①②③④：Typst 分页/分栏语法可表达；分页符复用底座原子 | v0.1.6 | — | `document-editing-core`；摘除即失去分页/空白页/分隔符 |
+| `ribbon-page-numbering` | 页码（`#set page(numbering:)`） | TypeStory (BSL 1.1) / `typestory-ribbon-syntax-v016.ts:1` | main-ribbon:insert:页眉和页脚 | 已启用·白名单批准 | ①②③④：前导区 `#set page` 纯语法补丁，页码由真实编译渲染 | v0.1.6 | — | `ribbon-page-controls`；摘除即失去页码 |
+| `ribbon-page-columns` | 分栏（`#set page(columns:)`） | TypeStory (BSL 1.1) / `typestory-ribbon-syntax-v016.ts:1` | main-ribbon:layout:页面设置 | 已启用·白名单批准 | ①②③④：对应 README「多栏文本」；前导区纯语法补丁 | v0.1.6 | — | `ribbon-page-controls`；摘除即失去分栏 |
+| `ribbon-font-size-step` | 增大 / 减小字号（`#text(size:)` 步进） | TypeStory (BSL 1.1) / `typestory-ribbon-syntax-v016.ts:1` | main-ribbon:home:字体 | 已启用·白名单批准 | ①②③④：与既有 `setFontSize` 同一 wrap 形状；需选区，边界只提示不写补丁 | v0.1.6 | — | `ribbon-home-controls`；摘除即失去字号步进 |
+| `ribbon-paragraph-metrics` | 段落左/右缩进与段前/段后（`#block(inset/above/below)`） | TypeStory (BSL 1.1) / `typestory-ribbon-syntax-v016.ts:1` | main-ribbon:layout:段落 | 已启用·白名单批准 | ①②③④：段落级度量用 `#block` 包裹表达；已在 block 内时合并参数而非嵌套 | v0.1.6 | — | `ribbon-page-controls`；摘除即失去段落度量字段 |
+| `ribbon-cross-reference-picker` | 交叉引用目标选择（`@label`） | TypeStory (BSL 1.1) / `typestory-ribbon-syntax-v016.ts:1` | main-ribbon:insert:链接 | 已启用·白名单批准 | ①②③④：目标列表从当前源码 `<label>` 反查，不建第二份文档模型；无标签时禁用并说明原因 | v0.1.6 | — | `ribbon-structured-controls`；摘除即失去交叉引用下拉 |
+| `ribbon-find-replace-buttons` | 查找 / 替换按钮（打开底座既有面板） | Tylina (MIT) / `packages/editor/src/document/find/use-document-find.ts:1`；TypeStory (BSL 1.1) / `packages/editor/src/App.tsx` | main-ribbon:home:编辑、shortcut:ctrl+f、shortcut:ctrl+h | 已启用·白名单批准 | ①②③④：只打开底座既有面板，不新写查找实现；替换经唯一 `SourceCommandPlan` 通路落补丁 | v0.1.6 | — | `find-replace`；摘除后查找/替换退回仅快捷键 |
+
+**本轮明确不新增原子的两项**（如实登记，不臆造）：
+
+- 清除格式：底座 `SourceCommandKind` 没有可信等价 AST 命令；自写「拆包」纯函数会引入第二套格式语义，本轮不接。
+- 符号面板：底座符号面板的插入走 Monaco 文本编辑而非唯一补丁通路；自写第二套符号面板违反「同一能力禁止两套实现」，本轮不接。

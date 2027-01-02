@@ -2,6 +2,33 @@
 
 本项目的版本号只跟“有没有变动并打包”走：每一轮推进 = 一个版本号 = 一次打包 + 一个 tag + 一个 Release。
 
+## [0.1.6] - 未发版（发版时补日期）
+
+Word 面板推倒重建轮（步骤 1 → 3 顺序推进，三步各自独立 commit，统一一个 `v0.1.6` tag、一个 Release、一次打包）：
+
+步骤 1（参考项目 / 底座 / 现有台账全量原子化拆解）：
+
+- 归档任务书原文 `docs/prompts/v0.1.6-rebuild.md`；开工实测与小样本关卡归档 `docs/reports/v0.1.6-step0.md`。
+- 产出唯一正式产物 `docs/rebuild-atoms.md`：正式原子 112 条（README 30 + Tylina 50 + `.typk` / 语言资源积木 4 + 既有 TypeStory 28），每条固定 12 字段；另有 10 条能力小样本单独保留、不计覆盖度。
+- 门禁 `scripts/typestory/verify-rebuild-atoms.mjs` 并入既有 `contracts.repo-truth`（30 checks），不新增第九阶段。
+
+步骤 2（重建 Word 面板空架子 + 运行时字体模块）：
+
+- 规格单一真源 `word-panel-spec.ts` / `word-chrome-spec.ts` 同时驱动外壳与 `docs/word-panel-spec.md`：226 个规格条目、22 行截图逐处对照表、129 个未点亮占位、80 个既有入口、17 个不采用项，功能假按钮数 `0`。
+- P0-2A 字体：主进程无第三方依赖扫描当前机器字体目录并解析 SFNT / TTC family 名，与 Tinymist FontBook 取大小写不敏感精确交集；搜索与选择合并为同一个 `role="combobox"`；删除静态五项兜底；扫描失败明确显示「字体服务不可用」；不存在的字体命令被拒绝，不写源码、不污染撤销栈。
+- P0-2B 顶栏归位：顶栏不再渲染皮肤 / 模式快捷切换，三皮肤 × 三模式统一进入 Backstage「选项」。
+- P0-2C Word 外壳：标题栏、快速访问、七个固定选项卡、Ribbon、状态栏、Backstage 四页、选项设置、条件式表格上下文选项卡；未点亮项一律 `aria-disabled` 非交互占位。
+
+步骤 3（按钮 ↔ 原子匹配并点亮基础功能）：
+
+- 226 个控件逐条填「对应原子 ID」；状态词表收敛为 已点亮 / 已接通 / 占位 / 不采用。
+- 新点亮：分页（复用底座 `createInsertMenuEdit('page-break')`）、空白页、分栏符、页码、分栏、增大 / 减小字号、左 / 右缩进、段前 / 段后、交叉引用目标选择、替换按钮（打开底座既有面板，替换走唯一补丁通路）；新登记 7 枚白名单功能原子。
+- 全部经既有 `prepareSourceCommand → validate → applySourceCommandPlan` 唯一通路；按钮态（含插入类命令的「光标相邻记号」）从 Typst 源码反查。
+- **真实点亮率 57 / 105 = 54.3%，未达 80% 目标**：37 条已接通但不产生语法补丁，11 条未点亮且逐条有原因（清除格式与符号面板无可信补丁通路；更新目录 / 下一条脚注 / 页面视图 / 标尺 / 缩放 / 状态栏三项属导航或呈现）。不收窄分母、不用假按钮凑数。
+- 门禁：分母锁定 105；lit 命令必须真的落语法补丁、wired 命令必须不落；生成文档必须写出真实点亮率；未点亮项必须保留原因表。
+
+文档台账同步：`docs/feature-atoms.md`（7 枚新原子）、`docs/ui-atoms.md`（Legacy Audit 56 → 70 行）、`docs/capability-map.md`、`docs/word-exclusions.md`（§4 未点亮原因）、`docs/word-feature-coverage.md`、`docs/backstage-slots.md`、`docs/verify-guide.md`、`docs/tech-debt.md`（TS-D26–TS-D28）、`docs/roadmap.md`（v0.1.7 起队列暂挂待拍板）。
+
 ## [0.1.5] - 2027-01-02
 
 中文文件集中维护 + 基础编辑体验收口轮（步骤 0 → 5 顺序推进，统一一个 tag 与一个 Release）：

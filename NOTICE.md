@@ -41,3 +41,10 @@ TypeStory 在底座层接入了下列第三方作品。所有第三方代码保�
 - 不向仓库引入 GPL-3.0 / AGPL-3.0 / 无 LICENSE 项目的代码、文本或资产。
 - 不把 Tylina 的 MIT 代码改标为 BSL；TypeStory 自有薄层与 Tylina 底座的许可边界在文件/目录层面保持清晰：`apps/desktop/src/renderer/src/shell/`、`apps/desktop/src/renderer/src/theme/`、`apps/desktop/src/renderer/src/assets/brand/`、`apps/desktop/src/preload/typestory-ribbon.ts`、`packages/editor-host/src/typestory-ribbon*.ts`、`packages/editor/src/app/use-typestory-ribbon.ts`、`scripts/typestory/`、`docs/`、`NOTICE.md`、`LICENSE` 为 TypeStory 自有部分；`third_party/tylina/` 与 Tylina 原有文件保留 MIT；Lucide SVG 保留 ISC（`third_party/lucide/LICENSE`）。
 - 私有签名密钥存于仓库外（本机安全目录），只通过环境变量进入构建，不入库。
+
+## v0.1.6 步骤 3 复核
+
+- 本轮新增的 7 枚功能原子与 14 个点亮控件均为仓库自有代码（BSL 1.1），未引入新的第三方代码、资产或依赖。
+- 分页符复用底座 Tylina（MIT）的 `createInsertMenuEdit('page-break')` 纯函数变换，未复制其代码到自有模块。
+- Word 面板规格的交互范式与视觉思路参考 Microsoft 官方支持文档（逐条登记于 `docs/word-panel-spec.md` §6）；本轮不复制 Microsoft 图标 / 徽标 / 截图资产。
+- 许可清账与 NOTICE 合规化按任务书延后到单独一轮，本轮不声称已完成。

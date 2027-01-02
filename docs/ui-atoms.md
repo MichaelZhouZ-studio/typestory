@@ -175,3 +175,25 @@ Verdict key: **A** = attach to existing atom; **B** = fix data source; **C** = s
 - 「无参考自生成且未挂接原子、台账无原因」= **0**。
 - 未重做 `TypeStoryRibbonCommand` 通路、未重写纯函数语法变换、未改按钮态源码反查；新增 `copySelection` / `cutSelection` / `pasteClipboard` / `openExportTool` 均为既有 dispatch 命令集的扩展，落在同一 `onApply` 分派器内。
 - Lucide (ISC) 图标 41 → **44 枚**（新增 copy / scissors / clipboard-paste，ISC 许可保留），`NOTICE.md` 已同步。
+
+## v0.1.6 步骤 3 · Legacy Audit 扩展（57–70，新增点亮控件回溯审计）
+
+> 纪律不变：先查本表再接原子；本轮 14 个新控件全部落在既有唯一语法补丁通路上，
+> 呈现层由 `RibbonV016Controls.tsx` 提供，没有第二套等价 UI。
+
+| # | Control ID | Original source | Base / reference counterpart | Verdict | Correction | Status |
+|---|---|---|---|---|---|---|
+| 57 | `ts-cmd-font-grow`（开始 → 字体） | Word「增大字号」范式 | `stepFontSize: grow` → `prepareV016SyntaxCommand` → 唯一 `SourceCommandPlan` 通路 | **A**（通路复用）/ self-built 展示层 | 与既有 `setFontSize` 同一 `#text(size:)` 形状；需选区，边界只提示不写补丁 | **Reused** |
+| 58 | `ts-cmd-font-shrink`（开始 → 字体） | Word「减小字号」范式 | `stepFontSize: shrink` → 同一通路 | **A** | 同上 | **Reused** |
+| 59 | `ts-cmd-find`（开始 → 编辑） | Word「查找」范式 | `openFindPanel` → 底座 `useDocumentFind().open()` | **A** | 只打开底座既有面板，不新写查找实现；不产生语法补丁，故不计入点亮率 | **Reused** |
+| 60 | `ts-cmd-replace`（开始 → 编辑） | Word「替换」范式 | `openReplacePanel` → 底座 `useDocumentFind().openReplace()` → `applyDocumentFindReplace` 唯一通路 | **A** | 复用底座替换行与陈旧偏移防护；对话框 → 语法补丁 → 渲染 → 撤销闭环成立 | **Reused** |
+| 61 | `ts-cmd-page-break`（插入 → 页面） | Word「分页」范式 | `insertBreak: page` → 底座 `createInsertMenuEdit('page-break')` | **A** | 直接复用底座插入菜单原子，不写第二套分页变换 | **Reused** |
+| 62 | `ts-cmd-blank-page`（插入 → 页面） | Word「空白页」范式 | `insertBlankPage` → `prepareV016SyntaxCommand`（两个非 weak `#pagebreak()`） | **C**（底座无等价原子） | 纯函数语法补丁；与分页符区分，真实编译出一页空白 | **Accepted exception** |
+| 63 | `ts-cmd-cross-reference-insert`（插入 → 链接） | Word「交叉引用」范式 | `insertCrossReference` → `@label` 纯函数补丁；目标列表由 `inspectV016Context` 从源码反查 | **C** | 不建第二份文档模型；无标签时禁用并说明原因 | **Accepted exception** |
+| 64 | `ts-cmd-page-number`（插入 → 页眉和页脚） | Word「页码」范式 | `setPageNumbering` → 前导区 `#set page(numbering:)` | **C** | 与既有 `setPageMargin` / `setPageLayout` 同一 `upsertPreambleSetting` 通路 | **Accepted exception** |
+| 65 | `ts-cmd-columns`（布局 → 页面设置） | Word「分栏」范式 | `setPageColumns` → 前导区 `#set page(columns:)` | **C** | 同上；当前值从源码反查回显 | **Accepted exception** |
+| 66 | `ts-cmd-breaks`（布局 → 页面设置） | Word「分隔符」范式 | `insertBreak: page / column` → `#pagebreak()` / `#colbreak()` | **C** | 分节符本轮不接；按钮态按光标相邻记号反查 | **Accepted exception** |
+| 67 | `ts-cmd-indent-left`（布局 → 段落） | Word 段落「左缩进」数值字段 | `setIndentLeft` → `#block(inset: (left: ...))` | **C** | 长度字面量由 `isPlausibleTypstLength` 约束；已在 block 内时合并参数而非嵌套 | **Accepted exception** |
+| 68 | `ts-cmd-indent-right`（布局 → 段落） | Word 段落「右缩进」数值字段 | `setIndentRight` → `#block(inset: (right: ...))` | **C** | 同上 | **Accepted exception** |
+| 69 | `ts-cmd-space-before`（布局 → 段落） | Word 段落「段前」数值字段 | `setSpaceBefore` → `#block(above: ...)` | **C** | 同上 | **Accepted exception** |
+| 70 | `ts-cmd-space-after`（布局 → 段落） | Word 段落「段后」数值字段 | `setSpaceAfter` → `#block(below: ...)` | **C** | 同上 | **Accepted exception** |

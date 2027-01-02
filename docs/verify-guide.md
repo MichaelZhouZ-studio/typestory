@@ -126,3 +126,12 @@ npm run verify:update-endpoints
 
 - 断言「枚举源 = 真实系统状态」而不是断言「常量表存在」：字体下拉断言选项数量 > 静态兜底表长度且包含 CJK 字体，并在真机 E2E 里选一个本机字体完成闭环。
 - 断言「同一能力只有一处实现」：按特征类名（`documentTextColorPopover`）扫描相关目录，统计定义文件数必须为 1。
+
+## v0.1.6 步骤 3 新增门禁（并入既有八阶段，不新增阶段）
+
+- `contracts.repo-truth`（31 项）：新增「v0.1.6 step 3」1 项——226 个控件逐条有原子 ID；lit 命令必须真的落语法补丁、wired 命令必须不落；新增 7 枚功能原子已登记；`RibbonV016Controls.tsx` 覆盖 14 个新控件；未点亮项（清除格式 / 符号 / 更新目录 / 下一条脚注 / 页面视图 / 标尺 / 缩放）不得出现在点亮判定表里；生成文档必须写出真实点亮率且分母锁定 105。Legacy Audit 行数断言 56 → **70**。
+- `unit.release-manifest`：`v016-unit.test.mjs` 新增 5 组——分隔符 / 空白页 / 页码 / 分栏补丁形状、段落度量包裹后合并进同一 `#block`（不嵌套）、字号步进需选区且边界报错、交叉引用插入与 `<label>` 反查、命令契约拒绝非法长度与非法标签。
+- `component.shell-ssr`：开始控件 33 → **36**（新增增大 / 减小字号与查找 / 替换入口）；`[word-panel] PASS ... lit=57 wired=37 unlit=11 rate=54.3%`。
+- `smoke.coldstart`：开始控件 36、可见占位 19 → **15**、新控件 4 个、假按钮仍为 0。
+- `e2e.runtime-single-instance`：新增「v0.1.6 步骤 3」闭环组——页码 / 分栏 / 分栏符 / 分页 / 空白页 / 交叉引用 / 左缩进 / 增大字号逐条验证语法补丁 → 真实渲染 → 按钮态回显 → 撤销还原；另加「替换按钮 → 底座替换对话框 → 唯一补丁通路 → 撤销」一组。
+- 断言位置不变：静态契约加在 `scripts/typestory/verify-contracts.mjs`；E2E 加在 `apps/desktop/tests/typestory/electron-runtime-e2e.mjs` 的「v0.1.6 步骤 3」分段。
