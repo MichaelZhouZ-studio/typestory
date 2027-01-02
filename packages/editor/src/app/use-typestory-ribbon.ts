@@ -11,10 +11,18 @@ import type { SourceCommandKind, SourceCommandPlan } from '@tylina/document-inte
 import type { TylinaApi } from '@tylina/editor-host/document-intelligence'
 import {
   TYPESTORY_AST_COMMANDS,
+  TYPESTORY_V016_COMMANDS,
   type TypeStoryNavigationPaneView,
-  type TypeStoryRibbonCommand
+  type TypeStoryRibbonCommand,
+  type TypeStoryRibbonState,
+  type TypeStoryV016Command
 } from '@tylina/editor-host/typestory-ribbon'
 import { alignTypeStoryFontFamilies } from '@tylina/editor-host/typestory-fonts'
+import {
+  inspectV016Context,
+  prepareV016SyntaxCommand,
+  resolveFontSizeStep
+} from '@tylina/editor-host/typestory-ribbon-syntax-v016'
 import type { InsertMarkupCommand } from '@tylina/editor-host/editor-commands'
 import type { ContentImportApi } from '@tylina/editor-host/content-import'
 import type { EditorPasteCommand } from '@tylina/editor-host/clipboard'
@@ -39,6 +47,7 @@ import type { SourceEditorDocument } from '../source-editor/model'
 import type { SourceEditorLanguageServiceSession } from '../source-editor/language-service/session'
 
 const AST_COMMAND_SET: ReadonlySet<string> = new Set(TYPESTORY_AST_COMMANDS)
+const V016_COMMAND_SET: ReadonlySet<string> = new Set(TYPESTORY_V016_COMMANDS)
 
 /**
  * 结构化元素里底座 `createInsertMenuEdit` 已有等价原子的命令：
@@ -82,6 +91,10 @@ interface RibbonHookOptions {
   contentImport?: ContentImportApi
   /** 打开导出工具对话框（Backstage 导出槽位 → 既有 ExportToolModal，v0.1.5 阶段二点亮）。 */
   openExportTool?: () => void
+  /** 打开底座既有查找面板（v0.1.6 步骤 3：查找按钮只呈现，不产生语法补丁）。 */
+  openFind?: () => void
+  /** 打开底座既有替换面板（替换经唯一 SourceCommandPlan 通路落语法补丁）。 */
+  openReplace?: () => void
 }
 
 function currentSelection(
@@ -136,7 +149,9 @@ export function useTypeStoryRibbon({
   outlineSidebarView,
   clipboard,
   contentImport,
-  openExportTool
+  openExportTool,
+  openFind,
+  openReplace
 }: RibbonHookOptions): TypeStoryNavigationPaneState {
   // 导航窗格展开状态：视图 → 显示 → 导航窗格（v0.1.5 阶段一）。视图偏好走底座 outlineSidebarView。
   const [navigationPaneVisible, setNavigationPaneVisible] = useState(false)
@@ -151,6 +166,8 @@ export function useTypeStoryRibbon({
   const fontNoticeRef = useRef('')
   const fontScanRef = useRef({ files: 0, directories: 0 })
   const fontScannedSessionRef = useRef<SourceEditorLanguageServiceSession | null>(null)
+  // 最近一次命令的中文提示：拒绝写补丁时说明原因，成功后清空。
+  const ribbonNoticeRef = useRef('')
   const withFonts = <T extends { fontFamilies?: string[] }>(state: T): T => ({
     ...state,
     fontFamilies: fontFamiliesRef.current,
@@ -181,6 +198,24 @@ export function useTypeStoryRibbon({
     })
   }
 
+  /** 按钮态 = 既有文本/结构化反查 + v0.1.6 步骤 3 反查 + 命令提示；仍只读 Typst 源码。 */
+  const inspect = (
+    source: string,
+    startOffset: number,
+    endOffset: number,
+    revision: number
+  ): TypeStoryRibbonState =>
+    (() => {
+      const base = inspectTypstTextContext({ source, startOffset, endOffset, revision })
+      const v016 = inspectV016Context(source, startOffset, endOffset)
+      return decorate({
+        ...base,
+        ...v016,
+        activeCommands: [...base.activeCommands, ...v016.activeCommands],
+        ribbonNotice: ribbonNoticeRef.current
+      })
+    })()
+
   const fontDocumentRef = useRef(sourceEditorDocument)
   fontDocumentRef.current = sourceEditorDocument
 
@@ -193,12 +228,12 @@ export function useTypeStoryRibbon({
     const publishFontState = (): void => {
       const state = editorStateRef.current
       const selection = currentSelection(state, editorSourceRuntimeRef.current.repository)
-      typestoryRibbon.publishState(decorate(inspectTypstTextContext({
-        source: selection?.source ?? '',
-        startOffset: selection?.startOffset ?? 0,
-        endOffset: selection?.endOffset ?? 0,
-        revision: state.workspace.sourceRevision
-      })))
+      typestoryRibbon.publishState(inspect(
+        selection?.source ?? '',
+        selection?.startOffset ?? 0,
+        selection?.endOffset ?? 0,
+        state.workspace.sourceRevision
+      ))
     }
     const scan = (): void => {
       const document = fontDocumentRef.current
@@ -263,12 +298,7 @@ export function useTypeStoryRibbon({
         startOffset = plan.selectionStartOffset
         endOffset = plan.selectionEndOffset
       }
-      typestoryRibbon.publishState(decorate(inspectTypstTextContext({
-        source,
-        startOffset,
-        endOffset,
-        revision: state.workspace.sourceRevision
-      })))
+      typestoryRibbon.publishState(inspect(source, startOffset, endOffset, state.workspace.sourceRevision))
     }
 
     // 视图呈现命令（导航窗格开关 / 大纲与页面缩略图切换）：不改源码、不产生语法补丁，只回送按钮态。
@@ -312,11 +342,37 @@ export function useTypeStoryRibbon({
       const documentCommands = documentSourceCommandsRef.current
       if (!documentCommands || state.sourceComposition || state.documentNodeDragPreview) return false
       const selection = currentSelection(state, repository)
-      if (!selection) return false
+      if (!selection) {
+        // 没有真实选区 / 光标时不静默失败：如实提示，不写补丁、不污染撤销栈。
+        ribbonNoticeRef.current = '命令未应用：编辑面没有可用的光标或选区，未修改文档'
+        publish()
+        return false
+      }
+      // 字号步进必须先有选区；到达边界时只提示、不写补丁、不污染撤销栈。
+      if (command.kind === 'stepFontSize') {
+        if (selection.endOffset <= selection.startOffset) {
+          ribbonNoticeRef.current = '请先选中要调整字号的文字，未修改文档'
+          publish()
+          return false
+        }
+        const step = resolveFontSizeStep(
+          selection.source,
+          selection.startOffset,
+          selection.endOffset,
+          command.value ?? ''
+        )
+        if ('error' in step) {
+          ribbonNoticeRef.current = step.error
+          publish()
+          return false
+        }
+      }
       let plan: SourceCommandPlan | null = null
       const baseMarkup: InsertMarkupCommand | undefined = command.kind === 'insertMath'
         ? (command.value === 'block' ? 'block-math' : command.value === 'inline' ? 'inline-math' : undefined)
-        : BASE_INSERT_MARKUP[command.kind]
+        : command.kind === 'insertBreak' && command.value === 'page'
+          ? 'page-break'
+          : BASE_INSERT_MARKUP[command.kind]
       if (baseMarkup) {
         // 复用底座 insert-menu 原子（与原生插入菜单同一纯函数变换）。
         const edit = createInsertMenuEdit({
@@ -330,6 +386,14 @@ export function useTypeStoryRibbon({
           selectionStartOffset: edit.selectionStart,
           selectionEndOffset: edit.selectionEnd
         }
+      } else if (V016_COMMAND_SET.has(command.kind)) {
+        plan = prepareV016SyntaxCommand({
+          source: selection.source,
+          startOffset: selection.startOffset,
+          endOffset: selection.endOffset,
+          kind: command.kind as TypeStoryV016Command,
+          value: command.value ?? ''
+        })
       } else if (command.value !== undefined) {
         plan = preparePureSyntaxCommand({
           source: selection.source,
@@ -339,7 +403,11 @@ export function useTypeStoryRibbon({
           value: command.value
         })
       }
-      if (!plan) return false
+      if (!plan) {
+        ribbonNoticeRef.current = '命令未应用：当前上下文或取值不合法，未修改文档'
+        publish()
+        return false
+      }
       const snapshot = repository.getSnapshot()
       if (
         snapshot.sourceRevision !== selection.revision ||
@@ -365,7 +433,13 @@ export function useTypeStoryRibbon({
         historyGroup: 'finish'
       })
       const applied = appliedResult?.status === 'applied'
-      if (applied) publish(plan)
+      if (applied) {
+        ribbonNoticeRef.current = ''
+        publish(plan)
+      } else {
+        ribbonNoticeRef.current = '命令未应用：源码已变化或校验未通过，未修改文档'
+        publish()
+      }
       return applied
     }
 
@@ -403,6 +477,15 @@ export function useTypeStoryRibbon({
       if (command.kind === 'openExportTool') {
         // Backstage 导出槽位 → 既有导出对话框通路（对话框 / 进度 / 失败提示均在同一弹窗内）。
         openExportTool?.()
+        return
+      }
+      // 查找 / 替换按钮只打开底座既有面板；替换本身经唯一 SourceCommandPlan 通路落补丁。
+      if (command.kind === 'openFindPanel') {
+        openFind?.()
+        return
+      }
+      if (command.kind === 'openReplacePanel') {
+        openReplace?.()
         return
       }
       if (command.kind === 'increaseIndent' || command.kind === 'decreaseIndent') {
@@ -452,7 +535,9 @@ export function useTypeStoryRibbon({
     documentSourceCommandsRef,
     clipboard,
     contentImport,
-    openExportTool
+    openExportTool,
+    openFind,
+    openReplace
   ])
 
   // 导航窗格可见性 / 视图偏好变化时回送按钮态（按钮 aria-pressed 由 state 回显）。
@@ -460,12 +545,12 @@ export function useTypeStoryRibbon({
     if (!typestoryRibbon) return
     const state = editorStateRef.current
     const selection = currentSelection(state, editorSourceRuntimeRef.current.repository)
-    typestoryRibbon.publishState(decorate(inspectTypstTextContext({
-      source: selection?.source ?? '',
-      startOffset: selection?.startOffset ?? 0,
-      endOffset: selection?.endOffset ?? 0,
-      revision: state.workspace.sourceRevision
-    })))
+    typestoryRibbon.publishState(inspect(
+      selection?.source ?? '',
+      selection?.startOffset ?? 0,
+      selection?.endOffset ?? 0,
+      state.workspace.sourceRevision
+    ))
   }, [typestoryRibbon, navigationPaneVisible, outlineSidebarView.view, editorStateRef, editorSourceRuntimeRef])
 
   // 选区或源码变化时反查 Typst 语法，回送按钮态。
@@ -473,12 +558,12 @@ export function useTypeStoryRibbon({
     if (!typestoryRibbon) return
     const repository = editorSourceRuntimeRef.current.repository
     const selection = currentSelection(editorState, repository)
-    typestoryRibbon.publishState(decorate(inspectTypstTextContext({
-      source: selection?.source ?? '',
-      startOffset: selection?.startOffset ?? 0,
-      endOffset: selection?.endOffset ?? 0,
-      revision: editorState.workspace.sourceRevision
-    })))
+    typestoryRibbon.publishState(inspect(
+      selection?.source ?? '',
+      selection?.startOffset ?? 0,
+      selection?.endOffset ?? 0,
+      editorState.workspace.sourceRevision
+    ))
   }, [typestoryRibbon, editorState, editorSourceRuntimeRef])
 
   return {

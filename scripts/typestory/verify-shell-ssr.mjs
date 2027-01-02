@@ -107,7 +107,9 @@ const expectedControls = [
   'ts-cmd-align-left', 'ts-cmd-align-center', 'ts-cmd-align-right', 'ts-cmd-align-justify',
   'ts-cmd-bullet-list', 'ts-cmd-numbered-list', 'ts-cmd-indent-increase', 'ts-cmd-indent-decrease',
   'ts-cmd-line-spacing', 'ts-cmd-paragraph-spacing',
-  'ts-cmd-style', 'ts-cmd-heading-1', 'ts-cmd-heading-2', 'ts-cmd-heading-3'
+  'ts-cmd-style', 'ts-cmd-heading-1', 'ts-cmd-heading-2', 'ts-cmd-heading-3',
+  // v0.1.6 步骤 3：字号步进与查找 / 替换入口
+  'ts-cmd-font-grow', 'ts-cmd-font-shrink', 'ts-cmd-find', 'ts-cmd-replace'
 ]
 for (const testId of expectedControls) {
   assert(html.includes(`data-testid="${testId}"`), `ribbon control ${testId} missing`)
@@ -124,6 +126,7 @@ if (bodyMatch) {
   assert(controls.length === expectedControls.length - 1,
     `expected ${expectedControls.length - 1} functional home controls, got ${controls.length}`)
 }
+assert(html.includes('data-testid="ts-group-v016-字体"') && html.includes('data-testid="ts-group-v016-编辑"'), 'v0.1.6 step 3 home controls missing')
 assert(!html.includes('data-testid="typestory-backstage"'), 'backstage must be closed initially')
 assert(!html.includes('data-testid="ts-skin-classic"'), 'appearance options must stay inside closed Backstage')
 assert(!html.includes('data-testid="ts-context-tabs"'), 'contextual table tabs must be absent outside table context')

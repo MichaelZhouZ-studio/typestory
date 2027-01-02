@@ -76,7 +76,8 @@ test('feature registry: v0.1.5 atoms are whitelisted from isolated, consistency 
   const registry = await bundle('packages/editor-host/src/typestory-feature-registry.ts', 'feature-registry.mjs')
   const summary = registry.assertFeatureRegistryConsistency()
   assert.equal(summary.ok, true, `violations: ${summary.violations.join('; ')}`)
-  assert.equal(summary.enabled, 17)
+  // v0.1.6 步骤 3 新增 7 枚纯函数语法原子（全部 enabled，隔离数不变）。
+  assert.equal(summary.enabled, 24)
   assert.equal(summary.isolated, 11)
   for (const id of ['navigation-pane-outline', 'page-thumbnails', 'standard-keyboard-shortcuts', 'rich-diagnostic-notice']) {
     assert.equal(registry.isFeatureEnabled(id), true, `${id} must be enabled`)
@@ -86,5 +87,20 @@ test('feature registry: v0.1.5 atoms are whitelisted from isolated, consistency 
     assert.equal(atom.owner, 'v0.1.5')
     assert.ok(atom.mountPoints.length >= 2)
   }
-  assert.equal(registry.TYPESTORY_FEATURE_ATOMS.length, 28)
+  assert.equal(registry.TYPESTORY_FEATURE_ATOMS.length, 35)
+  for (const id of [
+    'ribbon-break-controls',
+    'ribbon-page-numbering',
+    'ribbon-page-columns',
+    'ribbon-font-size-step',
+    'ribbon-paragraph-metrics',
+    'ribbon-cross-reference-picker',
+    'ribbon-find-replace-buttons'
+  ]) {
+    assert.equal(registry.isFeatureEnabled(id), true, `${id} must be enabled`)
+    const atom = registry.TYPESTORY_FEATURE_ATOMS.find((entry) => entry.id === id)
+    assert.ok(atom, `${id} catalog entry missing`)
+    assert.equal(atom.status, 'enabled')
+    assert.equal(atom.owner, 'v0.1.6')
+  }
 })

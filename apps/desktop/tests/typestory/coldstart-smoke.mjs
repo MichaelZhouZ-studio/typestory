@@ -77,6 +77,8 @@ try {
       topbarAppearanceControls: document.querySelectorAll('[data-testid="ts-titlebar"] [data-testid^="ts-skin-"], [data-testid="ts-titlebar"] [data-testid^="ts-mode-"]').length,
       fontComboboxes: document.querySelectorAll('[role="combobox"][data-testid="ts-cmd-font-family-search"]').length,
       contextualTabs: document.querySelectorAll('[data-testid="ts-context-tabs"]').length,
+      v016Controls: ['ts-cmd-font-grow', 'ts-cmd-font-shrink', 'ts-cmd-find', 'ts-cmd-replace']
+        .filter((id) => document.querySelector(`[data-testid="${id}"]`)).length,
       // 主进程真正起来的证据：preload 桥（由主进程注入的 ipcRenderer 通道）可用。
       mainBridgeAlive: typeof window.tylina?.typestoryRibbon?.execute === 'function' &&
         typeof window.tylina?.documentIntelligence?.renderedPositionsForSourceOffset === 'function'
@@ -92,9 +94,10 @@ try {
   if (documentTitle !== 'TypeStory') throw new Error(`cold-start document title is not TypeStory: ${JSON.stringify(documentTitle)}`)
   if (windowCount !== 1) throw new Error(`expected 1 window, got ${windowCount}`)
   if (!shell.mainBridgeAlive) throw new Error(`main-process bridge is not alive: ${JSON.stringify(shell)}`)
-  if (shell.shellVersion !== '0.1.5' || shell.ribbonTabs !== 7 || shell.ribbonBodyControls !== 32 ||
-      !shell.titlebar || !shell.statusBar || shell.placeholders !== 19 || shell.fakeButtons !== 0 ||
-      shell.topbarAppearanceControls !== 0 || shell.fontComboboxes !== 1 || shell.contextualTabs !== 0) {
+  if (shell.shellVersion !== '0.1.5' || shell.ribbonTabs !== 7 || shell.ribbonBodyControls !== 36 ||
+      !shell.titlebar || !shell.statusBar || shell.placeholders !== 15 || shell.fakeButtons !== 0 ||
+      shell.topbarAppearanceControls !== 0 || shell.fontComboboxes !== 1 || shell.contextualTabs !== 0 ||
+      shell.v016Controls !== 4) {
     throw new Error(`cold-start shell audit failed: ${JSON.stringify(shell)}`)
   }
 

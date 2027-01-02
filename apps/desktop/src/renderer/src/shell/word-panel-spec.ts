@@ -1,9 +1,20 @@
 /**
- * Word 面板空架子单一规格源（BSL 1.1，v0.1.6 步骤 2）。
- * 外壳只渲染未点亮占位；既有控件由原实现继续提供，步骤 3 再按 ID 匹配点亮。
+ * Word 面板规格单一源（BSL 1.1，v0.1.6 步骤 2 建立，步骤 3 补齐匹配与点亮判定）。
+ * 外壳只渲染未点亮占位；已接通 / 已点亮控件由各自实现提供，步骤 3 逐条给出原子与命令证据。
  */
+import {
+  TYPESTORY_AST_COMMANDS,
+  TYPESTORY_PAGE_COMMANDS,
+  TYPESTORY_STRUCTURED_COMMANDS,
+  TYPESTORY_SYNTAX_COMMANDS,
+  TYPESTORY_V016_COMMANDS
+} from '@tylina/editor-host/typestory-ribbon'
+
 export type WordControlKind = 'large' | 'small' | 'dropdown' | 'field'
-export type WordControlStatus = '待点亮' | '占位' | '不采用'
+/** 种子里的原始状态；最终状态由 withWordLighting 按步骤 3 判定覆盖。 */
+export type WordSeedStatus = '待点亮' | '占位' | '不采用'
+export type WordControlStatus = '已点亮' | '已接通' | '占位' | '不采用'
+export type WordImplementation = 'existing' | 'v016'
 
 export interface WordSource {
   title: string
@@ -20,8 +31,17 @@ export interface WordPanelControl {
   status: WordControlStatus
   sourceKey: string
   interaction: string
-  implementation?: 'existing'
+  implementation?: WordImplementation
+  /** 对应原子 ID；未匹配写 `—`（不得留空）。 */
+  atomId: string
+  /** 步骤 3 判定：lit = 按钮/对话框 → 语法补丁 → 渲染 → 反查 → 回显 → 可撤销；wired = 可用但不产生语法补丁。 */
+  wiring?: 'lit' | 'wired'
+  /** 该控件发出的命令；lit / wired 必填。 */
+  command?: string
 }
+
+/** 种子条目：状态在 withWordLighting 里按步骤 3 判定覆盖。 */
+export type WordPanelSeed = Omit<WordPanelControl, 'status'> & { status: WordSeedStatus }
 
 export interface WordPanelTab {
   id: string
@@ -72,10 +92,11 @@ export const WORD_PANEL_TABS: WordPanelTab[] = [
   { id: 'view', label: '视图', groups: ['视图', '沉浸式', '页面移动', '显示', '缩放', '窗口'] }
 ]
 
-type Seed = [string, string, WordControlKind, boolean, WordControlStatus, keyof typeof WORD_SOURCES, string, 'existing'?]
-function controls(tab: string, group: string, seeds: Seed[]): WordPanelControl[] {
+type Seed = [string, string, WordControlKind, boolean, WordSeedStatus, keyof typeof WORD_SOURCES, string, WordImplementation?]
+function controls(tab: string, group: string, seeds: Seed[]): WordPanelSeed[] {
   return seeds.map(([id, label, kind, basic, status, sourceKey, interaction, implementation]) => ({
-    id, tab, group, label, kind, basic, status, sourceKey, interaction, implementation
+    id, tab, group, label, kind, basic, status, sourceKey, interaction, implementation,
+    atomId: '—'
   }))
 }
 
@@ -84,7 +105,13 @@ const existing = (
   kind: WordControlKind = 'small'
 ): Seed => [id, label, kind, true, '待点亮', sourceKey, interaction, 'existing']
 
-export const WORD_PANEL_CONTROLS: WordPanelControl[] = [
+/** v0.1.6 步骤 3 新接通 / 新点亮的控件（真实实现见 Ribbon*Controls）。 */
+const v016 = (
+  id: string, label: string, sourceKey: keyof typeof WORD_SOURCES, interaction: string,
+  kind: WordControlKind = 'small'
+): Seed => [id, label, kind, true, '待点亮', sourceKey, interaction, 'v016']
+
+const WORD_PANEL_SEEDS: WordPanelSeed[] = [
   ...controls('home', '剪贴板', [
     existing('paste', '粘贴', 'clipboard', '点击粘贴剪贴板内容；Word 默认保留源格式并显示粘贴选项。', 'large'),
     existing('cut', '剪切', 'clipboard', 'Ctrl+X 剪切选区并写入剪贴板。'),
@@ -107,8 +134,8 @@ export const WORD_PANEL_CONTROLS: WordPanelControl[] = [
     existing('superscript', '上标', 'shortcuts', '切换上标并回显按钮态。'),
     existing('subscript', '下标', 'shortcuts', '切换下标并回显按钮态。'),
     existing('text-color', '字体颜色', 'shortcuts', '打开唯一取色器；选择后写入颜色补丁。'),
-    ['font-grow', '增大字号', 'small', true, '占位', 'shortcuts', '逐点增大所选文字字号；本轮未接。'],
-    ['font-shrink', '减小字号', 'small', true, '占位', 'shortcuts', '逐点减小所选文字字号；本轮未接。'],
+    v016('font-grow', '增大字号', 'shortcuts', '逐点增大所选文字字号（需选区）；到达 36pt 上限时提示且不写补丁。'),
+    v016('font-shrink', '减小字号', 'shortcuts', '逐点减小所选文字字号（需选区）；到达 10pt 下限时提示且不写补丁。'),
     ['change-case', '更改大小写', 'dropdown', false, '占位', 'shortcuts', 'Shift+F3 循环大小写；本轮未接。'],
     ['clear-formatting', '清除格式', 'small', true, '占位', 'shortcuts', 'Ctrl+Space 清除手动字符格式；本轮未接。']
   ]),
@@ -136,14 +163,14 @@ export const WORD_PANEL_CONTROLS: WordPanelControl[] = [
     existing('heading-3', '标题 3', 'styles', 'Ctrl+Alt+3 应用标题 3 并回显。')
   ]),
   ...controls('home', '编辑', [
-    ['find', '查找', 'large', true, '占位', 'find', 'Ctrl+F 打开查找并高亮全部匹配；本轮保留快捷键入口。'],
-    ['replace', '替换', 'large', true, '占位', 'find', 'Ctrl+H 打开替换、替换全部与区分大小写选项；本轮保留快捷键入口。'],
+    v016('find', '查找', 'find', 'Ctrl+F 打开底座查找面板并高亮全部匹配；只呈现，不产生语法补丁。', 'large'),
+    v016('replace', '替换', 'find', 'Ctrl+H 打开底座替换面板；替换经唯一 SourceCommandPlan 通路落语法补丁。', 'large'),
     ['go-to', '转到', 'large', false, '占位', 'find', '按页码或对象定位；本轮未接。']
   ]),
   ...controls('insert', '页面', [
     ['cover-page', '封面', 'large', false, '占位', 'pages', '从库中选择封面；再次插入会替换当前封面。'],
-    ['blank-page', '空白页', 'large', true, '占位', 'pages', '插入完整空白页；与仅把后文推到下一页的分页符不同。'],
-    ['page-break', '分页', 'large', true, '占位', 'pages', 'Ctrl+Enter 插入手动分页符。']
+    v016('blank-page', '空白页', 'pages', '插入完整空白页（两个非 weak 的 #pagebreak() 之间）；与仅把后文推到下一页的分页符不同。', 'large'),
+    v016('page-break', '分页', 'pages', 'Ctrl+Enter 插入手动分页符；复用底座 createInsertMenuEdit 的 page-break 原子。', 'large')
   ]),
   ...controls('insert', '表格', [
     existing('insert-table', '表格', 'table', '从网格选择行列，或打开插入表格对话框。', 'large'),
@@ -165,7 +192,7 @@ export const WORD_PANEL_CONTROLS: WordPanelControl[] = [
   ...controls('insert', '链接', [
     existing('insert-link', '链接', 'link', 'Ctrl+K 打开链接；可链接文件、网页或文档位置。', 'large'),
     ['bookmark', '书签', 'large', false, '占位', 'link', '插入书签以链接文档位置；本轮未接。'],
-    ['cross-reference-insert', '交叉引用', 'large', true, '占位', 'link', '选择引用类型与目标后插入；本轮未接。']
+    v016('cross-reference-insert', '交叉引用', 'link', '从当前文档已存在的 <label> 中选择目标后插入 @label；无标签时禁用并说明原因。', 'dropdown')
   ]),
   ...controls('insert', '批注', [
     ['new-comment-insert', '批注', 'large', false, '占位', 'comments', 'Ctrl+Alt+M 新建批注；本轮审阅方案待拍板。']
@@ -173,7 +200,7 @@ export const WORD_PANEL_CONTROLS: WordPanelControl[] = [
   ...controls('insert', '页眉和页脚', [
     ['header', '页眉', 'large', false, '占位', 'header', '从库选择页眉并进入页眉编辑。'],
     ['footer', '页脚', 'large', false, '占位', 'header', '从库选择页脚并进入页脚编辑。'],
-    ['page-number', '页码', 'large', true, '占位', 'header', '选择位置与对齐方式；可设置起始页码。']
+    v016('page-number', '页码', 'header', '选择编号格式写入 #set page(numbering: ...)；none 表示取消页码。', 'dropdown')
   ]),
   ...controls('insert', '文本', [
     ['text-box', '文本框', 'large', false, '占位', 'text', '从库选择或绘制文本框；本轮未接。'],
@@ -194,16 +221,16 @@ export const WORD_PANEL_CONTROLS: WordPanelControl[] = [
     existing('page-layout', '纸张方向/大小', 'layout', '选择纵向、横向或纸张大小并回显。', 'dropdown'),
     existing('doc-title', '文档标题', 'layout', '编辑文档标题并写入语法补丁。', 'field'),
     ['text-direction', '文字方向', 'large', false, '占位', 'layout', '选择文字方向；本轮未接。'],
-    ['columns', '分栏', 'large', true, '占位', 'layout', '选择栏数或打开分栏对话框；本轮未接。'],
-    ['breaks', '分隔符', 'large', true, '占位', 'pages', '选择分页、分栏或分节符；本轮未接。'],
+    v016('columns', '分栏', 'layout', '选择栏数写入 #set page(columns: ...)；当前值从源码反查回显。', 'dropdown'),
+    v016('breaks', '分隔符', 'pages', '选择分页符 #pagebreak() 或分栏符 #colbreak()；分节符本轮不接。', 'dropdown'),
     ['line-numbers', '行号', 'large', false, '占位', 'layout', '设置行号范围与间隔；本轮未接。'],
     ['hyphenation', '断字', 'large', false, '占位', 'layout', '设置自动或手动断字；本轮未接。']
   ]),
   ...controls('layout', '段落', [
-    ['indent-left', '左缩进', 'field', true, '占位', 'paragraph', '设置段落左缩进；本轮未接。'],
-    ['indent-right', '右缩进', 'field', true, '占位', 'paragraph', '设置段落右缩进；本轮未接。'],
-    ['space-before', '段前', 'field', true, '占位', 'paragraph', '设置段前间距；本轮未接。'],
-    ['space-after', '段后', 'field', true, '占位', 'paragraph', '设置段后间距；本轮未接。'],
+    v016('indent-left', '左缩进', 'paragraph', '输入长度写入 #block(inset: (left: ...))；当前值从源码反查回显。', 'field'),
+    v016('indent-right', '右缩进', 'paragraph', '输入长度写入 #block(inset: (right: ...))；当前值从源码反查回显。', 'field'),
+    v016('space-before', '段前', 'paragraph', '输入长度写入 #block(above: ...)；当前值从源码反查回显。', 'field'),
+    v016('space-after', '段后', 'paragraph', '输入长度写入 #block(below: ...)；当前值从源码反查回显。', 'field'),
     existing('insert-include', '包含源文件', 'layout', '选择同一 .typk 内源文件插入 include。', 'dropdown'),
     existing('switch-file', '切换文件', 'layout', '切换同一 .typk 内活动文件。', 'dropdown')
   ]),
@@ -334,6 +361,209 @@ export function wordPanelControls(tab: string, group: string): WordPanelControl[
   return WORD_PANEL_CONTROLS.filter((control) => control.tab === tab && control.group === group)
 }
 
+/** 只有仍是「占位」的条目才渲染非交互占位；不采用项不渲染。 */
 export function wordPanelPlaceholders(tab: string, group: string): WordPanelControl[] {
-  return wordPanelControls(tab, group).filter((control) => control.implementation !== 'existing' && control.status !== '不采用')
+  return wordPanelControls(tab, group).filter((control) => control.status === '占位')
 }
+
+/**
+ * 步骤 3 匹配表：按钮 ID → 原子 ID。
+ * 未匹配写 `—`；已点亮 / 已接通项必须指向真实原子，不得留空。
+ */
+export const WORD_CONTROL_ATOMS: Readonly<Record<string, string>> = {
+  // 开始 · 剪贴板
+  paste: 'clipboard-actions', cut: 'clipboard-actions', copy: 'clipboard-actions',
+  undo: 'document-editing-core', redo: 'document-editing-core', 'select-all': 'document-editing-core',
+  // 开始 · 字体 / 段落 / 样式
+  'font-family': 'ribbon-home-controls', 'font-size': 'ribbon-home-controls', 'font-weight': 'ribbon-home-controls',
+  bold: 'ribbon-home-controls', italic: 'ribbon-home-controls', underline: 'ribbon-home-controls',
+  strike: 'ribbon-home-controls', highlight: 'ribbon-home-controls', raw: 'ribbon-home-controls',
+  superscript: 'ribbon-home-controls', subscript: 'ribbon-home-controls', 'text-color': 'ribbon-home-controls',
+  'font-grow': 'ribbon-font-size-step', 'font-shrink': 'ribbon-font-size-step',
+  'bullet-list': 'ribbon-home-controls', 'numbered-list': 'ribbon-home-controls',
+  'indent-decrease': 'ribbon-home-controls', 'indent-increase': 'ribbon-home-controls',
+  'align-left': 'ribbon-home-controls', 'align-center': 'ribbon-home-controls',
+  'align-right': 'ribbon-home-controls', 'align-justify': 'ribbon-home-controls',
+  'line-spacing': 'ribbon-home-controls', 'paragraph-spacing': 'ribbon-home-controls',
+  style: 'ribbon-home-controls', 'heading-1': 'ribbon-home-controls',
+  'heading-2': 'ribbon-home-controls', 'heading-3': 'ribbon-home-controls',
+  // 开始 · 编辑
+  find: 'ribbon-find-replace-buttons', replace: 'ribbon-find-replace-buttons',
+  // 插入 · 页面 / 表格 / 插图 / 链接 / 符号
+  'page-break': 'ribbon-break-controls', 'blank-page': 'ribbon-break-controls',
+  'insert-table': 'ribbon-structured-controls', 'edit-table': 'ribbon-structured-controls',
+  'table-columns': 'ribbon-structured-controls',
+  'image-path': 'ribbon-structured-controls', 'image-width': 'ribbon-structured-controls',
+  'insert-image': 'ribbon-structured-controls', 'image-width-set': 'ribbon-structured-controls',
+  'insert-link': 'ribbon-structured-controls',
+  'cross-reference-insert': 'ribbon-cross-reference-picker',
+  'page-number': 'ribbon-page-numbering',
+  'insert-math-inline': 'ribbon-structured-controls', 'insert-math-block': 'ribbon-structured-controls',
+  // 布局 · 页面设置 / 段落
+  'page-margin': 'ribbon-page-controls', 'page-layout': 'ribbon-page-controls', 'doc-title': 'ribbon-page-controls',
+  columns: 'ribbon-page-columns', breaks: 'ribbon-break-controls',
+  'indent-left': 'ribbon-paragraph-metrics', 'indent-right': 'ribbon-paragraph-metrics',
+  'space-before': 'ribbon-paragraph-metrics', 'space-after': 'ribbon-paragraph-metrics',
+  'insert-include': 'ribbon-page-controls', 'switch-file': 'ribbon-page-controls',
+  // 引用
+  'insert-toc': 'ribbon-structured-controls', 'insert-footnote': 'ribbon-structured-controls',
+  'insert-caption': 'ribbon-structured-controls', 'insert-reference': 'ribbon-structured-controls',
+  'insert-label': 'ribbon-structured-controls',
+  // 视图 · 显示
+  'toggle-navigation-pane': 'navigation-pane-outline', 'nav-view-outline': 'navigation-pane-outline',
+  'nav-view-thumbnails': 'page-thumbnails',
+  // 外壳
+  'quick-save': 'typk-single-file-lifecycle', 'quick-undo': 'document-editing-core',
+  'quick-redo': 'document-editing-core', 'document-title': 'typk-single-file-lifecycle',
+  'tab-file': 'presentation-refinement', 'tab-home': 'presentation-refinement',
+  'tab-insert': 'presentation-refinement', 'tab-layout': 'presentation-refinement',
+  'tab-references': 'presentation-refinement', 'tab-review': 'presentation-refinement',
+  'tab-view': 'presentation-refinement',
+  'backstage-back': 'backstage-v013-slots', 'backstage-open': 'typk-single-file-lifecycle',
+  'backstage-save': 'typk-single-file-lifecycle', 'backstage-save-as': 'typk-single-file-lifecycle',
+  'backstage-export': 'export-dialog-slot', 'backstage-options': 'appearance-theme',
+  'info-properties': 'backstage-v013-slots',
+  'save-as-location': 'typk-single-file-lifecycle', 'save-as-name': 'typk-single-file-lifecycle',
+  'save-as-type': 'typk-single-file-lifecycle', 'save-as-save': 'typk-single-file-lifecycle',
+  'export-create-pdf-xps': 'export-dialog-slot',
+  'change-type-save-as': 'typk-single-file-lifecycle',
+  'native-context-menu': 'document-editing-core'
+}
+
+/**
+ * 步骤 3 判定表：按钮 ID → { wiring, command }。
+ * lit 必须落在 WORD_PATCH_COMMANDS / WORD_PATCH_DIALOG_COMMANDS；
+ * wired 不得落在其中（保存 / 视图 / 选项卡 / Backstage / 导航等不产生语法补丁）。
+ */
+export const WORD_CONTROL_WIRING: Readonly<Record<string, { wiring: 'lit' | 'wired'; command: string }>> = {
+  paste: { wiring: 'lit', command: 'pasteClipboard' },
+  cut: { wiring: 'lit', command: 'cutSelection' },
+  copy: { wiring: 'wired', command: 'copySelection' },
+  undo: { wiring: 'wired', command: 'dispatchUndo' },
+  redo: { wiring: 'wired', command: 'dispatchRedo' },
+  'select-all': { wiring: 'wired', command: 'dispatchSelectAll' },
+  'font-family': { wiring: 'lit', command: 'setFontFamily' },
+  'font-size': { wiring: 'lit', command: 'setFontSize' },
+  'font-weight': { wiring: 'lit', command: 'setFontWeight' },
+  bold: { wiring: 'lit', command: 'toggleStrong' },
+  italic: { wiring: 'lit', command: 'toggleEmphasis' },
+  underline: { wiring: 'lit', command: 'toggleUnderline' },
+  strike: { wiring: 'lit', command: 'toggleStrikethrough' },
+  highlight: { wiring: 'lit', command: 'toggleHighlight' },
+  raw: { wiring: 'lit', command: 'toggleRaw' },
+  superscript: { wiring: 'lit', command: 'toggleSuperscript' },
+  subscript: { wiring: 'lit', command: 'toggleSubscript' },
+  'text-color': { wiring: 'lit', command: 'setTextColor' },
+  'font-grow': { wiring: 'lit', command: 'stepFontSize' },
+  'font-shrink': { wiring: 'lit', command: 'stepFontSize' },
+  'bullet-list': { wiring: 'lit', command: 'setBulletList' },
+  'numbered-list': { wiring: 'lit', command: 'setNumberedList' },
+  'indent-decrease': { wiring: 'lit', command: 'decreaseIndent' },
+  'indent-increase': { wiring: 'lit', command: 'increaseIndent' },
+  'align-left': { wiring: 'lit', command: 'setTextAlign' },
+  'align-center': { wiring: 'lit', command: 'setTextAlign' },
+  'align-right': { wiring: 'lit', command: 'setTextAlign' },
+  'align-justify': { wiring: 'lit', command: 'setTextAlign' },
+  'line-spacing': { wiring: 'lit', command: 'setParagraphLineSpacing' },
+  'paragraph-spacing': { wiring: 'lit', command: 'setParagraphSpacing' },
+  style: { wiring: 'lit', command: 'setParagraph' },
+  'heading-1': { wiring: 'lit', command: 'setHeading1' },
+  'heading-2': { wiring: 'lit', command: 'setHeading2' },
+  'heading-3': { wiring: 'lit', command: 'setHeading3' },
+  find: { wiring: 'wired', command: 'openFindPanel' },
+  replace: { wiring: 'lit', command: 'openReplacePanel' },
+  'page-break': { wiring: 'lit', command: 'insertBreak' },
+  'blank-page': { wiring: 'lit', command: 'insertBlankPage' },
+  'insert-table': { wiring: 'lit', command: 'insertTable' },
+  'edit-table': { wiring: 'wired', command: 'openTableEditor' },
+  'table-columns': { wiring: 'lit', command: 'setTableColumns' },
+  'image-path': { wiring: 'wired', command: 'imagePathField' },
+  'image-width': { wiring: 'wired', command: 'imageWidthField' },
+  'insert-image': { wiring: 'lit', command: 'insertImage' },
+  'image-width-set': { wiring: 'lit', command: 'setImageWidth' },
+  'insert-link': { wiring: 'lit', command: 'insertLink' },
+  'cross-reference-insert': { wiring: 'lit', command: 'insertCrossReference' },
+  'page-number': { wiring: 'lit', command: 'setPageNumbering' },
+  'insert-math-inline': { wiring: 'lit', command: 'insertMath' },
+  'insert-math-block': { wiring: 'lit', command: 'insertMath' },
+  'page-margin': { wiring: 'lit', command: 'setPageMargin' },
+  'page-layout': { wiring: 'lit', command: 'setPageLayout' },
+  'doc-title': { wiring: 'lit', command: 'setDocumentTitle' },
+  columns: { wiring: 'lit', command: 'setPageColumns' },
+  breaks: { wiring: 'lit', command: 'insertBreak' },
+  'indent-left': { wiring: 'lit', command: 'setIndentLeft' },
+  'indent-right': { wiring: 'lit', command: 'setIndentRight' },
+  'space-before': { wiring: 'lit', command: 'setSpaceBefore' },
+  'space-after': { wiring: 'lit', command: 'setSpaceAfter' },
+  'insert-include': { wiring: 'lit', command: 'insertInclude' },
+  'switch-file': { wiring: 'wired', command: 'switchActiveFile' },
+  'insert-toc': { wiring: 'lit', command: 'insertToc' },
+  'insert-footnote': { wiring: 'lit', command: 'insertFootnote' },
+  'insert-caption': { wiring: 'lit', command: 'insertFigureCaption' },
+  'insert-reference': { wiring: 'lit', command: 'insertReference' },
+  'insert-label': { wiring: 'lit', command: 'insertLabel' },
+  'toggle-navigation-pane': { wiring: 'wired', command: 'toggleNavigationPane' },
+  'nav-view-outline': { wiring: 'wired', command: 'setNavigationPaneView' },
+  'nav-view-thumbnails': { wiring: 'wired', command: 'setNavigationPaneView' },
+  'quick-save': { wiring: 'wired', command: 'saveTypk' },
+  'quick-undo': { wiring: 'wired', command: 'dispatchUndo' },
+  'quick-redo': { wiring: 'wired', command: 'dispatchRedo' },
+  'document-title': { wiring: 'wired', command: 'showDocumentName' },
+  'tab-file': { wiring: 'wired', command: 'openBackstage' },
+  'tab-home': { wiring: 'wired', command: 'selectTab' },
+  'tab-insert': { wiring: 'wired', command: 'selectTab' },
+  'tab-layout': { wiring: 'wired', command: 'selectTab' },
+  'tab-references': { wiring: 'wired', command: 'selectTab' },
+  'tab-review': { wiring: 'wired', command: 'selectTab' },
+  'tab-view': { wiring: 'wired', command: 'selectTab' },
+  'backstage-back': { wiring: 'wired', command: 'closeBackstage' },
+  'backstage-open': { wiring: 'wired', command: 'openTypk' },
+  'backstage-save': { wiring: 'wired', command: 'saveTypk' },
+  'backstage-save-as': { wiring: 'wired', command: 'saveTypkAs' },
+  'backstage-export': { wiring: 'wired', command: 'openExportPage' },
+  'backstage-options': { wiring: 'wired', command: 'openOptionsPage' },
+  'info-properties': { wiring: 'wired', command: 'showProperties' },
+  'save-as-location': { wiring: 'wired', command: 'saveTypkAs' },
+  'save-as-name': { wiring: 'wired', command: 'saveTypkAs' },
+  'save-as-type': { wiring: 'wired', command: 'saveTypkAs' },
+  'save-as-save': { wiring: 'wired', command: 'saveTypkAs' },
+  'export-create-pdf-xps': { wiring: 'wired', command: 'openExportTool' },
+  'change-type-save-as': { wiring: 'wired', command: 'saveTypkAs' },
+  'native-context-menu': { wiring: 'wired', command: 'showDocumentContextMenu' }
+}
+
+/** 允许计入点亮率的命令：必须真的在 Typst 唯一真源上落语法补丁。 */
+export const WORD_PATCH_COMMANDS: readonly string[] = [
+  ...TYPESTORY_AST_COMMANDS,
+  ...TYPESTORY_SYNTAX_COMMANDS,
+  ...TYPESTORY_STRUCTURED_COMMANDS,
+  ...TYPESTORY_PAGE_COMMANDS,
+  ...TYPESTORY_V016_COMMANDS,
+  'increaseIndent',
+  'decreaseIndent',
+  'cutSelection',
+  'pasteClipboard'
+]
+
+/** 允许计入点亮率的对话框命令：对话框本身必须经唯一 SourceCommandPlan 通路落补丁。 */
+export const WORD_PATCH_DIALOG_COMMANDS: readonly string[] = ['openReplacePanel']
+
+/** 把步骤 3 的匹配与判定合并进规格条目；最终状态只允许四种。 */
+export function withWordLighting(seeds: readonly WordPanelSeed[]): WordPanelControl[] {
+  return seeds.map((control) => {
+    const atomId = WORD_CONTROL_ATOMS[control.id] ?? '—'
+    const entry = WORD_CONTROL_WIRING[control.id]
+    if (!entry) {
+      return { ...control, atomId, status: control.status === '不采用' ? '不采用' : '占位', wiring: undefined, command: undefined }
+    }
+    return {
+      ...control,
+      atomId,
+      wiring: entry.wiring,
+      command: entry.command,
+      status: entry.wiring === 'lit' ? '已点亮' : '已接通'
+    }
+  })
+}
+
+export const WORD_PANEL_CONTROLS: WordPanelControl[] = withWordLighting(WORD_PANEL_SEEDS)

@@ -114,6 +114,36 @@ export type TypeStoryViewCommand = (typeof TYPESTORY_VIEW_COMMANDS)[number]
 export const NAVIGATION_PANE_VIEWS = ['outline', 'thumbnails'] as const
 export type TypeStoryNavigationPaneView = (typeof NAVIGATION_PANE_VIEWS)[number]
 
+/**
+ * v0.1.6 步骤 3 新增命令（全部经既有 validate → applySourceCommandPlan 唯一通路）。
+ * 判据：Typst 语法可表达 + Word 有对应位置 + 不冲突真源 / 单文件 + 基础编辑必需。
+ * 不含「清除格式」：底座 SourceCommandKind 没有可信等价 AST 命令，不臆造。
+ */
+export const TYPESTORY_V016_COMMANDS = [
+  'insertBreak',
+  'insertBlankPage',
+  'setPageNumbering',
+  'setPageColumns',
+  'stepFontSize',
+  'setIndentLeft',
+  'setIndentRight',
+  'setSpaceBefore',
+  'setSpaceAfter',
+  'insertCrossReference'
+] as const
+export type TypeStoryV016Command = (typeof TYPESTORY_V016_COMMANDS)[number]
+
+/** 打开底座既有查找 / 替换面板（对话框 → 替换走唯一语法补丁通路）。 */
+export const TYPESTORY_DIALOG_COMMANDS = ['openFindPanel', 'openReplacePanel'] as const
+export type TypeStoryDialogCommand = (typeof TYPESTORY_DIALOG_COMMANDS)[number]
+
+export const BREAK_KINDS = ['page', 'column'] as const
+export const PAGE_NUMBERINGS = ['1', 'i', 'I', 'a', 'A', 'none'] as const
+export const PAGE_COLUMNS = ['1', '2', '3'] as const
+export const FONT_SIZE_STEPS = ['grow', 'shrink'] as const
+/** 段落度量取值：Word 数值字段；只接受可写入 Typst 的有限长度字面量。 */
+export const PARAGRAPH_METRIC_KEYS = ['indentLeft', 'indentRight', 'spaceBefore', 'spaceAfter'] as const
+
 export type TypeStoryRibbonCommandKind =
   | TypeStoryAstCommand
   | TypeStorySyntaxCommand
@@ -121,6 +151,8 @@ export type TypeStoryRibbonCommandKind =
   | TypeStoryStructuredCommand
   | TypeStoryPageCommand
   | TypeStoryViewCommand
+  | TypeStoryV016Command
+  | TypeStoryDialogCommand
 
 export interface TypeStoryRibbonCommand {
   kind: TypeStoryRibbonCommandKind
@@ -171,6 +203,22 @@ export interface TypeStoryRibbonState {
   /** 撤销栈显式化（v0.1.5 阶段二）：当前文档可撤销 / 可重做（Monaco undo-redo service 反查）。 */
   canUndo?: boolean
   canRedo?: boolean
+  /** 前导区 `#set page(numbering: ...)`（v0.1.6 步骤 3 源码反查）。 */
+  pageNumbering?: string
+  /** 前导区 `#set page(columns: ...)`。 */
+  pageColumns?: string
+  /** 当前段落 `#block(inset: (left: ...))` 反查值；不在 block 内为空串。 */
+  indentLeft?: string
+  /** 当前段落 `#block(inset: (right: ...))` 反查值。 */
+  indentRight?: string
+  /** 当前段落 `#block(above: ...)` 反查值。 */
+  spaceBefore?: string
+  /** 当前段落 `#block(below: ...)` 反查值。 */
+  spaceAfter?: string
+  /** 当前文档全部 `<label>` 标识（交叉引用目标列表，从源码反查）。 */
+  documentLabels?: string[]
+  /** 最近一次命令的中文提示（拒绝写补丁时说明原因；成功时为空串）。 */
+  ribbonNotice?: string
 }
 
 export interface TypeStoryRibbonApi {
@@ -198,7 +246,9 @@ const ALL_KINDS: readonly string[] = [
   ...TYPESTORY_DISPATCH_COMMANDS,
   ...TYPESTORY_STRUCTURED_COMMANDS,
   ...TYPESTORY_PAGE_COMMANDS,
-  ...TYPESTORY_VIEW_COMMANDS
+  ...TYPESTORY_VIEW_COMMANDS,
+  ...TYPESTORY_V016_COMMANDS,
+  ...TYPESTORY_DIALOG_COMMANDS
 ]
 
 const VALUE_REQUIRED: ReadonlySet<TypeStoryRibbonCommandKind> = new Set([
@@ -219,7 +269,24 @@ const VALUE_REQUIRED: ReadonlySet<TypeStoryRibbonCommandKind> = new Set([
   'setPageLayout',
   'setDocumentTitle',
   'insertInclude',
-  'setNavigationPaneView'
+  'setNavigationPaneView',
+  'insertBreak',
+  'setPageNumbering',
+  'setPageColumns',
+  'stepFontSize',
+  'setIndentLeft',
+  'setIndentRight',
+  'setSpaceBefore',
+  'setSpaceAfter',
+  'insertCrossReference'
+])
+
+/** 段落度量命令：取值是长度字面量，不是枚举。 */
+const LENGTH_COMMANDS: ReadonlySet<TypeStoryRibbonCommandKind> = new Set([
+  'setIndentLeft',
+  'setIndentRight',
+  'setSpaceBefore',
+  'setSpaceAfter'
 ])
 
 export const PAGE_MARGINS = ['14pt', '24pt', '36pt'] as const
@@ -236,7 +303,11 @@ const VALUE_ALLOWLISTS: Partial<Record<TypeStoryRibbonCommandKind, readonly stri
   insertMath: MATH_MODES,
   setPageMargin: PAGE_MARGINS,
   setPageLayout: PAGE_LAYOUTS,
-  setNavigationPaneView: NAVIGATION_PANE_VIEWS
+  setNavigationPaneView: NAVIGATION_PANE_VIEWS,
+  insertBreak: BREAK_KINDS,
+  setPageNumbering: PAGE_NUMBERINGS,
+  setPageColumns: PAGE_COLUMNS,
+  stepFontSize: FONT_SIZE_STEPS
 }
 
 /** 表格尺寸 `RxC`（行 1–20，列 1–10），纯语法约束，不含语义模型。 */
@@ -287,6 +358,24 @@ export function isPlausibleFontFamilyName(value: unknown): value is string {
   return !/[\\"<>\r\n\t\u0000-\u001f]/.test(trimmed)
 }
 
+/**
+ * 段落度量长度字面量：`<正数><pt|em|cm|mm>`，数值 ≤ 500。
+ * Word 的缩进 / 段前 / 段后是数值字段；这里只约束「可安全写入 Typst 源码」的形状。
+ */
+export function isPlausibleTypstLength(value: unknown): value is string {
+  if (typeof value !== 'string') return false
+  const match = /^(\d{1,3}(?:\.\d{1,2})?)(pt|em|cm|mm)$/.exec(value.trim())
+  if (!match) return false
+  const amount = Number.parseFloat(match[1])
+  return Number.isFinite(amount) && amount > 0 && amount <= 500
+}
+
+/** 交叉引用目标：必须是当前文档中可写成 `@id` 的 Typst 标签标识。 */
+export function isPlausibleLabelId(value: unknown): value is string {
+  if (typeof value !== 'string') return false
+  return /^[A-Za-z][A-Za-z0-9_:-]{0,63}$/.test(value.trim())
+}
+
 export function normalizeTypeStoryRibbonCommand(
   value: unknown
 ): TypeStoryRibbonCommand | null {
@@ -301,6 +390,12 @@ export function normalizeTypeStoryRibbonCommand(
     if (kind === 'insertTable') return parseTableSize(record.value) ? { kind, value: record.value } : null
     if (kind === 'insertImage') return parseTypeStoryImageInsert(record.value) ? { kind, value: record.value } : null
     if (kind === 'insertFigureCaption') return isPlausibleCaption(record.value) ? { kind, value: record.value.trim() } : null
+    if (LENGTH_COMMANDS.has(kind)) {
+      return isPlausibleTypstLength(record.value) ? { kind, value: record.value.trim() } : null
+    }
+    if (kind === 'insertCrossReference') {
+      return isPlausibleLabelId(record.value) ? { kind, value: record.value.trim() } : null
+    }
     if (kind === 'setDocumentTitle') {
       const title = record.value.trim()
       return title.length > 0 && title.length <= 200 && !/[\r\n]/.test(title) ? { kind, value: title } : null

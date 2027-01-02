@@ -60,7 +60,7 @@ interface SyntaxRequest {
   value: string
 }
 
-function escapeTypstString(value: string): string {
+export function escapeTypstString(value: string): string {
   return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
 }
 
@@ -74,7 +74,7 @@ function isValidOffsets(source: string, startOffset: number, endOffset: number):
   )
 }
 
-function paragraphStartOffset(source: string, offset: number): number {
+export function paragraphStartOffset(source: string, offset: number): number {
   let index = Math.min(offset, source.length)
   while (index > 0 && source[index - 1] !== '\n') index -= 1
   return index
@@ -114,7 +114,7 @@ function upsertParagraphSetting(
   }
 }
 
-function clampShift(offset: number, editStart: number, editEnd: number, delta: number): number {
+export function clampShift(offset: number, editStart: number, editEnd: number, delta: number): number {
   if (offset <= editStart) return offset
   if (offset >= editEnd) return offset + delta
   return editStart + delta
@@ -139,7 +139,7 @@ function wrapWithFunction(
 }
 
 /** 块级插入：不在行首/行尾时自动补换行，选区落在块内相对位置。 */
-function insertBlockPlan(
+export function insertBlockPlan(
   source: string,
   startOffset: number,
   endOffset: number,
@@ -331,7 +331,7 @@ const PAGE_LAYOUT_PRESETS: Readonly<Record<string, string>> = {
 }
 
 /** 在前导区就地更新或新增 `#set page(...)` / `#set document(...)` 字段。 */
-function upsertPreambleSetting(
+export function upsertPreambleSetting(
   source: string,
   target: 'page' | 'document',
   key: string,
@@ -604,7 +604,7 @@ export function findEnclosingContentCall(
   return innermost
 }
 
-function parseArgs(args: string): Record<string, string> {
+export function parseArgs(args: string): Record<string, string> {
   const result: Record<string, string> = {}
   const pattern = /([a-zA-Z_]+)\s*:\s*(rgb\("#[0-9a-fA-F]{6}"\)|"([^"]*)"|([^,\s)]+))/g
   let match: RegExpExecArray | null
@@ -614,7 +614,7 @@ function parseArgs(args: string): Record<string, string> {
   return result
 }
 
-function findLastSetRule(source: string, offset: number, name: 'par' | 'text' | 'page' | 'document'): Record<string, string> {
+export function findLastSetRule(source: string, offset: number, name: 'par' | 'text' | 'page' | 'document'): Record<string, string> {
   const prefix = source.slice(0, Math.min(offset, source.length))
   const pattern = /#set\s+(par|text|page|document)\s*\(([^)\n]*)\)/g
   let last: Record<string, string> = {}

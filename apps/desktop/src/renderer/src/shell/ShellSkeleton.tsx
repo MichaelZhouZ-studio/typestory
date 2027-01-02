@@ -13,6 +13,7 @@ import { RibbonHomeControls } from './RibbonHomeControls'
 import { RibbonPageControls } from './RibbonPageControls'
 import { RibbonStructuredControls, hasStructuredControls } from './RibbonStructuredControls'
 import { RibbonViewControls } from './RibbonViewControls'
+import { RibbonV016Controls, hasV016Controls } from './RibbonV016Controls'
 import { useTypkBackstage } from './BackstageControls'
 import { WordBackstage } from './WordBackstage'
 import { WordPlaceholderControl } from './WordPlaceholderControl'
@@ -99,6 +100,7 @@ export function ShellSkeleton({ version, children }: { version: string; children
             const pageControls = active.id === 'layout' && (group === '页面设置' || group === '段落')
             const viewControls = active.id === 'view' && group === '显示'
             const structured = hasStructuredControls(active.id, group)
+            const v016Controls = hasV016Controls(active.id, group)
             const placeholders = wordPanelPlaceholders(active.id, group)
             return (
               <section key={group} className="tsRibbonGroup" data-testid="ts-ribbon-group" aria-label={group}>
@@ -107,6 +109,7 @@ export function ShellSkeleton({ version, children }: { version: string; children
                   {pageControls ? <RibbonPageControls group={group} /> : null}
                   {viewControls ? <RibbonViewControls group={group} /> : null}
                   {structured ? <RibbonStructuredControls tab={active.id} group={group} /> : null}
+                  {v016Controls ? <RibbonV016Controls tab={active.id} group={group} /> : null}
                   {placeholders.length > 0 && (
                     <div className="tsWordPlaceholderRow" data-testid="ts-word-placeholder-row">
                       {placeholders.map((control) => <WordPlaceholderControl key={control.id} control={control} />)}
@@ -123,6 +126,11 @@ export function ShellSkeleton({ version, children }: { version: string; children
       <div className="tsEditorHost" data-testid="typestory-editor-host">{children}</div>
 
       <footer className="tsStatusBar" data-testid="ts-status-bar" aria-label="状态栏">
+        {ribbonState?.ribbonNotice ? (
+          <span className="tsStatusNotice" role="status" data-testid="ts-ribbon-notice">
+            {ribbonState.ribbonNotice}
+          </span>
+        ) : null}
         {statusControls.map((control) => <WordPlaceholderControl key={control.id} control={control} />)}
       </footer>
 

@@ -8,7 +8,6 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { verifyRebuildAtoms } from './verify-rebuild-atoms.mjs'
-import { verifyWordPanelSpec } from './verify-word-panel-spec.mjs'
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const failures = []
@@ -673,6 +672,70 @@ check('v0.1.6 rebuild atoms: README 30/30, full fields and auditable sources', (
   const step0 = read('docs/reports/v0.1.6-step0.md')
   mustInclude(step0, ['minimax-m4', 'MiniMax-M4 非 flash / 轻量档', '[rebuild-atoms:sample] PASS', 'D 盘零写入'], 'v0.1.6 step0 report')
   return `atoms=${result.atoms} (30 README + 50 Tylina + 4 package + 28 existing); fields=${result.fields}/12; README=${result.readmeCoverage}; sources=${result.sources}/${result.atoms}`
+})
+
+// ---- v0.1.6 step 3: button <-> atom matching, real lighting rate, unique patch path ----
+
+check('v0.1.6 step 3: every control has an atom, lit controls write real syntax patches', () => {
+  const ribbon = read('packages/editor-host/src/typestory-ribbon.ts')
+  mustInclude(
+    ribbon,
+    ['TYPESTORY_V016_COMMANDS', 'TYPESTORY_DIALOG_COMMANDS', 'isPlausibleTypstLength', 'isPlausibleLabelId',
+      "'insertBreak'", "'insertBlankPage'", "'setPageNumbering'", "'setPageColumns'", "'stepFontSize'",
+      "'setIndentLeft'", "'setIndentRight'", "'setSpaceBefore'", "'setSpaceAfter'", "'insertCrossReference'"],
+    'typestory-ribbon.ts'
+  )
+  const syntax = read('packages/editor-host/src/typestory-ribbon-syntax-v016.ts')
+  mustInclude(
+    syntax,
+    ['prepareV016SyntaxCommand', 'inspectV016Context', 'resolveFontSizeStep', '#pagebreak()', '#colbreak()',
+      "upsertPreambleSetting(source, 'page', 'numbering'", "upsertPreambleSetting(source, 'page', 'columns'",
+      'inset:', 'above', 'below'],
+    'typestory-ribbon-syntax-v016.ts'
+  )
+  const hook = read('packages/editor/src/app/use-typestory-ribbon.ts')
+  // 唯一通路：新增命令仍走 validateDocumentSourceCommandCandidate → applySourceCommandPlanPreservingSelection。
+  mustInclude(
+    hook,
+    ['validateDocumentSourceCommandCandidate', 'applySourceCommandPlanPreservingSelection', 'prepareV016SyntaxCommand',
+      'inspectV016Context', 'openFindPanel', 'openReplacePanel', "createInsertMenuEdit"],
+    'use-typestory-ribbon.ts'
+  )
+  if (hook.includes('executeEdits') || hook.includes('applyTextEditToActiveMonacoEditor')) {
+    throw new Error('step 3 must not introduce a second edit path')
+  }
+  const registry = read('packages/editor-host/src/typestory-feature-registry.ts')
+  for (const id of [
+    'ribbon-break-controls', 'ribbon-page-numbering', 'ribbon-page-columns', 'ribbon-font-size-step',
+    'ribbon-paragraph-metrics', 'ribbon-cross-reference-picker', 'ribbon-find-replace-buttons'
+  ]) {
+    if (!registry.includes(`id: '${id}'`)) throw new Error(`feature registry missing ${id}`)
+  }
+  const controls = read('apps/desktop/src/renderer/src/shell/RibbonV016Controls.tsx')
+  mustInclude(
+    controls,
+    ['id="font-grow"', 'id="font-shrink"', 'id="find"', 'id="replace"', 'id="blank-page"',
+      'id="page-break"', 'id="cross-reference-insert"', 'id="page-number"', 'id="columns"',
+      'id="breaks"', 'id="indent-left"', 'id="indent-right"', 'id="space-before"', 'id="space-after"'],
+    'RibbonV016Controls.tsx'
+  )
+  // 清除格式与符号面板本轮不点亮：底座没有可信等价 AST 命令 / 唯一补丁通路，不臆造。
+  const panel = read('apps/desktop/src/renderer/src/shell/word-panel-spec.ts')
+  const wiringBlock = panel.slice(panel.indexOf('WORD_CONTROL_WIRING'), panel.indexOf('WORD_PATCH_COMMANDS'))
+  for (const id of ['clear-formatting', 'symbol', 'update-table', 'next-footnote', 'print-view', 'ruler', 'zoom']) {
+    if (!panel.includes(`'${id}'`)) throw new Error(`spec lost the unlit placeholder ${id}`)
+    if (wiringBlock.includes(`${id}:`)) throw new Error(`${id} must stay unlit: no trustworthy patch path this round`)
+  }
+  // 生成文档必须如实写出真实点亮率与锁定分母（component.shell-ssr 会再跑一次结构门禁）。
+  const spec = read('docs/word-panel-spec.md')
+  const rateLine = /\*\*真实点亮率：(\d+) \/ (\d+) = ([\d.]+)%\*\*/.exec(spec)
+  if (!rateLine) throw new Error('docs/word-panel-spec.md does not carry the real lighting rate')
+  if (rateLine[2] !== '105') throw new Error(`lighting denominator drifted: ${rateLine[2]}, expected 105`)
+  const unlitSection = spec.slice(spec.indexOf('### 4.1'), spec.indexOf('### 4.2'))
+  for (const id of ['clear-formatting', 'symbol', 'update-table', 'next-footnote', 'print-view', 'ruler', 'zoom']) {
+    if (!unlitSection.includes(`\`${id}\``)) throw new Error(`unlit reason table missing ${id}`)
+  }
+  return `lit=${rateLine[1]}/${rateLine[2]} (${rateLine[3]}%); denominator locked at 105; 7 unlit basics keep explicit reasons`
 })
 
 if (failures.length) {

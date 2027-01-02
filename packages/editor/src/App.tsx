@@ -841,7 +841,9 @@ export function useAppViewModel({ initialEditorState, editorSourceRuntime }: { i
     outlineSidebarView,
     clipboard: clipboardController,
     contentImport: contentImportApi,
-    openExportTool: () => exportController.openExportTool()
+    openExportTool: () => exportController.openExportTool(),
+    openFind: () => documentFind.open(),
+    openReplace: () => documentFind.openReplace()
   })
   // v0.1.5 阶段一：Word 常用快捷键全局绑定（Ctrl+S / Ctrl+F / Ctrl+B·I·U / Ctrl+Z·Y 兜底），
   // 只复用既有 .typk 保存、查找面板与 Ribbon 命令通道，不新增按钮。

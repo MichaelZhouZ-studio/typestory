@@ -39,6 +39,14 @@ export type TypeStoryFeatureId =
   | 'agent-settings'
   | 'template-gallery-onboarding'
   | 'topbar-search-autosave'
+  // v0.1.6 步骤 3：Word 面板匹配后新增的纯函数语法原子。
+  | 'ribbon-break-controls'
+  | 'ribbon-page-numbering'
+  | 'ribbon-page-columns'
+  | 'ribbon-font-size-step'
+  | 'ribbon-paragraph-metrics'
+  | 'ribbon-cross-reference-picker'
+  | 'ribbon-find-replace-buttons'
 
 export interface FeatureAtom {
   id: TypeStoryFeatureId
@@ -73,7 +81,15 @@ export const TYPESTORY_FEATURE_WHITELIST: readonly TypeStoryFeatureId[] = [
   // v0.1.5 阶段二：编辑动作层（复制粘贴保格式 / 查找替换 / 导出收口）。
   'clipboard-actions',
   'find-replace',
-  'export-dialog-slot'
+  'export-dialog-slot',
+  // v0.1.6 步骤 3：新增语法原子（全部经既有 validate → applySourceCommandPlan 唯一通路）。
+  'ribbon-break-controls',
+  'ribbon-page-numbering',
+  'ribbon-page-columns',
+  'ribbon-font-size-step',
+  'ribbon-paragraph-metrics',
+  'ribbon-cross-reference-picker',
+  'ribbon-find-replace-buttons'
 ]
 
 const WHITELIST_SET: ReadonlySet<string> = new Set(TYPESTORY_FEATURE_WHITELIST)
@@ -286,6 +302,55 @@ export const TYPESTORY_FEATURE_ATOMS: readonly FeatureAtom[] = [
     mountPoints: ['chrome:titlebar', 'topbar:search'],
     status: 'isolated', rationale: '②③：Word 顶栏搜索不属 Ribbon 范式；保存由 .typk 原子写回承担',
     owner: 'v0.1.10 办公收尾层', prerequisites: '收尾层方案确认', dependencies: '—', removalImpact: '零影响'
+  },
+  {
+    id: 'ribbon-break-controls', label: '分页 / 空白页 / 分隔符（#pagebreak / #colbreak）',
+    source: 'packages/editor-host/src/typestory-ribbon-syntax-v016.ts:1; packages/editor/src/editor/insert-menu.ts:page-break',
+    mountPoints: ['main-ribbon:insert:页面', 'main-ribbon:layout:页面设置'],
+    status: 'enabled', rationale: '①②③④：Typst 分页/分栏语法可表达；分页符复用底座 createInsertMenuEdit 原子，不写第二套',
+    owner: 'v0.1.6', prerequisites: '—', dependencies: 'document-editing-core', removalImpact: '失去分页/空白页/分隔符按钮'
+  },
+  {
+    id: 'ribbon-page-numbering', label: '页码（#set page(numbering:)）',
+    source: 'packages/editor-host/src/typestory-ribbon-syntax-v016.ts:1',
+    mountPoints: ['main-ribbon:insert:页眉和页脚'],
+    status: 'enabled', rationale: '①②③④：前导区 #set page 纯语法补丁，页码由真实编译渲染',
+    owner: 'v0.1.6', prerequisites: '—', dependencies: 'ribbon-page-controls', removalImpact: '失去页码按钮'
+  },
+  {
+    id: 'ribbon-page-columns', label: '分栏（#set page(columns:)）',
+    source: 'packages/editor-host/src/typestory-ribbon-syntax-v016.ts:1',
+    mountPoints: ['main-ribbon:layout:页面设置'],
+    status: 'enabled', rationale: '①②③④：对应 README「多栏文本」；前导区 #set page 纯语法补丁',
+    owner: 'v0.1.6', prerequisites: '—', dependencies: 'ribbon-page-controls', removalImpact: '失去分栏按钮'
+  },
+  {
+    id: 'ribbon-font-size-step', label: '增大 / 减小字号（#text(size:) 步进）',
+    source: 'packages/editor-host/src/typestory-ribbon-syntax-v016.ts:1',
+    mountPoints: ['main-ribbon:home:字体'],
+    status: 'enabled', rationale: '①②③④：与既有 setFontSize 同一 wrapWithFunction 形状；需选区，边界只提示不写补丁',
+    owner: 'v0.1.6', prerequisites: '—', dependencies: 'ribbon-home-controls', removalImpact: '失去字号步进按钮'
+  },
+  {
+    id: 'ribbon-paragraph-metrics', label: '段落左/右缩进与段前/段后（#block(inset/above/below)）',
+    source: 'packages/editor-host/src/typestory-ribbon-syntax-v016.ts:1',
+    mountPoints: ['main-ribbon:layout:段落'],
+    status: 'enabled', rationale: '①②③④：Typst 段落级度量用 #block 包裹表达；已在 block 内时合并参数而非嵌套',
+    owner: 'v0.1.6', prerequisites: '—', dependencies: 'ribbon-page-controls', removalImpact: '失去段落度量字段'
+  },
+  {
+    id: 'ribbon-cross-reference-picker', label: '交叉引用目标选择（@label）',
+    source: 'packages/editor-host/src/typestory-ribbon-syntax-v016.ts:1',
+    mountPoints: ['main-ribbon:insert:链接'],
+    status: 'enabled', rationale: '①②③④：目标列表从当前源码 <label> 反查，不建第二份文档模型；无标签时禁用并说明原因',
+    owner: 'v0.1.6', prerequisites: '—', dependencies: 'ribbon-structured-controls', removalImpact: '失去交叉引用下拉'
+  },
+  {
+    id: 'ribbon-find-replace-buttons', label: '查找 / 替换按钮（打开底座既有面板）',
+    source: 'packages/editor/src/App.tsx:documentFind; packages/editor/src/document/find/use-document-find.ts:1',
+    mountPoints: ['main-ribbon:home:编辑', 'shortcut:ctrl+f', 'shortcut:ctrl+h'],
+    status: 'enabled', rationale: '①②③④：只打开底座既有面板，不新写查找实现；替换经唯一 SourceCommandPlan 通路落补丁',
+    owner: 'v0.1.6', prerequisites: '—', dependencies: 'find-replace', removalImpact: '查找/替换退回仅快捷键'
   }
 ]
 

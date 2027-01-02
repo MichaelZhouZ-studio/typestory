@@ -636,3 +636,16 @@ html[data-skin='classic'] .tsSettingsOption {
   border-radius: 0;
   box-shadow: none;
 }
+
+/* v0.1.6 步骤 3：命令提示只呈现，不拦截后续 Ribbon 点击。 */
+.tsStatusNotice {
+  margin-right: auto;
+  padding: 0 8px;
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--ts-muted-foreground);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}

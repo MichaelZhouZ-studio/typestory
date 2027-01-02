@@ -1,14 +1,15 @@
-/** Word 外壳、Backstage、状态栏与上下文选项卡规格（BSL 1.1，v0.1.6 步骤 2）。 */
-import type { WordPanelControl } from './word-panel-spec'
+/** Word 外壳、Backstage、状态栏与上下文选项卡规格（BSL 1.1，v0.1.6 步骤 2 建立，步骤 3 补齐匹配）。 */
+import { withWordLighting, type WordPanelControl, type WordPanelSeed, type WordSeedStatus } from './word-panel-spec'
 
-type Seed = [string, string, string, WordPanelControl['kind'], boolean, WordPanelControl['status'], string, string?, 'existing'?]
-function controls(tab: string, group: string, seeds: Seed[]): WordPanelControl[] {
+type Seed = [string, string, string, WordPanelControl['kind'], boolean, WordSeedStatus, string, string?, 'existing'?]
+function controls(tab: string, group: string, seeds: Seed[]): WordPanelSeed[] {
   return seeds.map(([id, label, sourceKey, kind, basic, status, interaction, _unused, implementation]) => ({
-    id, tab, group, label, kind, basic, status, sourceKey, interaction, implementation
+    id, tab, group, label, kind, basic, status, sourceKey, interaction, implementation,
+    atomId: '—'
   }))
 }
 
-export const WORD_CHROME_CONTROLS: WordPanelControl[] = [
+const WORD_CHROME_SEEDS: WordPanelSeed[] = [
   ...controls('topbar', '快速访问', [
     ['quick-save', '保存', 'save', 'small', true, '待点亮', 'Ctrl+S 保存当前文档；已有 .typk 原子写回。', '', 'existing'],
     ['quick-undo', '撤销', 'shortcuts', 'small', true, '待点亮', 'Ctrl+Z 撤销；按钮态由撤销栈回显。', '', 'existing'],
@@ -87,3 +88,5 @@ export const WORD_CHROME_CONTROLS: WordPanelControl[] = [
     ['native-context-menu', '文档右键菜单', 'shortcuts', 'large', true, '待点亮', '由底座按真实目标提供菜单；本轮不另画第二套等价菜单。', '', 'existing']
   ])
 ]
+
+export const WORD_CHROME_CONTROLS: WordPanelControl[] = withWordLighting(WORD_CHROME_SEEDS)

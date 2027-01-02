@@ -345,7 +345,9 @@ try {
     'ts-cmd-align-left', 'ts-cmd-align-center', 'ts-cmd-align-right', 'ts-cmd-align-justify',
     'ts-cmd-bullet-list', 'ts-cmd-numbered-list', 'ts-cmd-indent-increase', 'ts-cmd-indent-decrease',
     'ts-cmd-line-spacing', 'ts-cmd-paragraph-spacing',
-    'ts-cmd-style', 'ts-cmd-heading-1', 'ts-cmd-heading-2', 'ts-cmd-heading-3'
+    'ts-cmd-style', 'ts-cmd-heading-1', 'ts-cmd-heading-2', 'ts-cmd-heading-3',
+    // v0.1.6 步骤 3：字号步进与查找 / 替换入口
+    'ts-cmd-font-grow', 'ts-cmd-font-shrink', 'ts-cmd-find', 'ts-cmd-replace'
   ]
   const ribbonAudit = await win.evaluate((ids) => {
     const ribbon = document.querySelector('[data-testid="typestory-ribbon"]')
@@ -367,7 +369,7 @@ try {
     }
   }, expectedHomeControls)
   if (ribbonAudit.bodyButtonCount !== expectedHomeControls.length - 1 || ribbonAudit.homeGroups !== 5 || ribbonAudit.missing.length > 0 ||
-      !ribbonAudit.titlebar || !ribbonAudit.statusBar || ribbonAudit.placeholders !== 19 || ribbonAudit.fakeButtons !== 0 ||
+      !ribbonAudit.titlebar || !ribbonAudit.statusBar || ribbonAudit.placeholders !== 15 || ribbonAudit.fakeButtons !== 0 ||
       ribbonAudit.topbarAppearanceControls !== 0 || ribbonAudit.fontComboboxes !== 1) {
     throw new Error(`home ribbon controls audit failed: ${JSON.stringify(ribbonAudit)}`)
   }
@@ -376,8 +378,9 @@ try {
   }
   // 插入 / 引用：v0.1.2 阶段二结构化元素控件（其余分组仍是位置占位）
   const tabLayout = {
-    insert: { controls: 10, placeholders: 18, groups: 8 },
-    layout: { controls: 5, placeholders: 17, groups: 3 },
+    // v0.1.6 步骤 3：插入 +4 控件 / -4 占位；布局 +6 控件 / -6 占位。
+    insert: { controls: 14, placeholders: 14, groups: 8 },
+    layout: { controls: 11, placeholders: 11, groups: 3 },
     references: { controls: 5, placeholders: 15, groups: 6 },
     review: { controls: 0, placeholders: 25, groups: 8 },
     view: { controls: 3, placeholders: 23, groups: 6 }
@@ -643,7 +646,14 @@ try {
       summary: notice?.querySelector('[data-testid="compile-diagnostic-summary"]')?.textContent ?? '',
       hint: notice?.querySelector('[data-testid="compile-diagnostic-hint"]')?.textContent ?? '',
       raw: notice?.querySelector('[data-testid="compile-diagnostic-raw"]')?.textContent ?? '',
-      retain: notice?.textContent?.includes('保留上一次成功编译的页面') ?? false
+      retain: notice?.textContent?.includes('保留上一次成功编译的页面') ?? false,
+      // 失败时一并给出现场证据，避免只看到一个全空对象。
+      debug: {
+        compileStatus: document.querySelector('[data-testid="tylina-root"]')?.getAttribute('data-compile-status') ?? null,
+        noticeCount: document.querySelectorAll('[data-testid="compile-notice"]').length,
+        bodyHasCompileFailed: document.body.innerText.includes('编译失败'),
+        activeElement: document.activeElement?.getAttribute('data-testid') ?? document.activeElement?.tagName ?? null
+      }
     }
   })
   if (!compileDiagnostic.category || !compileDiagnostic.summary.includes('类问题') ||
@@ -1363,6 +1373,91 @@ try {
   }
   await win.click('[data-testid="ts-tab-home"]')
   result.checks.pageClosedLoop = pageClosedLoop
+
+  // --- v0.1.6 步骤 3：新增点亮控件闭环（按钮 / 对话框 → 语法补丁 → 真实渲染 → 反查 → 回显 → 可撤销）---
+  const v016ClosedLoop = []
+  for (const item of [
+    { label: 'page-number', tab: 'insert', testId: 'ts-cmd-page-number', action: 'select', value: '1',
+      expect: /#set page\(numbering: "1"\)/,
+      readback: () => document.querySelector('[data-testid="ts-cmd-page-number"]')?.value === '1' },
+    { label: 'columns', tab: 'layout', testId: 'ts-cmd-columns', action: 'select', value: '2',
+      expect: /#set page\(columns: 2\)/,
+      readback: () => document.querySelector('[data-testid="ts-cmd-columns"]')?.value === '2' },
+    { label: 'breaks', tab: 'layout', testId: 'ts-cmd-breaks', action: 'select', value: 'column',
+      expect: /#colbreak\(\)/,
+      readback: () => document.querySelector('[data-testid="ts-cmd-breaks"]')?.value === 'column' },
+    { label: 'page-break', tab: 'insert', testId: 'ts-cmd-page-break', action: 'click',
+      expect: /#pagebreak\(\)/,
+      readback: () => document.querySelector('[data-testid="ts-cmd-page-break"]')?.getAttribute('aria-pressed') === 'true' },
+    { label: 'blank-page', tab: 'insert', testId: 'ts-cmd-blank-page', action: 'click',
+      expect: /#pagebreak\(\)\n#pagebreak\(\)/,
+      readback: () => document.querySelector('[data-testid="ts-cmd-blank-page"]')?.getAttribute('aria-pressed') === 'true' },
+    { label: 'cross-reference-insert', tab: 'insert', testId: 'ts-cmd-cross-reference-insert', action: 'select', value: 'label',
+      expect: /@label/,
+      readback: () => document.querySelector('[data-testid="ts-cmd-cross-reference-insert"]')?.value === 'label' },
+    { label: 'indent-left', tab: 'layout', testId: 'ts-cmd-indent-left', action: 'fill', value: '2em',
+      expect: /#block\(inset: \(left: 2em\)\)\[/,
+      readback: () => document.querySelector('[data-testid="ts-cmd-indent-left"]')?.getAttribute('data-state-value') === '2em' },
+    { label: 'font-grow', tab: 'home', testId: 'ts-cmd-font-grow', action: 'click',
+      expect: /#text\(size: 24pt\)\[/,
+      readback: () => document.querySelector('[data-testid="ts-cmd-font-size"]')?.value === '24pt' }
+  ]) {
+    const before = normalizeEol(readFileSync(mainFile, 'utf8'))
+    await win.click(`[data-testid="ts-tab-${item.tab}"]`)
+    await win.waitForSelector(`[data-testid="${item.testId}"]`, { timeout: 8_000 })
+    // 每个命令都需要真实选区 / 光标：先点进渲染正文并选中一段，并确认按钮态确实反查到选区。
+    await selectBodyRun()
+    await win.waitForFunction(() => window.__tsRibbonLastState?.hasSelection === true, null, { timeout: 10_000 })
+    if (item.action === 'select') {
+      await win.selectOption(`[data-testid="${item.testId}"]`, item.value)
+    } else if (item.action === 'fill') {
+      await win.fill(`[data-testid="${item.testId}"]`, item.value)
+      await win.press(`[data-testid="${item.testId}"]`, 'Enter')
+    } else {
+      await win.click(`[data-testid="${item.testId}"]`)
+    }
+    try {
+      await waitForFile((text) => text !== before && item.expect.test(text), 20_000, `v0.1.6 ${item.label} patch`)
+    } catch (error) {
+      const debug = await win.evaluate((testId) => ({
+        value: document.querySelector(`[data-testid="${testId}"]`)?.value ?? null,
+        tab: document.querySelector('[data-testid="ts-ribbon-body"]')?.dataset.activeTab,
+        notice: document.querySelector('[data-testid="ts-ribbon-notice"]')?.textContent ?? null,
+        options: [...(document.querySelector(`[data-testid="${testId}"]`)?.options ?? [])].map((option) => option.value),
+        disabled: document.querySelector(`[data-testid="${testId}"]`)?.disabled ?? null,
+        hasSelection: window.__tsRibbonLastState?.hasSelection ?? null,
+        selection: [window.__tsRibbonLastState?.selectionStart ?? null, window.__tsRibbonLastState?.selectionEnd ?? null],
+        labels: window.__tsRibbonLastState?.documentLabels ?? null
+      }), item.testId)
+      throw new Error(`v0.1.6 ${item.label}: ${JSON.stringify(debug)}; source=${normalizeEol(readFileSync(mainFile, 'utf8')).slice(0, 400)}; ${error}`)
+    }
+    await waitForRenderedDocument(win, { timeout: 25_000 })
+    if (item.readback) {
+      await win.waitForFunction(item.readback, null, { timeout: 12_000 })
+    }
+    v016ClosedLoop.push({ label: item.label, syntaxObserved: true, rendered: true, buttonStateReadback: Boolean(item.readback) })
+    await win.click('[data-testid="ts-tab-home"]')
+    await win.click('[data-testid="ts-cmd-undo"]')
+    await waitForFile((text) => text === before, 20_000, `v0.1.6 ${item.label} undo`)
+  }
+  result.checks.v016ClosedLoop = v016ClosedLoop
+
+  // --- v0.1.6 步骤 3：替换按钮 → 底座替换对话框 → 唯一语法补丁通路 ---
+  {
+    const before = normalizeEol(readFileSync(mainFile, 'utf8'))
+    await win.click('[data-testid="ts-tab-home"]')
+    await win.click('[data-testid="ts-cmd-replace"]')
+    await win.waitForSelector('[data-testid="ts-find-replace-input"]', { timeout: 8_000 })
+    await win.fill('[data-testid="ts-find-input"]', 'TypeStory')
+    await win.fill('[data-testid="ts-find-replace-input"]', 'TypeStoryX')
+    await win.click('[data-testid="ts-find-replace-all"]')
+    await waitForFile((text) => text !== before && text.includes('TypeStoryX'), 20_000, 'v0.1.6 replace patch')
+    await waitForRenderedDocument(win, { timeout: 25_000 })
+    await win.keyboard.press('Escape')
+    await win.click('[data-testid="ts-cmd-undo"]')
+    await waitForFile((text) => text === before, 20_000, 'v0.1.6 replace undo')
+    result.checks.v016Replace = { dialogOpened: true, syntaxObserved: true, rendered: true, undoRestored: true }
+  }
 
   // --- single instance: second launch forwards its file and exits ---
   const secondLaunchStarted = performance.now()
