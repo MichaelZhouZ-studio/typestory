@@ -5,20 +5,24 @@
 TypeStory 是一个以 **Typst 语法为唯一真源、编译结果为唯一视觉真源** 的桌面文档编辑器。编辑表面直接盖在真实排版后的页面上：点击文档里的字就能改，改动落成 Typst 语法补丁，随后增量重编译并刷新页面。不维护第二份富文本模型，不存在“HTML/CSS 近似层 + 导出另算”的第二套排版。
 
 - 仓库：`MichaelZhouZ-studio/typestory`（默认分支 `main`）
-- 版本：`0.1.4`（归位轮）；`v0.1.3` 已上线，Release 与 `latest.json` 见 GitHub
+- 版本：`0.1.4` 已上线（见 GitHub Release 与更新清单）；本轮推进 `v0.1.5`（基础编辑体验收口 + 中文文件集中维护），发版步版本号同步为 `0.1.5`
 - 许可证：BSL 1.1（保留署名），见 `LICENSE`；第三方许可见 `NOTICE.md`
 - 底座：Tylina v0.15.2（MIT），见 `NOTICE.md`
 
-## 1. 本轮范围（v0.1.2 外壳归位 + 结构化元素）
+> 中文口径：本文档的概念名一律以 `docs/naming.md`「中文术语表」为准（例如皮肤写纸页 / 墨夜 / 经典蓝，外观模式写跟随系统 / 浅色 / 深色，七个 Ribbon 选项卡写文件 / 开始 / 插入 / 布局 / 引用 / 审阅 / 视图）。
 
-按路线图顺序推进 v0.1.2 两阶段，不插队、不跳号：
+## 1. 本轮范围（v0.1.5 基础编辑体验收口 + 中文文件集中维护）
 
-- **阶段一（外壳归位与原子化复用）**：新增 `classic`（经典蓝）第三组 Global 取值，三套皮肤 × 三模式共 9 组合；移除原生菜单栏与「工作区」侧栏；全参考库原子台账 `docs/ui-atoms.md` + 29 个已落地控件向前核查；Ribbon 字色收敛到底座 `TextColorControl` 原子、字体下拉数据源改为 FontBook 真实枚举；Backstage 四页位置骨架与资料资产登记（内置 AI 对话框 / API 接口只登记不实现）。
-- **阶段二（能力面按钮化②）**：按「图纸拼图判据」在「插入」/「引用」选项卡落地 12 项结构化闭环（表格插入/列轨/底座表格编辑器桥接、插图与宽度改写、题注、行内/块公式、链接、脚注、标签、交叉引用、目录）；复用底座 `createInsertMenuEdit` 与表格编辑器原子，新增 7 枚 Lucide (ISC) 图标（共 41 枚）；`docs/capability-map.md` 五列台账更新。
-- **回归**：`npm run verify:all` 沿用 8 阶段名称与检查范围，新增断言并入既有阶段；v0.1.0 / v0.1.1 全部能力回归，`nativeDialogVerified=false` 如实保留。
-- **发版**：`TypeStory-0.1.2-win-x64.exe` + 两枚 `.sig` + `updates/latest.json`（Release 资产通道）。
+按任务书顺序推进 v0.1.5，不插队、不跳号、不新开版本轮：
 
-明确**不做**：`.typk` 双击打开（v0.1.3）、docx 双向（v0.1.6）、任何特色功能、Typst 升 0.15、审阅重做；不新增选项卡、不改 7 选项卡顺序、不放假按钮。
+- **步骤 0（开工实测与前置核账，先做）**：实测 v0.1.4 上线状态、`latest.json` 指向 0.1.4、提交链无分叉、功能原子现状、五个中文活文件现状、`docs/prompts/` 历轮原文链齐备性；上轮台账与实物不一致处照直报告，不擅自改口径（已归档 `docs/reports/v0.1.5-step0.md`）。
+- **步骤 1（中文文件集中维护，本轮核心项，先做、单独提交）**：范围严格限定五个活文件 `README.md`、`CHANGELOG.md`、`docs/roadmap.md`、`docs/naming.md`、Release notes 摘要；在 `docs/naming.md` 建立中文术语表并对齐术语；补齐范围说明、已知限制、人工验收清单、路线图表头与状态列、Release notes 摘要；**不回头批量翻译**历史已发布的技术文档、英文提交信息与历史 Release notes，不做每轮双语同步。
+- **步骤 2 / 阶段一（白名单批准回填 + 显示/导航/诊断层）**：把底座已有的基础编辑体验能力——导航窗格（大纲 / 页面缩略图）、标准键盘快捷键、富错误诊断——按「隔离 → 白名单批准」流程登记并启用（不新写等价实现）；对全部已落地控件做向前核查并更新 `docs/ui-atoms.md`「Legacy Audit」；不新增选项卡、不改七个选项卡名称与顺序。
+- **步骤 3 / 阶段二（编辑动作层收口）**：复制 / 剪切 / 粘贴保格式（落成 Typst 语法补丁，跨应用纯文本粘贴降级为转义文本）；查找 / 替换（结果在编辑面高亮定位，**不把 `.typ` 源码面板当查找界面**，不能实现的选项进 `docs/word-feature-coverage.md` 不能实现清单）；撤销栈显式化（按钮态回显与重做后选区确定，跨 `.typk` 保存边界语义明确）；导出体验收口（对话框 / 进度 / 失败提示 / 覆盖确认，导出后不污染原 `.typk`，不改导出内核、不新增格式）。
+- **步骤 4（文档与台账）**：更新 `docs/prompts/v0.1.5.md` 与各台账（`docs/feature-atoms.md`、`docs/ui-atoms.md`、`docs/capability-map.md`、`docs/word-feature-coverage.md`、`docs/backstage-slots.md`、`docs/verify-guide.md`、`docs/tech-debt.md`、`DESIGN.md`、`NOTICE.md`）；`docs/word-feature-coverage.md` §3 待拍板项未经用户拍板不纳入本轮，「表设计 / 表布局」保持待确认。
+- **步骤 5（最终回归与统一发版）**：版本号同步 `0.1.5`；单 exe + 两枚 Ed25519 签名；进程级冒烟；`npm run verify:all` 8 阶段全量回归（阶段名与检查范围与 v0.1.4 一致，新增断言并入既有阶段）；`latest.json` 走 Release 资产通道。
+
+明确**不做**：`.typk` 单文件容器重做（v0.1.3 已落地）、docx 双向（v0.1.7）、审阅 / 修订 / 批注（v0.1.9）、稳定版「检查更新」入口（v0.1.10）、任何特色功能、Typst 升级（v0.1.8）；不新增选项卡、不改七个选项卡顺序、不放假按钮、不在默认视图暴露源码。
 
 ## 2. 单文件交付硬红线
 
@@ -62,18 +66,23 @@ npm run verify:update-endpoints
 
 ## 5. 目录导航
 
-- `docs/naming.md` — 命名冻结表（唯一命名真源）
-- `DESIGN.md` — 两层设计 token、2 皮肤 × 3 模式与参考项目落地对照
+- `docs/naming.md` — 命名冻结表 + 中文术语表（唯一命名与中文口径真源）
+- `DESIGN.md` — 两层设计 token、3 皮肤 × 3 模式与参考项目落地对照
 - `docs/capability-map.md` — 语法能力面 → 编辑界面 → 按钮 五列台账
-- `docs/prompts/v0.1.1.md` / `docs/prompts/v0.1.0.md` — 两轮任务书原文
+- `docs/feature-atoms.md` — 功能原子白名单 / 隔离台账与挂载点
+- `docs/ui-atoms.md` — 界面原子台账与「Legacy Audit」向前核查
+- `docs/word-feature-coverage.md` — Word 必需交集逐项状态与不能实现清单
+- `docs/backstage-slots.md` — Backstage 位置归属台账
+- `docs/prompts/v0.1.5.md` / `v0.1.4.md` / `v0.1.3.md` / `v0.1.2.md` / `v0.1.1.md` / `v0.1.0.md` — 历轮任务书原文
 - `docs/roadmap.md` — 固定台账（本轮推进 / 还欠什么 / 后续版本顺序）
 - `docs/tech-debt.md` — 技术债台账
 - `docs/verify-guide.md` — `verify:all` 分层、阶段名与加断言位置
 - `docs/release-signing.md` — Ed25519 发布签名公钥与验签方法
-- `docs/word-reference.md` — Word 功能列表对照与选项卡排布参照（只作参照）
+- `docs/word-reference.md` — Word 功能对照与选项卡排布参照（只作参照）
 - `docs/reports/base-assessment.md` — A0 四问核实报告
-- `docs/reports/v0.1.0-final.md` — v0.1.0 底座定型轮终报
-- `docs/prompts/v0.1.0.md` — 本轮提示词原文
+- `docs/reports/v0.1.0-final.md` … `v0.1.4-final.md` — 历轮终报
+- `docs/reports/v0.1.5-step0.md` — v0.1.5 开工实测与前置核账
+- `docs/prompts/v0.1.5.md` — 本轮任务书原文
 - `NOTICE.md` / `LICENSE` — 许可与署名
 
 ## 6. 发版与更新
@@ -88,15 +97,16 @@ npm run verify:update-endpoints
 TypeStory 自有部分：Business Source License 1.1（保留署名），`LICENSE`。
 Tylina 底座：MIT，`third_party/tylina/LICENSE`。其他第三方见 `NOTICE.md`。
 
-## 8. 已知限制（v0.1.2）
+## 8. 已知限制（v0.1.5）
 
-- 「开始」选项卡已落地文本/段落 29 个真实控件；Backstage 9 项与「插入/布局/引用/审阅/视图」5 个选项卡仍为分组占位，无功能按钮（符合本轮范围，逐条原因与归属轮次见 `docs/capability-map.md`）。
-- 字体族/字号/字重/对齐采用 `#text(...)` / `#align(...)` 包裹，行距/段距/两端对齐采用 `#set par(...)`；跨段落选区的作用域语义与 Word 未必完全等价（见 `docs/tech-debt.md` TS-D14）。
-- `.typk` 单文件双击打开与保存回写尚未实现（方案见 `docs/reports/base-assessment.md`，计划 v0.1.3）。
-- 审阅 / 修订 / 批注 / 完整撤销栈尚未实现（方案与再止损判定线见报告）。
-- 默认界面仍继承 Tylina 的桌面布局：Split / Source Lens 作为“高级 / 需要时”入口保留，未完全降级为普通用户不可见的薄层。
-- 原生系统对话框、真实 Word/WPS 打开 `.docx`、NSIS 安装向导人工点击等无法自动化，标为人工验收项（`nativeDialogVerified=false`）。
-- 更新安装（下载并执行新版本）仅做清单与签名验证，不自动替换当前安装；应用内不自动验签，验签由发布/校验脚本完成。
+- 「开始」选项卡文本 / 段落 29 个控件、「插入」与「引用」结构化 12 项闭环、「布局」页面级 5 个控件均已落地；「审阅」仍为分组占位（归属 v0.1.9），「视图」在 v0.1.5 阶段一仅落地导航窗格（大纲 / 页面缩略图），其余显示项仍占位；Backstage 多数位置仍为带归属的占位，资料资产（内置 AI 对话框 / API 接口）仍只登记不实现。
+- 字体族 / 字号 / 字重 / 对齐采用 `#text(...)` / `#align(...)` 包裹，行距 / 段距 / 两端对齐采用 `#set par(...)`；跨段落选区的作用域语义与 Word 未必完全等价（见 `docs/tech-debt.md` TS-D14）。
+- 复制 / 粘贴保格式、查找 / 替换、撤销栈显式化、导出体验收口为本轮（v0.1.5）范围；跨应用纯文本粘贴按设计降级为转义文本；查找 / 替换中 Typst 难以稳定实现的正则 / 全字匹配等选项按四条取舍判据取舍，不能实现的进 `docs/word-feature-coverage.md` 不能实现清单，不硬做、不做假选项。
+- `docs/word-feature-coverage.md` §3「Word 有但 Typst 原生弱」待用户拍板项（环绕文字 / 层叠 / 选择窗格 / 组合 / 旋转、引文管理器、批注 / 修订标记、拼写 / 同义词、导航窗格拖拽、窗口拆分、版本历史 / Git、演示模式等）**未获拍板不纳入本轮**；「表设计 / 表布局」保持待确认。
+- 审阅 / 修订 / 批注与版本历史 / Git 尚未实现（分别归 v0.1.9 与 v0.2.x 特色线）；docx 双向归 v0.1.7；稳定版「检查更新」入口归 v0.1.10，当前仅登记于 `docs/backstage-slots.md`。
+- 默认界面仍继承 Tylina 的桌面布局：Split / Source Lens 只作为「高级 / 需要时」入口，不作为普通用户默认路径；`TS-D21`（异机离线字体与包版本注入边界）保持如实登记，未擅自实现。
+- 原生系统对话框、真实 Word / WPS 打开 `.docx`、NSIS 安装向导人工点击等无法自动化，标为人工验收项（`nativeDialogVerified=false`）。
+- 更新安装（下载并执行新版本）仅做清单与签名验证，不自动替换当前安装；应用内不自动验签，验签由发布 / 校验脚本完成。
 - 帮助文档内容、内部包名 `@tylina/*` 与部分原生菜单仍保留上游 Tylina 名称（产品可见主名称、窗口标题、关于页与安装包已统一为 TypeStory），见 `docs/tech-debt.md` TS-D11。
 - 仅提供 Windows x64 安装包。
 
@@ -186,3 +196,22 @@ Tylina 底座：MIT，`third_party/tylina/LICENSE`。其他第三方见 `NOTICE.
 | N12 | TS-D21 在 `tech-debt.md` 如实登记、未被擅自实现或声称完成 | 待用户补验 |
 | N13 | GitHub Release v0.1.4 带安装包 + 两枚 `.sig` + `latest.json`；`releases/latest/download/latest.json` 直连返回 0.1.4 且签名匹配 | 待用户补验 |
 | N14 | 原生文件对话框、Word/WPS 打开等无法自动化项按人工项记录，`nativeDialogVerified=false` 如实保留 | 待用户补验 |
+
+### v0.1.5 人工验收清单（全部待用户补验）
+
+| 编号 | 验收项 | 状态 |
+|---|---|---|
+| O1 | `npm run verify:all` 8 阶段一条命令全绿 | 待用户补验（自动阶段已跑绿，见 `docs/verify-guide.md`） |
+| O2 | 五个中文维护文件（README / CHANGELOG / roadmap / naming / Release notes 摘要）中文表述齐全、术语一致；UI 与验收清单仍中文；历史英文技术文档未被批量改写 | 待用户补验 |
+| O3 | `docs/feature-atoms.md` 白名单与注册清单一致；本轮启用的原子确由「隔离」批准而来、无另写等价实现；未启用原子在 12 挂载点注册点为 0；已批准原子入口齐全 | 待用户补验（门禁实测注册点与白名单一致性） |
+| O4 | 导航窗格（大纲 / 页面缩略图）按 Word 视图范式可达；标准快捷键生效且不新增按钮；富错误诊断给可读中文、保留上一帧、仍可输入 | 待用户补验（编辑面观感与键盘手感人工） |
+| O5 | 引导 / 诊断面板仍为纯诊断态、零功能入口；AI 对话侧栏 / 双栏 / 冒烟弹窗残影未回潮 | 待用户补验 |
+| O6 | 复制 / 剪切 / 粘贴保格式：选区边界正确、不串全文、撤销可回退、中文输入正常；跨应用纯文本粘贴降级为转义文本 | 待用户补验（系统剪贴板跨应用流转人工） |
+| O7 | 查找 / 替换可用：结果在编辑面高亮定位、替换后真实排版立即变化；界面不出现 `.typ` 源码面板；不能实现的选项在清单里有原因、无假选项 | 待用户补验 |
+| O8 | 撤销 / 重做按钮态回显正确、重做后选区确定、跨 `.typk` 保存边界语义明确；状态回放不退化 | 待用户补验 |
+| O9 | 导出 PDF / PNG / SVG 体验收口：对话框 / 进度 / 失败提示 / 覆盖确认可用，导出后原 `.typk` 不受污染；未新增已判「不能实现」的格式 | 待用户补验（原生保存对话框 `nativeDialogVerified=false`） |
+| O10 | 三皮肤 × 三模式 9 组合、首帧无闪、跟随系统、351 字体族搜索过滤、颜色取色器唯一实现、`classic` 硬朗边缘均无退化 | 待用户补验（自动门禁已覆盖 9 组合） |
+| O11 | `.typk` 双击直达编辑页、保存写回同一文件、标题栏文档名、坏文件中文诊断；默认视图不显示源码 | 待用户补验（系统文件关联双击人工） |
+| O12 | 7 个选项卡名称与顺序不变；打叉项未混入；未落地项在 `capability-map` 有原因与归属轮次；Backstage 占位仍有归属 | 待用户补验 |
+| O13 | 待拍板项与「表设计 / 表布局」保持「待用户拍板 / 待确认」，未被擅自实现或写成已决定；TS-D21 如实登记；AI 对话框 / API 接口 / 稳定版更新入口仍只见资料登记、无空壳入口 | 待用户补验 |
+| O14 | GitHub Release v0.1.5 带安装包 + 两枚 `.sig` + `latest.json`；`releases/latest/download/latest.json` 直连返回 0.1.5 且签名匹配；原生对话框、Word / WPS 打开等无法自动化项按人工项记录，`nativeDialogVerified=false` 如实保留 | 待用户补验 |

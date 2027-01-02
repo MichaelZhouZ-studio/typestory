@@ -67,6 +67,29 @@ test('manifest carries both release fields and Tylina updater fields', () => {
   assert.equal(JSON.parse(serializeManifest(manifest)).version, '0.1.0')
 })
 
+test('release highlights are version-specific and never fall back to v0.1.0 copy', () => {
+  const manifestFor = (version) =>
+    buildLatestManifest({
+      version,
+      pubDate: '2027-01-02T00:00:00Z',
+      installerUrl: releaseDownloadUrl(version, installerFileName(version)),
+      installerSignature: 'A'.repeat(88)
+    })
+  const baseline = manifestFor('0.1.0').highlights['zh-CN'][0]
+  for (const version of ['0.1.0', '0.1.1', '0.1.2', '0.1.3', '0.1.4', '0.1.5']) {
+    const zh = manifestFor(version).highlights['zh-CN']
+    assert.equal(zh.length, 1, `${version} must carry exactly one zh-CN highlight`)
+    assert.ok(zh[0].includes(`v${version}`), `${version} highlight must name its own version`)
+    assert.ok(zh[0].length <= 180, `${version} zh-CN highlight exceeds 180 chars`)
+    if (version !== '0.1.0') {
+      assert.notEqual(zh[0], baseline, `${version} highlight must not reuse the v0.1.0 copy`)
+    }
+  }
+  const future = manifestFor('0.9.9')
+  assert.ok(future.highlights['zh-CN'][0].includes('0.9.9'))
+  assert.ok(future.highlights.en[0].includes('0.9.9'))
+})
+
 test('manifest builder rejects bad version, date, URL and missing signature', () => {
   const base = {
     version: '0.1.0',

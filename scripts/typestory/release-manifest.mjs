@@ -44,6 +44,49 @@ export function installerSignatureFileName(version, os = 'win', arch = 'x64') {
 }
 
 /**
+ * Per-version release notes summary (highlights) shown in latest.json and the
+ * updater UI. Every released version carries its own one-line summary; the
+ * fallback only covers versions that have not been assigned one yet.
+ * The zh-CN line is the single Chinese release-notes summary referenced by
+ * docs/naming.md (one of the five living Chinese documents).
+ */
+const RELEASE_HIGHLIGHTS = {
+  '0.1.0': {
+    en: 'TypeStory v0.1.0: base assessment, document-first editing skeleton, Ribbon/Backstage shell, and the verify:all gate.',
+    'zh-CN': 'TypeStory v0.1.0：A0 四问报告、文档优先编辑骨架、Ribbon/Backstage 外壳与 verify:all 门禁。'
+  },
+  '0.1.1': {
+    en: 'TypeStory v0.1.1: two skins x three modes, original icons, and text/paragraph ribbon syntax commands.',
+    'zh-CN': 'TypeStory v0.1.1：双皮肤三模式、原创图标、文本段落按钮与纯函数语法补丁闭环。'
+  },
+  '0.1.2': {
+    en: 'TypeStory v0.1.2: classic skin (9 skin x mode combos), native menu and workspace sidebar removed, 29-control audit, and 12 structured-element commands.',
+    'zh-CN': 'TypeStory v0.1.2：三皮肤三模式、移除原生菜单栏与工作区侧栏、29 控件向前核查、12 项结构化元素闭环。'
+  },
+  '0.1.3': {
+    en: 'TypeStory v0.1.3: .typk single-file lifecycle (double-click open, atomic write-back, Chinese diagnostics), 5 page-level controls and closed capability map.',
+    'zh-CN': 'TypeStory v0.1.3：.typk 单文件全生命周期（双击打开、原子写回、坏文件中文诊断）、页面级 5 控件与能力面闭合。'
+  },
+  '0.1.4': {
+    en: 'TypeStory v0.1.4: feature-atom whitelist ledger (21 atoms), Word exclusion screenshots audited, 351-font search filter and Word intersection coverage list.',
+    'zh-CN': 'TypeStory v0.1.4：功能原子白名单台账（21 原子）、Word 打叉截图逐图收口、351 字体搜索过滤与 Word 必需交集清单。'
+  },
+  '0.1.5': {
+    en: 'TypeStory v0.1.5: five living Chinese docs and terminology aligned, isolated atoms approved by whitelist, and copy/paste, find/replace, undo and export polish.',
+    'zh-CN': 'TypeStory v0.1.5：五个中文活文件集中维护与术语对齐、隔离原子白名单批准启用、复制粘贴 / 查找替换 / 撤销栈 / 导出体验收口。'
+  }
+}
+
+export function releaseHighlights(version) {
+  const entry = RELEASE_HIGHLIGHTS[version]
+  if (entry) return { en: [entry.en], 'zh-CN': [entry['zh-CN']] }
+  return {
+    en: [`TypeStory v${version}: maintenance release.`],
+    'zh-CN': [`TypeStory v${version}：维护版本。`]
+  }
+}
+
+/**
  * latest.json is a single file that serves both TypeStory's release-asset
  * manifest contract and the updater schema inherited from Tylina's fork base.
  */
@@ -80,18 +123,7 @@ export function buildLatestManifest({
     channel: CHANNEL,
     downloadUrl: installerUrl,
     releaseNotesUrl: notesUrl,
-    highlights: {
-      en: [
-        version === '0.1.1'
-          ? 'TypeStory v0.1.1: two skins x three modes, original icons, and text/paragraph ribbon syntax commands.'
-          : `TypeStory v${version}: base assessment, document-first editing skeleton, Ribbon/Backstage shell, and verify:all gate.`
-      ],
-      'zh-CN': [
-        version === '0.1.1'
-          ? 'TypeStory v0.1.1：双皮肤三模式、原创图标、文本段落按钮与纯函数语法补丁闭环。'
-          : `TypeStory v${version}：A0 四问报告、文档优先编辑骨架、Ribbon/Backstage 外壳与 verify:all 门禁。`
-      ]
-    },
+    highlights: releaseHighlights(version),
     ...(releaseNotes ? { releaseNotes } : {})
   }
 }

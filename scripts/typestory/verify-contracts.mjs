@@ -477,6 +477,135 @@ check('v0.1.2 structured elements: pure syntax path, base insert atoms reused, n
   return '11 structured commands + base insert-menu reuse + single patch path + table editor atom'
 })
 
+// ---- v0.1.5: Chinese living documents maintenance (step 1) ----
+
+const ZH_TERMS = [
+  '叙页', '纸页', '墨夜', '经典蓝', '跟随系统', '浅色', '深色',
+  '文件 / 开始 / 插入 / 布局 / 引用 / 审阅 / 视图',
+  '信息 / 另存为 / 导出 / 更改文件类型',
+  '`.typk` 单文件文档', '能力面', '语法补丁', '增量重编译', '按钮态回显',
+  '白名单原子', '隔离原子', '挂载点', '更新清单', '导航窗格', '页面缩略图'
+]
+
+const DRIFT_ALIASES = [
+  '浅色模式', '深色模式', '跟随系统模式',
+  'paper 皮肤', 'ink 皮肤', 'classic 皮肤', '纸页皮肤', '墨夜皮肤', '经典皮肤',
+  '白名单条目', '禁用原子', '接入点', '更新文件', '变更清单',
+  '大纲面板', '缩略图视图'
+]
+
+check('v0.1.5 chinese living docs: terminology table frozen in naming.md', () => {
+  const naming = read('docs/naming.md')
+  mustInclude(
+    naming,
+    [
+      '## 中文术语表（唯一中文口径）',
+      '## 口径规则（五个中文活文件共用）',
+      '## 禁用的术语漂移（禁用别名）',
+      ...ZH_TERMS
+    ],
+    'docs/naming.md'
+  )
+  const glossary = naming.slice(naming.indexOf('## 中文术语表'), naming.indexOf('## 口径规则'))
+  const rows = glossary.split('\n').filter((line) => line.startsWith('|') && !line.includes('---')).length - 1
+  if (rows < 24) throw new Error(`glossary is too short: ${rows} term rows`)
+  return `${rows} frozen Chinese terms; five living docs share one glossary`
+})
+
+check('v0.1.5 terminology consistency: no drift aliases, identifiers paired with Chinese names', () => {
+  const naming = read('docs/naming.md')
+  const namingBody =
+    naming.slice(0, naming.indexOf('## 中文术语表')) +
+    naming.slice(naming.indexOf('## 口径规则'), naming.indexOf('## 禁用的术语漂移'))
+  const sources = [
+    ['README.md', read('README.md')],
+    ['CHANGELOG.md', read('CHANGELOG.md')],
+    ['docs/roadmap.md', read('docs/roadmap.md')],
+    ['docs/naming.md (body)', namingBody],
+    ['scripts/typestory/release-manifest.mjs', read('scripts/typestory/release-manifest.mjs')]
+  ]
+  for (const [label, text] of sources) {
+    for (const alias of DRIFT_ALIASES) {
+      if (text.includes(alias)) throw new Error(`${label} uses drift alias: ${alias}`)
+    }
+  }
+  const pairs = [
+    [/paper/, '纸页'], [/ink\b/, '墨夜'], [/classic/, '经典蓝'],
+    [/`system`/, '跟随系统'], [/`light`/, '浅色'], [/`dark`/, '深色']
+  ]
+  for (const file of ['README.md', 'docs/roadmap.md']) {
+    const text = read(file)
+    for (const [pattern, zh] of pairs) {
+      if (pattern.test(text) && !text.includes(zh)) {
+        throw new Error(`${file} mentions ${pattern} without its frozen Chinese name ${zh}`)
+      }
+    }
+  }
+  const manifest = read('scripts/typestory/release-manifest.mjs')
+  mustInclude(manifest, ['RELEASE_HIGHLIGHTS', "'0.1.5'", '五个中文活文件'], 'release-manifest.mjs')
+  if (/version === '0\.1\.1'/.test(manifest)) throw new Error('release highlights still fall back to the v0.1.0 copy')
+  return 'no drift alias in 5 living docs; identifiers paired with frozen zh names; per-version highlights'
+})
+
+check('v0.1.5 ui copy stays chinese: frozen tab / skin / mode / backstage labels', () => {
+  const shell = read('apps/desktop/src/renderer/src/shell/ShellSkeleton.tsx')
+  const tabs = [...shell.matchAll(/\{ id: '[a-z]+', label: '([^']+)', groups:/g)].map((m) => m[1])
+  if (tabs.join(',') !== '开始,插入,布局,引用,审阅,视图') {
+    throw new Error(`ribbon tab labels drifted: ${tabs.join(',')}`)
+  }
+  const fileTabAt = shell.indexOf('data-testid="ts-tab-file"')
+  const fileTabChunk = fileTabAt < 0 ? '' : shell.slice(fileTabAt, shell.indexOf('</button>', fileTabAt))
+  if (!fileTabChunk.includes('文件')) {
+    throw new Error('file tab label is missing or not Chinese')
+  }
+  mustInclude(
+    shell,
+    ["'跟随系统'", "'浅色'", "'深色'", "'纸页'", "'墨夜'", "'经典蓝'", "title: '信息'", "title: '另存为'", "title: '导出'", "title: '更改文件类型'"],
+    'ShellSkeleton.tsx'
+  )
+  return 'file + 6 ribbon tabs frozen in order; 4 backstage pages, 3 skins, 3 modes all Chinese'
+})
+
+check('v0.1.5 readme acceptance O1-O14 in Chinese, all pending user verification', () => {
+  const readme = read('README.md')
+  const start = readme.indexOf('### v0.1.5 人工验收清单')
+  if (start < 0) throw new Error('README is missing the v0.1.5 acceptance section')
+  const lines = readme.slice(start).split('\n').filter((line) => /^\| O\d+ \|/.test(line))
+  if (lines.length !== 14) throw new Error(`expected 14 O-items, found ${lines.length}`)
+  for (let i = 1; i <= 14; i++) {
+    const line = lines.find((candidate) => candidate.startsWith(`| O${i} |`))
+    if (!line) throw new Error(`O${i} missing`)
+    const cells = line.split('|').map((cell) => cell.trim())
+    const item = cells[2] ?? ''
+    const status = cells[3] ?? ''
+    if (!/[\u4e00-\u9fff]/.test(item)) throw new Error(`O${i} acceptance item is not Chinese`)
+    if (/[A-Za-z]{3,}(?:\s+[A-Za-z]{3,}){3,}/.test(item)) throw new Error(`O${i} acceptance item contains an English sentence`)
+    if (!/[\u4e00-\u9fff]/.test(status)) throw new Error(`O${i} status note is not Chinese`)
+    if (!status.includes('待用户补验')) throw new Error(`O${i} status must be 待用户补验`)
+  }
+  for (const prefix of ['| J1 ', '| K1 ', '- **L1**', '| M1 ', '| N1 ']) {
+    if (!readme.includes(prefix)) throw new Error(`historical acceptance list entry missing: ${prefix.trim()}`)
+  }
+  return 'O1-O14 Chinese + 待用户补验; J/K/L/M/N lists preserved'
+})
+
+check('v0.1.5 historical english docs untouched and prompt chain complete', () => {
+  for (const rel of ['docs/development.md', 'docs/web-development.md', 'docs/releasing.md']) {
+    const text = read(rel)
+    const cjk = (text.match(/[\u4e00-\u9fff]/g) ?? []).length
+    if (cjk > 20) throw new Error(`${rel} appears to be batch-translated (${cjk} CJK chars)`)
+    if (text.length < 3000) throw new Error(`${rel} is unexpectedly short`)
+  }
+  const assessment = read('docs/reports/base-assessment.md')
+  if ((assessment.match(/[A-Za-z]/g) ?? []).length < 5000) throw new Error('base-assessment.md lost its English body')
+  for (const version of ['v0.1.0', 'v0.1.1', 'v0.1.2', 'v0.1.3', 'v0.1.4', 'v0.1.5']) {
+    const rel = `docs/prompts/${version}.md`
+    if (!existsSync(join(repoRoot, rel))) throw new Error(`prompt original missing: ${rel}`)
+    if (statSync(join(repoRoot, rel)).size < 15000) throw new Error(`prompt original unexpectedly short: ${rel}`)
+  }
+  return '3 English technical docs untranslated; 6 prompt originals >= 15KB each'
+})
+
 if (failures.length) {
   console.error(`[contracts] FAILED: ${failures.length} check(s) failed, ${passed} passed`)
   process.exit(1)

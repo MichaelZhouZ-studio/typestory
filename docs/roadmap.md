@@ -27,7 +27,7 @@
 
 ## v0.1.1 已推进（两阶段，定皮轮，2027-01-01）
 
-- **阶段一（设计系统定稿，commit `b6560c8`）**：`DESIGN.md` + 两层 token（`tokens.css`）、`paper`/`ink` 双皮肤 × `system`/`light`/`dark` 三模式、单一首帧解析层、首帧无闪与原生窗口外观跟随、外壳重皮（7 选项卡名称与顺序不变）、原创品牌图标与 Lucide (ISC) 功能图标库。
+- **阶段一（设计系统定稿，commit `b6560c8`）**：`DESIGN.md` + 两层 token（`tokens.css`）、纸页（`paper`）与墨夜（`ink`）两套皮肤 × 跟随系统（`system`） / 浅色（`light`） / 深色（`dark`）三模式、单一首帧解析层、首帧无闪与原生窗口外观跟随、外壳重皮（7 选项卡名称与顺序不变）、原创品牌图标与 Lucide (ISC) 功能图标库。
 - **阶段二（能力面按钮化①，commit `59305f5`）**：按图纸拼图判据在「开始」选项卡落地剪贴板/字体/段落/样式共 29 个真实控件；每个按钮只发 `TypeStoryRibbonCommand`，复用 AST 命令与纯函数 Typst 语法变换，经 `SourceCommandPlan` 校验与应用通路增量重编译；按钮态由 `inspectTypstTextContext` 从源码反查。五列 `docs/capability-map.md` 已更新文本/段落类为「已落地」。
 - **门禁**：沿用既有 8 阶段名称与检查范围，新增断言并入 `component.shell-ssr`（`verify-design-tokens` + `verify-ribbon-syntax`）、`smoke.coldstart`、`e2e.runtime-single-instance`；8/8 全绿。
 - 本轮不做：`.typk` 双击打开（v0.1.3）、docx 双向（v0.1.6）、任何特色功能、Typst 升 0.15、审阅重做。
@@ -39,12 +39,34 @@
 - docx 双向、Typst 升 0.15、审阅重做、特色波次与样式包 `.typstyle`。
 - 原生导出对话框与安装向导人工点击（`nativeDialogVerified=false`，待用户补验）；K1–K10 人工验收清单见 `README.md` §9。
 
+## v0.1.2 已推进（外壳归位 + 结构化元素，两阶段，2027-01-01）
+
+- **阶段一（外壳归位 / 经典蓝 / 原子化复用 / 向前核查）**：经典蓝（`classic`）第三组 Global 取值，三皮肤（纸页 / 墨夜 / 经典蓝）× 三模式（跟随系统 / 浅色 / 深色）9 组合，经典蓝硬朗边缘（圆角 ≤ 2px、1px 实描边、0ms 动效）；移除原生菜单栏与「工作区」侧栏；新建 `docs/ui-atoms.md` 与 29 个已落地控件「Legacy Audit」向前核查；Ribbon 字色收敛到底座唯一取色原子，字体下拉数据源改为 FontBook 真实枚举；Backstage 四页位置骨架（信息 / 另存为 / 导出 / 更改文件类型）与资料资产登记（AI 对话框 / API 接口只登记不实现）。
+- **阶段二（能力面按钮化② · 结构化元素）**：「插入」/「引用」选项卡落地 12 项结构化闭环（表格插入 / 列轨改写 / 底座表格编辑器桥接、插图与宽度改写、题注、行内与块公式、链接、脚注、标签、交叉引用、目录），复用底座 `createInsertMenuEdit` 与表格编辑器原子；Lucide (ISC) 图标由 34 枚扩至 41 枚；`docs/capability-map.md` 五列台账更新。
+- **门禁**：8 阶段全绿（12 项结构化真机闭环、3 皮肤 × 3 模式、7 项文本段落闭环、9 组合 token 与外观回读、单实例转发）；`nativeDialogVerified=false` 如实保留。
+- **v0.1.2 还欠什么**：`.typk` 单文件双击与保存回写（v0.1.3）；L1–L13 人工验收待用户补验（见 `README.md` §9）。
+
+## v0.1.3 已推进（单文件交付轮，两阶段，2027-01-01；上线收口见 `docs/reports/v0.1.3-online-closure.md`）
+
+- **阶段一（`.typk` 单文件全生命周期）**：按 typst-pack v2 标准容器落地 `packages/editor-host/src/typestory-package.ts` + `apps/desktop/src/main/typestory-package/service.ts`（fflate ZIP 读写、声明式 `[[files]]` SHA-256 校验、标准 `project/.typestory/state.json` 私有 sidecar、拒绝未声明成员）；打开解到 C 盘内部临时工作区、保存 / 另存为原子写回同一 `.typk` 并写后读回；注册 `.typk` 双击文件关联与单实例转发；坏文件中文诊断回首页；标题栏显示文档名；Backstage 点亮归属 v0.1.3 的 6 个位置。
+- **阶段二（页面级能力与能力面闭合）**：「布局」选项卡落地 5 个页面级真实控件（页边距 / 纸张布局 / 文档标题 / include 源文件 / 同文档多文件切换）；`docs/capability-map.md` 能力面全集闭合定稿；源码入口层保留为「高级 / 需要时」不伪装成按钮。
+- **门禁**：8/8 全绿；M1–M12 人工验收待用户补验；当时因本地代理 `github.com:443` CONNECT 504 仅本地实现，后于 v0.1.4 步骤 0 完成上线收口。
+
 ## v0.1.4 已完成（归位轮，阶段一 + 阶段二均已提交并发版）
 
 - **步骤 0 上线收口**：`v0.1.3` main push、tag `v0.1.3`、Release 4 资产与 `latest.json` 直连端点 `200 / 0.1.3 / 签名匹配`（见 `docs/reports/v0.1.3-online-closure.md`）。
 - **步骤 1 / 阶段一**：补传 11 张 Word 打叉截图逐图收口（TS-D23 关闭）；`docs/feature-atoms.md` + 注册层单一真源（10 已启用 / 11 隔离）；AI 对话侧栏、双栏、冒烟引导弹窗五枚残影五项摘注册；字体/字号下拉呈现精修（351 族搜索过滤、四态、无障碍标签）；`verify:all` 8/8。
 - **阶段二**：`docs/word-feature-coverage.md` Word 必需交集逐项状态 + 不能实现清单逐条原因（XPS 与 `.doc`/`.odt`/`.dotx`/`.rtf`/`.mht`/`.txt` 等）+ 「Word 有但 Typst 原生弱」待用户拍板项；不新增按钮、不硬做格式。
 - **v0.1.4 还欠什么**：人工验收 N1–N14 待用户补验；稳定版更新入口只登记归 v0.1.10；TS-D21 严格异机离线字体注入保持如实登记；`nativeDialogVerified=false` 如实保留。
+
+## v0.1.5 进行中（基础编辑体验收口 + 中文文件集中维护）
+
+- **步骤 0（已完成，提交 `33f9239`）**：开工实测与前置核账归档 `docs/reports/v0.1.5-step0.md`，任务书原文入库 `docs/prompts/v0.1.5.md`（逐字节一致）。
+- **步骤 1（已完成，单独提交）**：五个中文活文件集中维护（`README.md`、`CHANGELOG.md`、`docs/roadmap.md`、`docs/naming.md`、Release notes 摘要）；`docs/naming.md` 建立中文术语表与口径规则；中文维护门禁断言并入既有 `contracts.repo-truth` 阶段。
+- **步骤 2 / 阶段一（待推进）**：白名单批准回填（导航窗格 / 页面缩略图 / 标准键盘快捷键 / 富错误诊断由「隔离」批准启用）+ 已落地控件向前核查。
+- **步骤 3 / 阶段二（待推进）**：复制粘贴保格式、查找替换、撤销栈显式化、导出体验收口。
+- **步骤 4（待推进）**：文档与台账；**步骤 5（待推进）**：最终回归与统一发版 v0.1.5。
+- **v0.1.5 还欠什么**：O1–O14 人工验收待用户补验；`docs/word-feature-coverage.md` §3 待拍板项保持「待用户拍板」，「表设计 / 表布局」保持待确认；`nativeDialogVerified=false` 如实保留。
 
 ## 后续版本顺序（固定，不跳号合并；本轮推进表保持不变）
 
