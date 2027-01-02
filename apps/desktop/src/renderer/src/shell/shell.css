@@ -701,3 +701,12 @@ html[data-skin='classic'] .tsRibbon .documentTextColorPopover {
   box-shadow: none;
   border: 1px solid var(--ts-border);
 }
+
+/* v0.1.5 阶段一：视图 → 显示 的图标 + 文字切换按钮（大纲 / 页面缩略图）。沿用 tsRibbonControl 的
+   语义 token 与四类交互态，只放开文字宽度；classic 皮肤随全局圆角 token 自动退化为硬边。 */
+.tsRibbonTextToggle {
+  width: auto;
+  gap: 4px;
+  padding: 0 6px;
+  white-space: nowrap;
+}

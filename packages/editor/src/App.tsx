@@ -54,6 +54,7 @@ import { DocumentChromeSurface } from './app/chrome'
 import { EditorAvailabilityNotices } from './app/editor-availability-notices'
 import { useAppEditorRuntime, useAppSourceCommandActions, useQuickInsertRequest } from './app/use-app-editor-runtime'
 import { useTypeStoryRibbon } from './app/use-typestory-ribbon'
+import { useStandardShortcuts } from './app/use-standard-shortcuts'
 import { useAppEditingPreferences } from './app/use-app-editing-preferences'
 import { EditorSourceRuntime } from './editor/source-repository/editor-source-runtime'
 import { useColorTheme } from './app/color-theme'
@@ -783,7 +784,7 @@ export function useAppViewModel({ initialEditorState, editorSourceRuntime }: { i
     onInsertImage: (command) => insertImageCommandRef.current(command),
     onTogglePreambleArea: () => toggleDocumentPreambleAreaRef.current()
   })
-  useTypeStoryRibbon({
+  const navigationPane = useTypeStoryRibbon({
     typestoryRibbon,
     documentIntelligence,
     editorState,
@@ -791,7 +792,14 @@ export function useAppViewModel({ initialEditorState, editorSourceRuntime }: { i
     editorSourceRuntimeRef,
     documentSourceCommandsRef,
     languageServiceSession: sourceEditorLanguageServiceSession,
-    sourceEditorDocument: sourcePaneState.document ?? undefined
+    sourceEditorDocument: sourcePaneState.document ?? undefined,
+    outlineSidebarView
+  })
+  // v0.1.5 阶段一：Word 常用快捷键全局绑定（Ctrl+S / Ctrl+F / Ctrl+B·I·U / Ctrl+Z·Y 兜底），
+  // 只复用既有 .typk 保存、查找面板与 Ribbon 命令通道，不新增按钮。
+  useStandardShortcuts({
+    openFind: () => documentFind.open(),
+    saveWorkspace: () => handleSaveWorkspace()
   })
   const documentInputHandlers = useDocumentInputHandlers({
     sourceSelection,
@@ -996,7 +1004,7 @@ export function useAppViewModel({ initialEditorState, editorSourceRuntime }: { i
     handleToggleWorkspaceMainFile, handleUseExternalConflictVersion, imagePasteController,
     insertMarkup, isProviderUnavailable, isTemplateGalleryOpen,
     isWorkspaceHistoryAvailable, isWorkspaceSidebarCollapsed, locale,
-    localePreference, mathConversionMode, nodesOpenRequestId,
+    localePreference, mathConversionMode, navigationPane, nodesOpenRequestId,
     outlineSidebarView, presenterController, quickInsertDefaultInvocation,
     quickInsertOpenRequest, renderDocumentChromeSurface, resolveFileSearchContent,
     resolvedTheme, setEditorState, setIsTemplateGalleryOpen,

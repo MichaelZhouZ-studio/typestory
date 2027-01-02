@@ -122,3 +122,37 @@ Verdict key: **A** = attach to existing atom; **B** = fix data source; **C** = s
 **「无参考来源、从 0 自生成」的呈现零件数 = 0**：字体搜索过滤与下拉精修均挂接上述规范与既有 `text-color-control` / `FontBook` / `Ribbon*` 原子；`verify-contracts` 静态断言全部呈现零件已登记来源。
 
 **v0.1.3 向前核查补记**：覆盖全部 46 个已落地控件（29 文本段落 + 12 结构化 + 5 页面级），新增页面级 5 控件仅自建 Ribbon 展示层 `RibbonPageControls`，命令仍经 `TypeStoryRibbonCommand` → `preparePureSyntaxCommand` 唯一通路、按钮态仍由 `inspectTypstTextContext` 源码反查；`.typk` 生命周期复用既有 `fflate` 依赖与 typst-pack v2 标准布局，Backstage v0.1.3 点亮位置复用同一 `typestoryPackage` IPC 原子，无第二模型与第二套实现；「无参考自生成且未挂接原子、无台账原因」= **0**。
+
+## v0.1.5 阶段一 · Legacy Audit 扩展（30–49，全部已落地控件回溯审计）
+
+范围：v0.1.2 阶段二结构化 12 项（#30–#41）、v0.1.3 页面级 5 项（#42–#46）、v0.1.5 阶段一启用 3 项（#47–#49）。只更正呈现层与数据来源，**不重做 `TypeStoryRibbonCommand` 通路、不重写纯函数语法变换、不改按钮态源码反查**（`inspectTypstTextContext`）。
+
+| # | Control ID | Original source | Base / reference counterpart | Verdict | Correction | Status |
+|---|---|---|---|---|---|---|
+| 30 | `ts-cmd-insert-table` | self-built Ribbon 表单 | `insertTable` 纯语法变换 → `SourceCommandPlan` | A | 复用同一校验/应用通路与 `inspectTypstTextContext` 反查 | Accepted exception (presentation only) |
+| 31 | `ts-cmd-table-columns` | self-built Ribbon `<select>` | `setTableColumns` → `rewriteTableColumns` | A | 同上；数据源为源码反查 `tableColumns` | Accepted exception (presentation only) |
+| 32 | `ts-cmd-edit-table` | self-built 入口按钮 | 底座表格编辑器 `TableEditorModal`（`TableSpreadsheetGrid` + 跨格拖选） | **A** | 只做入口桥接 `typestory:open-table-editor` → `tableEditorController.openSelectedTable()`，不重写表格 UI | **Reused** |
+| 33 | `ts-cmd-image-path` / `ts-cmd-insert-image` | self-built 表单 | `insertImage` 纯语法变换（`parseTypeStoryImageInsert` 校验） | A | 同一 `SourceCommandPlan` 通路 | Accepted exception (presentation only) |
+| 34 | `ts-cmd-image-width` / `ts-cmd-image-width-set` | self-built `<select>` | `setImageWidth` → `rewriteImageWidth` | A | 数据源为源码反查 `imageWidth` | Accepted exception (presentation only) |
+| 35 | `ts-cmd-insert-caption` | self-built 输入 + 按钮 | `insertFigureCaption` → `insertFigureCaptionPlan` | A | 数据源为源码反查 `figureCaption` | Accepted exception (presentation only) |
+| 36 | `ts-cmd-insert-label` | self-built 按钮 | 底座 `createInsertMenuEdit('label')` | **A** | 直接复用底座 insert-menu 纯变换 | **Reused** |
+| 37 | `ts-cmd-insert-link` | self-built 输入 + 按钮 | 底座 `createInsertMenuEdit('link')` | **A** | 同上 | **Reused** |
+| 38 | `ts-cmd-insert-math-inline` / `ts-cmd-insert-math-block` | self-built 按钮 | 底座 `createInsertMenuEdit('inline-math' / 'block-math')` | **A** | 同上（`mathDelimiterState` 反查） | **Reused** |
+| 39 | `ts-cmd-insert-toc` | self-built 按钮 | 底座 `createInsertMenuEdit('outline')` | **A** | 同上 | **Reused** |
+| 40 | `ts-cmd-insert-footnote` | self-built 按钮 | 底座 `createInsertMenuEdit('footnote')` | **A** | 同上 | **Reused** |
+| 41 | `ts-cmd-insert-reference` | self-built 按钮 | 底座 `createInsertMenuEdit('reference')` | **A** | 同上 | **Reused** |
+| 42 | `ts-cmd-page-margin` | self-built `<select>` | `#set page(margin:)` 纯语法 + 源码反查 `pageMargin` | A | 同一 `SourceCommandPlan` 通路 | Accepted exception (presentation only) |
+| 43 | `ts-cmd-page-layout` | self-built `<select>` | `#set page(paper:)` 纯语法 + 源码反查 `pageLayout` | A | 同上 | Accepted exception (presentation only) |
+| 44 | `ts-cmd-doc-title` | self-built 输入框 | `#set document(title:)` 纯语法 + 源码反查 `documentTitle` | A | 同上 | Accepted exception (presentation only) |
+| 45 | `ts-cmd-insert-include` | self-built 输入 + 按钮 | `#include` 纯语法（`insertInclude` 校验路径） | A | 同上 | Accepted exception (presentation only) |
+| 46 | `ts-cmd-switch-file` | self-built `<select>` | `typestoryPackage.listFiles()`（既有 IPC） | B（数据源） | 数据源改为 `.typk` 真实文件清单，不新建文件列表模型 | **Fixed** |
+| 47 | `ts-cmd-toggle-navigation-pane` | v0.1.5 新按钮（视图 → 显示） | 底座 `WorkspaceSidebarTools`（大纲 `requestSyncedDocumentSymbols` + `normalizeDocumentOutline`；缩略图 `SlidesSidebar` + `slidesWorkspace`） | **A** | 只发视图呈现命令 `toggleNavigationPane`；窗格内容**直接复用底座零件**（`initialTool="outline"` 默认展开大纲），不新写大纲解析或缩略图 | **Reused** |
+| 48 | `ts-cmd-nav-view-outline` | v0.1.5 新按钮（视图 → 显示） | 底座 `useOutlineSidebarViewPreference`（`outlineSidebarView.view`） | **A** | 只发 `setNavigationPaneView:outline`；视图偏好仍落唯一偏好源（localStorage 既有偏好） | **Reused** |
+| 49 | `ts-cmd-nav-view-thumbnails` | v0.1.5 新按钮（视图 → 显示） | 底座 `SlidesSidebar` + `useSlidesWorkspace({ enabled: view === 'thumbnails' })` | **A** | 只发 `setNavigationPaneView:thumbnails`；缩略图复用底座 `SlidesSidebar`，不新写渲染 | **Reused** |
+
+### v0.1.5 阶段一审计结论
+
+- Controls audited: **49**（29 文本段落 + 12 结构化 + 5 页面级 + 3 视图 / 显示）。
+- 「无参考自生成且未挂接原子、台账无原因」= **0**。
+- 未重做 `TypeStoryRibbonCommand` 通路、未重写纯函数语法变换（`typestory-ribbon-syntax.ts`）、未改按钮态反查（`inspectTypstTextContext`）；v0.1.5 新增的按钮态字段 `navigationPaneVisible` / `navigationPaneView` 由既有 `publishState` 回送并在 `RibbonViewControls` 以 `aria-pressed` 回显。
+- 新增 3 个控件只在既有「视图」选项卡的「显示」分组内，**不新增选项卡、不改七个选项卡名称与顺序**；「视图模式」分组仍为占位（归属 v0.2.0 特色线演示互通）。

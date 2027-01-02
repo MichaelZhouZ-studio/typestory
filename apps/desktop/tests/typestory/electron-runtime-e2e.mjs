@@ -345,7 +345,7 @@ try {
     layout: { controls: 5, placeholders: 0 },
     references: { controls: 5, placeholders: 0 },
     review: { controls: 0, placeholders: 2 },
-    view: { controls: 0, placeholders: 2 }
+    view: { controls: 3, placeholders: 1 }
   }
   const structuredTabAudit = {}
   for (const [tab, expected] of Object.entries(tabLayout)) {
@@ -394,6 +394,51 @@ try {
   }
   result.checks.featureGateAudit = featureGateAudit
   result.checks.structuredTabAudit = structuredTabAudit
+
+  // --- v0.1.5 阶段一：视图 → 显示 → 导航窗格（大纲 / 页面缩略图，复用底座零件，不新增选项卡）---
+  await win.click('[data-testid="ts-tab-view"]')
+  await win.click('[data-testid="ts-cmd-toggle-navigation-pane"]')
+  await win.waitForSelector('[data-testid="ts-nav-pane"]', { timeout: 8_000 })
+  await win.waitForFunction(() => {
+    const pane = document.querySelector('[data-testid="ts-nav-pane"]')
+    return pane?.getAttribute('data-view') === 'outline' &&
+      pane?.querySelector('.workspaceSidebarToolContent')?.getAttribute('data-tool') === 'outline'
+  }, null, { timeout: 10_000 })
+  const navPaneOutline = await win.evaluate(() => {
+    const pane = document.querySelector('[data-testid="ts-nav-pane"]')
+    return {
+      view: pane?.getAttribute('data-view') ?? null,
+      tool: pane?.querySelector('.workspaceSidebarToolContent')?.getAttribute('data-tool') ?? null,
+      hasDock: Boolean(pane?.querySelector('.workspaceSidebarToolDock')),
+      label: pane?.getAttribute('aria-label') ?? null,
+      togglePressed: document.querySelector('[data-testid="ts-cmd-toggle-navigation-pane"]')?.getAttribute('aria-pressed') ?? null
+    }
+  })
+  if (navPaneOutline.view !== 'outline' || navPaneOutline.tool !== 'outline' || !navPaneOutline.hasDock ||
+      navPaneOutline.label !== '导航窗格' || navPaneOutline.togglePressed !== 'true') {
+    throw new Error(`navigation pane (outline) failed: ${JSON.stringify(navPaneOutline)}`)
+  }
+  await win.click('[data-testid="ts-cmd-nav-view-thumbnails"]')
+  await win.waitForFunction(() => {
+    const pane = document.querySelector('[data-testid="ts-nav-pane"]')
+    return pane?.getAttribute('data-view') === 'thumbnails' &&
+      pane?.querySelector('.workspaceSidebarToolContent')?.getAttribute('data-tool') === 'outline'
+  }, null, { timeout: 10_000 })
+  const navPaneThumbnails = await win.evaluate(() => ({
+    view: document.querySelector('[data-testid="ts-nav-pane"]')?.getAttribute('data-view') ?? null,
+    outlinePressed: document.querySelector('[data-testid="ts-cmd-nav-view-outline"]')?.getAttribute('aria-pressed') ?? null,
+    thumbnailsPressed: document.querySelector('[data-testid="ts-cmd-nav-view-thumbnails"]')?.getAttribute('aria-pressed') ?? null
+  }))
+  if (navPaneThumbnails.view !== 'thumbnails' || navPaneThumbnails.thumbnailsPressed !== 'true' ||
+      navPaneThumbnails.outlinePressed !== 'false') {
+    throw new Error(`navigation pane (thumbnails) failed: ${JSON.stringify(navPaneThumbnails)}`)
+  }
+  await win.click('[data-testid="ts-cmd-nav-view-outline"]')
+  await win.waitForFunction(() => document.querySelector('[data-testid="ts-nav-pane"]')?.getAttribute('data-view') === 'outline', null, { timeout: 8_000 })
+  await win.click('[data-testid="ts-cmd-toggle-navigation-pane"]')
+  await win.waitForFunction(() => !document.querySelector('[data-testid="ts-nav-pane"]'), null, { timeout: 8_000 })
+  result.checks.navigationPane = { outline: navPaneOutline, thumbnails: navPaneThumbnails }
+  await win.click('[data-testid="ts-tab-home"]')
 
   await win.click('[data-testid="ts-tab-file"]')
   await win.waitForSelector('[data-testid="typestory-backstage"]', { timeout: 5_000 })
@@ -538,6 +583,23 @@ try {
     const text = document.body.innerText
     return text.includes('编译失败') || text.includes('failed to compile')
   }, null, { timeout: 8_000 })
+  // v0.1.5 阶段一：富错误诊断——中文位置 / 类别 / 解释 / 建议可读，原始诊断折叠保留，页面保留上一帧。
+  const compileDiagnostic = await win.evaluate(() => {
+    const notice = document.querySelector('[data-testid="compile-notice"]')
+    return {
+      category: notice?.getAttribute('data-diagnostic-category') ?? null,
+      summary: notice?.querySelector('[data-testid="compile-diagnostic-summary"]')?.textContent ?? '',
+      hint: notice?.querySelector('[data-testid="compile-diagnostic-hint"]')?.textContent ?? '',
+      raw: notice?.querySelector('[data-testid="compile-diagnostic-raw"]')?.textContent ?? '',
+      retain: notice?.textContent?.includes('保留上一次成功编译的页面') ?? false
+    }
+  })
+  if (!compileDiagnostic.category || !compileDiagnostic.summary.includes('类问题') ||
+      !/[\u4e00-\u9fff]/.test(compileDiagnostic.summary) || !/[\u4e00-\u9fff]/.test(compileDiagnostic.hint) ||
+      !compileDiagnostic.raw || !compileDiagnostic.retain) {
+    throw new Error(`rich compile diagnostic missing: ${JSON.stringify(compileDiagnostic)}`)
+  }
+  result.checks.compileDiagnostic = compileDiagnostic
   const errorState = await win.evaluate(() => ({
     status: document.querySelector('[data-testid="tylina-root"]')?.dataset.compileStatus,
     pageCount: document.querySelectorAll('.typst-page-inner').length,
@@ -693,6 +755,48 @@ try {
     })
     await win.click('[data-testid="ts-cmd-undo"]')
     await waitForFile((text) => text === before, 20_000, `ribbon ${item.label} undo restores source`)
+  }
+
+  // --- v0.1.5 阶段一：标准键盘快捷键（不新增按钮）---
+  {
+    // Ctrl+B：编辑面已接管时走内联样式通路；否则走全局绑定 → Ribbon 命令通路，结果同样落成语法补丁并回显按钮态。
+    const beforeShortcut = normalizeEol(readFileSync(mainFile, 'utf8'))
+    await selectBodyRun()
+    await win.keyboard.press('Control+B')
+    const shortcutPatched = await waitForFile(
+      (text) => text !== beforeShortcut && /\*[^*]+\*|#strong\[/.test(text),
+      20_000,
+      'Ctrl+B toggles strong through the existing command path'
+    )
+    await win.waitForFunction(
+      () => document.querySelector('[data-testid="ts-cmd-bold"]')?.getAttribute('aria-pressed') === 'true',
+      null, { timeout: 12_000 }
+    )
+    await win.click('[data-testid="ts-cmd-undo"]')
+    await waitForFile((text) => text === beforeShortcut, 20_000, 'Ctrl+B undo restores source')
+
+    // Ctrl+F：打开编辑面查找面板（底座 useDocumentFind），不把源码面板当查找界面。
+    await clickEditTarget(win)
+    await win.keyboard.press('Control+F')
+    await win.waitForSelector('.documentFindPanel', { timeout: 8_000 })
+    const findPanelState = await win.evaluate(() => {
+      const panel = document.querySelector('.documentFindPanel')
+      const active = document.activeElement
+      return {
+        placeholder: panel?.querySelector('input')?.getAttribute('placeholder') ?? '',
+        inputFocused: active instanceof HTMLInputElement && panel?.contains(active) === true,
+        sourcePanelVisible: Boolean(document.querySelector('.monaco-editor'))
+      }
+    })
+    if (!findPanelState.placeholder.includes('查找') || !findPanelState.inputFocused || findPanelState.sourcePanelVisible) {
+      throw new Error(`Ctrl+F find panel failed: ${JSON.stringify(findPanelState)}`)
+    }
+    await win.keyboard.press('Escape')
+    await win.waitForFunction(() => !document.querySelector('.documentFindPanel'), null, { timeout: 8_000 })
+    result.checks.standardShortcuts = {
+      ctrlBPatched: /\*[^*]+\*|#strong\[/.test(shortcutPatched),
+      ctrlF: findPanelState
+    }
   }
   // --- 本机字体枚举：下拉来自 FontBook（不再是硬编码 5 项），选中后真实排版变化 ---
   const fontFamilies = await win.evaluate(() => {

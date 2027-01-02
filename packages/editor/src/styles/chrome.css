@@ -171,6 +171,49 @@ html[data-theme='dark'] .providerNotice {
   white-space: nowrap;
 }
 
+/* v0.1.5 阶段一：富错误诊断（中文位置 + 类别 + 解释 + 建议；原始诊断折叠保留）。 */
+.compileNotice {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.compileNotice > span {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.compileNoticeSummary {
+  font-weight: 600;
+}
+
+.compileNoticeHint,
+.compileNoticeRetain {
+  opacity: 0.9;
+}
+
+.compileNoticeRaw {
+  width: 100%;
+  min-width: 0;
+}
+
+.compileNoticeRaw summary {
+  cursor: pointer;
+  opacity: 0.75;
+}
+
+.compileNoticeRaw code {
+  display: block;
+  margin-top: 4px;
+  max-height: 120px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: calc(11px * var(--tylina-ui-scale, 1));
+}
+
 .providerNotice {
   position: fixed;
   left: 50%;

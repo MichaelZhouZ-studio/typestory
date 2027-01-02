@@ -33,6 +33,7 @@ import { SuggestionNotices } from './suggestion-notice'
 import { ExternalEditTransitionStatus } from '../workspace/external-edit-transition-status'
 import { MainlessSourceSurface } from '../workspace/mainless-source-surface'
 import { DocumentPreambleOpenSuggestion } from '../document/preamble-area/open-suggestion'
+import { WorkspaceSidebarTools } from '../workspace/sidebar-tools'
 
 export function AppSurface(view: ReturnType<typeof useAppViewModel>): JSX.Element {
   const host = useEditorHost()
@@ -55,7 +56,7 @@ export function AppSurface(view: ReturnType<typeof useAppViewModel>): JSX.Elemen
     handleToggleWorkspaceMainFile, handleUseExternalConflictVersion, imagePasteController,
     insertMarkup, isProviderUnavailable, isTemplateGalleryOpen,
     isWorkspaceHistoryAvailable, isWorkspaceSidebarCollapsed, locale,
-    localePreference, mathConversionMode, nodesOpenRequestId,
+    localePreference, mathConversionMode, navigationPane, nodesOpenRequestId,
     outlineSidebarView, presenterController, quickInsertDefaultInvocation,
     quickInsertOpenRequest, renderDocumentChromeSurface, resolveFileSearchContent,
     resolvedTheme, setEditorState, setIsTemplateGalleryOpen,
@@ -93,6 +94,57 @@ export function AppSurface(view: ReturnType<typeof useAppViewModel>): JSX.Elemen
     setIsWorkspaceAgentOpen(open)
     if (open && compact) setWorkspaceSidebarCollapsed(true)
   }, [compact, setIsWorkspaceAgentOpen, setWorkspaceSidebarCollapsed])
+  const editorSurface = workspaceSessionSurfaceKind === 'restoring' ? (
+    renderDocumentChromeSurface(<WorkspaceSessionRestoringSurface />)
+  ) : workspaceSessionSurfaceKind === 'workspace-empty' ? (
+    <MainlessSourceSurface workspace={browsingWorkspaceRecord} repository={sourceRepository}
+      showSource={isFeatureEnabled('split-source-surface') && shouldShowSplitSurface} documentPane={renderDocumentChromeSurface(
+        <WorkspaceNoMainDocumentSurface title={activeWorkspaceTitle} />
+      )} />
+  ) : isFeatureEnabled('split-source-surface') && shouldShowSplitSurface && sourcePaneModel ? (
+    <SplitSurface
+      sourcePane={
+        <ConnectedSourcePane
+          sourcePaneState={sourcePaneState}
+          model={sourcePaneModel}
+          diagnosticMarkers={sourceEditorDiagnosticMarkers}
+          languageServiceSession={sourceEditorLanguageServiceSession}
+          syncedDocument={syncedSourceEditorDocument}
+          isActive={editorState.activeEditingSurface === 'source'}
+          repository={sourceRepository}
+          visualTools={visualSourceTools}
+          symbolPalette={symbolPaletteController}
+          onActivate={() => setEditorState(activateSourceEditingSurface)}
+          onHistory={handleEditorHistory}
+          onSelectSourceRange={handleSourceSelection}
+        />
+      }
+      documentPane={documentPane}
+    />
+  ) : (
+    documentPane
+  )
+  // v0.1.5 阶段一：导航窗格（视图 → 显示 → 导航窗格）。内容直接复用底座 WorkspaceSidebarTools 的
+  // 大纲 / 页面缩略图零件，不另写第二份大纲解析或缩略图实现；目录型「工作区」侧栏仍不渲染。
+  const navPane = navigationPane.visible ? (
+    <div className="tsNavPaneLayout" data-testid="ts-nav-pane-layout">
+      <aside
+        className="tsNavPane"
+        data-testid="ts-nav-pane"
+        data-view={navigationPane.view}
+        aria-label="导航窗格"
+      >
+        <WorkspaceSidebarTools
+          tooling={workspaceSidebarTooling}
+          slides={slidesWorkspace}
+          outlineView={outlineSidebarView.view}
+          onOutlineViewChange={outlineSidebarView.setView}
+          initialTool="outline"
+        />
+      </aside>
+      <div className="tsNavPaneMain">{editorSurface}</div>
+    </div>
+  ) : editorSurface
   return (
     <ViewControlContext value={view.viewControl}>
     <HistoryNavigationContext value={openGitHistory}>
@@ -144,36 +196,7 @@ export function AppSurface(view: ReturnType<typeof useAppViewModel>): JSX.Elemen
           providerUnavailable={isProviderUnavailable}
           showEngineOperations={presenterController.stage === "idle"}
         />
-        {workspaceSessionSurfaceKind === 'restoring' ? (
-          renderDocumentChromeSurface(<WorkspaceSessionRestoringSurface />)
-        ) : workspaceSessionSurfaceKind === 'workspace-empty' ? (
-          <MainlessSourceSurface workspace={browsingWorkspaceRecord} repository={sourceRepository}
-            showSource={isFeatureEnabled('split-source-surface') && shouldShowSplitSurface} documentPane={renderDocumentChromeSurface(
-              <WorkspaceNoMainDocumentSurface title={activeWorkspaceTitle} />
-            )} />
-        ) : isFeatureEnabled('split-source-surface') && shouldShowSplitSurface && sourcePaneModel ? (
-          <SplitSurface
-            sourcePane={
-              <ConnectedSourcePane
-                sourcePaneState={sourcePaneState}
-                model={sourcePaneModel}
-                diagnosticMarkers={sourceEditorDiagnosticMarkers}
-                languageServiceSession={sourceEditorLanguageServiceSession}
-                syncedDocument={syncedSourceEditorDocument}
-                isActive={editorState.activeEditingSurface === 'source'}
-                repository={sourceRepository}
-                visualTools={visualSourceTools}
-                symbolPalette={symbolPaletteController}
-                onActivate={() => setEditorState(activateSourceEditingSurface)}
-                onHistory={handleEditorHistory}
-                onSelectSourceRange={handleSourceSelection}
-              />
-            }
-            documentPane={documentPane}
-          />
-        ) : (
-          documentPane
-        )}
+        {navPane}
       </EditorInteractionShell>
       {templateGallery ? (
         <ConnectedTemplateGallery

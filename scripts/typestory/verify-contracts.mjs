@@ -414,9 +414,9 @@ check('v0.1.2 atoms: one color picker implementation, fonts from FontBook', () =
   }
   const audit = read('docs/ui-atoms.md')
   const rows = audit.split('\n').filter((line) => /^\| \d+ \|/.test(line)).length
-  if (rows !== 29) throw new Error(`Legacy Audit must cover 29 controls, found ${rows}`)
+  if (rows < 29) throw new Error(`Legacy Audit must cover at least 29 controls, found ${rows}`)
   if (!audit.includes('Legacy Audit') || !audit.includes('TextColorControl')) throw new Error('ui-atoms.md missing audit/atom registry')
-  return 'single TextColorControl atom + FontBook source + 29-row audit'
+  return 'single TextColorControl atom + FontBook source + Legacy Audit >= 29 rows'
 })
 
 check('v0.1.2 structured elements: pure syntax path, base insert atoms reused, no fake controls', () => {
@@ -604,6 +604,54 @@ check('v0.1.5 historical english docs untouched and prompt chain complete', () =
     if (statSync(join(repoRoot, rel)).size < 15000) throw new Error(`prompt original unexpectedly short: ${rel}`)
   }
   return '3 English technical docs untranslated; 6 prompt originals >= 15KB each'
+})
+
+// ---- v0.1.5 stage one: whitelist-approved navigation pane / thumbnails / shortcuts / rich diagnostics ----
+
+check('v0.1.5 stage one: four isolated atoms whitelisted, base parts reused, tab count unchanged', () => {
+  const registry = read('packages/editor-host/src/typestory-feature-registry.ts')
+  const whitelistBlock = registry.slice(registry.indexOf('TYPESTORY_FEATURE_WHITELIST'), registry.indexOf('const WHITELIST_SET'))
+  const stageOneIds = ['navigation-pane-outline', 'page-thumbnails', 'standard-keyboard-shortcuts', 'rich-diagnostic-notice']
+  for (const id of stageOneIds) {
+    if (!registry.includes(`id: '${id}'`)) throw new Error(`feature registry missing ${id}`)
+    if (!whitelistBlock.includes(`'${id}'`)) throw new Error(`${id} is not in TYPESTORY_FEATURE_WHITELIST`)
+  }
+  const ribbon = read('packages/editor-host/src/typestory-ribbon.ts')
+  mustInclude(
+    ribbon,
+    ['TYPESTORY_VIEW_COMMANDS', "'toggleNavigationPane'", "'setNavigationPaneView'", 'NAVIGATION_PANE_VIEWS', 'navigationPaneVisible?: boolean', 'navigationPaneView?:'],
+    'typestory-ribbon.ts'
+  )
+  const surface = read('packages/editor/src/app/app-surface.tsx')
+  mustInclude(surface, ['WorkspaceSidebarTools', 'ts-nav-pane', 'initialTool="outline"', 'slides={slidesWorkspace}'], 'app-surface.tsx')
+  if (/<WorkspaceSidebar[\s>]/.test(surface) || /<WorkspaceSidebarDrawer[\s>]/.test(surface)) {
+    throw new Error('app-surface re-mounted the removed workspace sidebar; navigation pane must reuse WorkspaceSidebarTools only')
+  }
+  const sidebarTools = read('packages/editor/src/workspace/sidebar-tools.tsx')
+  mustInclude(sidebarTools, ['initialTool?: SidebarTool | null', 'initialTool !== undefined ? initialTool'], 'sidebar-tools.tsx')
+  const shell = read('apps/desktop/src/renderer/src/shell/ShellSkeleton.tsx')
+  mustInclude(shell, ['RibbonViewControls', "active.id === 'view' && group === '显示'"], 'ShellSkeleton.tsx')
+  const shellTabs = [...shell.matchAll(/\{ id: '[a-z]+', label: '([^']+)', groups:/g)].map((m) => m[1])
+  if (shellTabs.length !== 6) throw new Error(`ribbon tabs changed: ${shellTabs.join(',')}`)
+  const viewControls = read('apps/desktop/src/renderer/src/shell/RibbonViewControls.tsx')
+  mustInclude(viewControls, ["'toggleNavigationPane'", "'setNavigationPaneView'", 'ts-cmd-toggle-navigation-pane', 'aria-pressed', '导航窗格'], 'RibbonViewControls.tsx')
+  const shortcuts = read('packages/editor/src/app/use-standard-shortcuts.ts')
+  mustInclude(shortcuts, ['toggleStrong', 'toggleEmphasis', 'toggleUnderline', 'dispatchUndo', 'dispatchRedo', 'openFind', 'typestoryPackage'], 'use-standard-shortcuts.ts')
+  const app = read('packages/editor/src/App.tsx')
+  mustInclude(app, ['useStandardShortcuts', 'documentFind.open()', 'outlineSidebarView'], 'App.tsx')
+  const notices = read('packages/editor/src/app/editor-availability-notices.tsx')
+  mustInclude(notices, ['describeCompileDiagnostic', 'compile-diagnostic-summary', 'compile-diagnostic-hint', 'compile-diagnostic-raw', '保留上一次成功编译'], 'editor-availability-notices.tsx')
+  const ledger = read('docs/feature-atoms.md')
+  for (const id of stageOneIds) {
+    if (!ledger.includes(`\`${id}\``)) throw new Error(`docs/feature-atoms.md missing ${id}`)
+  }
+  const audit = read('docs/ui-atoms.md')
+  const rows = audit.split('\n').filter((line) => /^\| \d+ \|/.test(line)).length
+  if (rows !== 49) throw new Error(`Legacy Audit must cover 49 controls (29 + 12 + 5 + 3), found ${rows}`)
+  for (const id of ['ts-cmd-toggle-navigation-pane', 'ts-cmd-nav-view-outline', 'ts-cmd-nav-view-thumbnails']) {
+    if (!audit.includes(id)) throw new Error(`Legacy Audit missing ${id}`)
+  }
+  return '4 atoms whitelisted; base nav/thumbnail/shortcut/diagnostic parts reused; 7 tabs unchanged; audit 49 rows'
 })
 
 if (failures.length) {

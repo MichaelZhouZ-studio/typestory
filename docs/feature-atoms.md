@@ -1,4 +1,4 @@
-# TypeStory 功能原子白名单台账（v0.1.4 P0-1 · 注册层单一真源）
+# TypeStory 功能原子白名单台账（v0.1.5 阶段一 · 注册层单一真源）
 
 > 单一真源：`packages/editor-host/src/typestory-feature-registry.ts`（`TYPESTORY_FEATURE_ATOMS` + `TYPESTORY_FEATURE_WHITELIST` + `isFeatureEnabled` + `assertFeatureRegistryConsistency`）。
 > 分工：`feature-atoms.md`（底座一等入口启不启用 · 减法白名单）/ `ui-atoms.md`（呈现零件来源）/ `capability-map.md`（语法能力面→按钮·交集）/ `backstage-slots.md`（位置骨架与资料资产）。
@@ -20,6 +20,10 @@
 | `appearance-theme` | 三皮肤三模式 | TypeStory (BSL 1.1) / `appearance.ts:30` | main-ribbon:appearance、first-frame | 已启用·白名单批准 | ③：两层 token 单一解析层 | v0.1.2 | — | — |
 | `single-instance` | 单实例与文件转发 | Tylina (MIT) / `window-lifecycle.ts:13` | main、open-file、second-instance | 已启用·白名单批准 | ③ | v0.1.0 | — | `typk-single-file-lifecycle` |
 | `presentation-refinement` | 下拉/浮层呈现层精修 | TypeStory (BSL 1.1) / `shell.css:1` | main-ribbon、backstage | 已启用·白名单批准 | ③：只改呈现 token | v0.1.4 | — | `appearance-theme` |
+| `navigation-pane-outline` | 导航窗格 · 大纲（视图 → 显示 → 导航窗格） | Tylina (MIT) / `sidebar-tools.tsx:1`, `app-surface.tsx:1`；TypeStory (BSL 1.1) / `RibbonViewControls.tsx:1` | main-ribbon:view、app-surface:ts-nav-pane、ribbon:viewCommands、workspace:outlineViewPreference | 已启用·白名单批准（隔离登记 → 本轮批准） | ①②③④：大纲取自底座 `requestSyncedDocumentSymbols` + `normalizeDocumentOutline`（不新写解析）；Word「视图 → 显示 → 导航窗格」范式；只读呈现不改源码；基础编辑必需 | v0.1.5 | 隔离登记后经白名单批准（本轮完成） | `document-editing-core`；摘除仅失去导航窗格 |
+| `page-thumbnails` | 导航窗格 · 页面缩略图（同位置切换） | Tylina (MIT) / `sidebar-tools.tsx:1`, `slides-sidebar.tsx:1`, `outline-view-preference.ts:1` | main-ribbon:view、app-surface:ts-nav-pane、workspace:slidesWorkspace | 已启用·白名单批准（隔离登记 → 本轮批准） | ①②③：缩略图复用底座 `SlidesSidebar` + `slidesWorkspace`（不新写缩略图实现）；Word 导航窗格同位置大纲 / 缩略图切换；只读预览不破单文件 | v0.1.5 | 隔离登记后经白名单批准（本轮完成） | `navigation-pane-outline`；摘除后缩略图不可用、大纲不受影响 |
+| `standard-keyboard-shortcuts` | 标准键盘快捷键（全局命令绑定，不新增按钮） | TypeStory (BSL 1.1) / `use-standard-shortcuts.ts:1`；Tylina (MIT) / `keyboard-shortcuts.ts:1`, `keyboard-controller.ts:1` | editor:window-keydown、shortcut:ctrl+s、shortcut:ctrl+f、shortcut:ctrl+b/i/u、shortcut:ctrl+z/y | 已启用·白名单批准（隔离登记 → 本轮批准） | ①②③④：复用既有 `.typk` 保存、查找面板、`TypeStoryRibbonCommand` 与 `editorCommands`；Word 标准键位；不新建命令通路；基础编辑必需 | v0.1.5 | 隔离登记后经白名单批准（本轮完成） | `document-editing-core`；摘除后快捷键失效、Ribbon 按钮仍可用 |
+| `rich-diagnostic-notice` | 富错误诊断（中文位置 + 类别 + 解释 + 建议） | TypeStory (BSL 1.1) / `compile-diagnostic.ts:1`, `editor-availability-notices.tsx:1` | app-surface:compile-notice、editor:compile-status | 已启用·白名单批准（隔离登记 → 本轮批准） | ①③④：只把编译错误文本翻译成可读中文（纯函数），保留上一帧与可继续输入；不改编译通路、不引入第二模型 | v0.1.5 | 隔离登记后经白名单批准（本轮完成） | `typst-compile-preview`；摘除后退回原始英文错误串 |
 | `ai-assistant` | AI 对话侧栏 / 魔法星入口 | Tylina (MIT) / `workspace-agent/runtime.tsx:1`, `chrome.tsx:229` | chrome:agentButton、getting-started:onAgent、interaction-shell:agentApi、settings:agent、quick-insert:ai、command:menu.agent、route:workspace-agent | **未启用·隔离** | ①③：无 Typst 语法模型、需外部服务与密钥，冲突单文件与真源 | v0.2.0 特色线 | 真源与权限边界确认、无外部密钥请求 | `workspaceAgent` preload；摘除零影响 |
 | `split-source-surface` | 双栏 / 源码默认入口 | Tylina (MIT) / `App.tsx:591`, `chrome.tsx:263`, `app-surface.tsx:152` | chrome:modeButton、app-surface:ConnectedSourcePane、editor-state:mode、command:mode.switch、settings:source | **未启用·隔离** | ③⑨：默认路径不接触源码；源码入口保留「高级/需要时」 | v0.1.5 复核 | 显式高级入口与源码边界确认 | `ConnectedSourcePane`；摘除零影响 |
 | `workspace-sidebar` | 工作区目录侧栏 | Tylina (MIT) / `chrome.tsx:274`, `app-surface.tsx:105,112` | chrome:workspaceSidebarTopToggle、app-surface:WorkspaceSidebar、getting-started:onWorkspace | **未启用·隔离** | ③⑧：目录型工作区泄漏破 `.typk` 红线 | 永久排除（用户可见层） | 不恢复 | workspace persistence；摘除零影响 |
@@ -40,8 +44,9 @@
 [feature-atoms] PASS mountPoints=12
 ```
 
-- 批准原子（白名单）= 10；隔离原子 = 11；`assertFeatureRegistryConsistency().violations = []`。
-- 未启用原子在所有挂载点（含诊断/测试态弹窗）的**注册点 = 0**；已批准原子入口齐全（29 + 12 + 5 控件、Backstage 6 处、`.typk` 生命周期、3×3 外观）。
+- 批准原子（白名单）= 14；隔离原子 = 11；`assertFeatureRegistryConsistency().violations = []`。
+- 未启用原子在所有挂载点（含诊断/测试态弹窗）的**注册点 = 0**；已批准原子入口齐全（29 + 12 + 5 控件 + v0.1.5 视图 / 显示 3 控件、Backstage 6 处、`.typk` 生命周期、3×3 外观、导航窗格 / 页面缩略图、标准快捷键、富错误诊断）。
+- **v0.1.5 阶段一白名单批准流程**：4 枚原子（`navigation-pane-outline`、`page-thumbnails`、`standard-keyboard-shortcuts`、`rich-diagnostic-notice`）先按「隔离 · 未启用」登记（注册点为 0），再按四条取舍判据 + Word 交互范式逐项批准为「已启用 · 白名单批准」并接入挂载点；**全部复用底座既有能力，未新写等价实现**（大纲 `WorkspaceSidebarTools` + `normalizeDocumentOutline`、缩略图 `SlidesSidebar` + `slidesWorkspace`、快捷键 `keyboard-shortcuts` / `keyboard-controller` + `editorCommands`、诊断 `compile-diagnostic` 纯函数 enrich + 既有 `EditorAvailabilityNotices`）。本轮无「确需自建」项。
 
 ## 3. 残影根因与五项摘注册实证（P0-1B / P0-1D）
 
@@ -55,7 +60,7 @@
 
 | 挂载点类别 | 覆盖位置 | 白名单控制方式 |
 |---|---|---|
-| 主 Ribbon | `ShellSkeleton.tsx` 7 选项卡 / 29 + 12 + 5 控件 | 批准原子实现；无未启用入口 |
+| 主 Ribbon | `ShellSkeleton.tsx` 7 选项卡 / 29 + 12 + 5 控件 + v0.1.5「视图 → 显示」3 控件（不新增选项卡） | 批准原子实现；无未启用入口 |
 | Backstage | `ShellSkeleton.tsx` 4 页 / v0.1.3 点亮 6 处 | 未归属位置 `aria-disabled` + `data-owner`，零功能按钮 |
 | 侧栏 / 浮层 | `chrome.tsx`、`app-surface.tsx`、`selection-toolbar.tsx`、`getting-started.tsx` | `isFeatureEnabled` 注册点门禁 |
 | 快捷键 / 命令 / 路由 | `App.tsx`、`typestory-ribbon.ts` 命令枚举、preload IPC | 未启用原子不出现在 TypeStory 命令枚举/路由 |

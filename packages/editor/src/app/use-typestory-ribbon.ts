@@ -5,12 +5,13 @@
  * TypeStory 纯函数语法命令经同一 SourceCommandPlan 校验/应用通路执行；
  * 按钮态从 Typst 源码反查后回送外壳，不维护第二份文档模型。
  */
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { MutableRefObject, RefObject } from 'react'
 import type { SourceCommandKind, SourceCommandPlan } from '@tylina/document-intelligence'
 import type { TylinaApi } from '@tylina/editor-host/document-intelligence'
 import {
   TYPESTORY_AST_COMMANDS,
+  type TypeStoryNavigationPaneView,
   type TypeStoryRibbonCommand
 } from '@tylina/editor-host/typestory-ribbon'
 import type { InsertMarkupCommand } from '@tylina/editor-host/editor-commands'
@@ -48,6 +49,12 @@ const BASE_INSERT_MARKUP: Readonly<Record<string, InsertMarkupCommand>> = {
   insertToc: 'outline'
 }
 
+/** 导航窗格呈现状态（v0.1.5 阶段一）：可见性 + 大纲 / 页面缩略图视图偏好。 */
+export interface TypeStoryNavigationPaneState {
+  visible: boolean
+  view: TypeStoryNavigationPaneView
+}
+
 interface RibbonHookOptions {
   typestoryRibbon: TylinaApi['typestoryRibbon'] | undefined
   documentIntelligence: TylinaApi['documentIntelligence'] | undefined
@@ -57,6 +64,11 @@ interface RibbonHookOptions {
   documentSourceCommandsRef: RefObject<DocumentSourceCommands>
   languageServiceSession?: SourceEditorLanguageServiceSession | null
   sourceEditorDocument?: SourceEditorDocument
+  /** 大纲 / 页面缩略图视图偏好（底座既有 `useOutlineSidebarViewPreference`，唯一偏好源）。 */
+  outlineSidebarView: {
+    view: TypeStoryNavigationPaneView
+    setView(view: TypeStoryNavigationPaneView): void
+  }
 }
 
 function currentSelection(
@@ -107,8 +119,15 @@ export function useTypeStoryRibbon({
   editorSourceRuntimeRef,
   documentSourceCommandsRef,
   languageServiceSession,
-  sourceEditorDocument
-}: RibbonHookOptions): void {
+  sourceEditorDocument,
+  outlineSidebarView
+}: RibbonHookOptions): TypeStoryNavigationPaneState {
+  // 导航窗格展开状态：视图 → 显示 → 导航窗格（v0.1.5 阶段一）。视图偏好走底座 outlineSidebarView。
+  const [navigationPaneVisible, setNavigationPaneVisible] = useState(false)
+  const navigationPaneVisibleRef = useRef(navigationPaneVisible)
+  navigationPaneVisibleRef.current = navigationPaneVisible
+  const outlineViewRef = useRef(outlineSidebarView.view)
+  outlineViewRef.current = outlineSidebarView.view
   // 本机 FontBook：Tinymist getResources(/fonts) → normalizeFontResource（底座既有原子，唯一数据源）。
   const fontFamiliesRef = useRef<string[]>([])
   // 每个语言服务会话只扫描一次 FontBook；sourceEditorDocument 每次按键都会变化，不能作为触发条件。
@@ -116,6 +135,12 @@ export function useTypeStoryRibbon({
   const withFonts = <T extends { fontFamilies?: string[] }>(state: T): T => (
     fontFamiliesRef.current.length > 0 ? { ...state, fontFamilies: fontFamiliesRef.current } : state
   )
+  // 按钮态 + 呈现态一起回送：字体族 + 导航窗格可见性 + 导航窗格视图（均由既有状态反查/回读）。
+  const decorate = <T extends { fontFamilies?: string[] }>(state: T): T => withFonts({
+    ...state,
+    navigationPaneVisible: navigationPaneVisibleRef.current,
+    navigationPaneView: outlineViewRef.current
+  })
 
   const fontDocumentRef = useRef(sourceEditorDocument)
   fontDocumentRef.current = sourceEditorDocument
@@ -145,7 +170,7 @@ export function useTypeStoryRibbon({
         fontFamiliesRef.current = names
         const state = editorStateRef.current
         const selection = currentSelection(state, editorSourceRuntimeRef.current.repository)
-        typestoryRibbon.publishState(withFonts(inspectTypstTextContext({
+        typestoryRibbon.publishState(decorate(inspectTypstTextContext({
           source: selection?.source ?? '',
           startOffset: selection?.startOffset ?? 0,
           endOffset: selection?.endOffset ?? 0,
@@ -172,23 +197,41 @@ export function useTypeStoryRibbon({
       const state = editorStateRef.current
       const repository = editorSourceRuntimeRef.current.repository
       const selection = currentSelection(state, repository)
-      if (!selection) return
-      let source = selection.source
-      let startOffset = selection.startOffset
-      let endOffset = selection.endOffset
-      if (plan && plan.edits.length > 0) {
+      let source = selection?.source ?? ''
+      let startOffset = selection?.startOffset ?? 0
+      let endOffset = selection?.endOffset ?? 0
+      if (plan && plan.edits.length > 0 && selection) {
         for (const edit of [...plan.edits].sort((left, right) => right.startOffset - left.startOffset)) {
           source = source.slice(0, edit.startOffset) + edit.replacement + source.slice(edit.endOffset)
         }
         startOffset = plan.selectionStartOffset
         endOffset = plan.selectionEndOffset
       }
-      typestoryRibbon.publishState(withFonts(inspectTypstTextContext({
+      typestoryRibbon.publishState(decorate(inspectTypstTextContext({
         source,
         startOffset,
         endOffset,
         revision: state.workspace.sourceRevision
       })))
+    }
+
+    // 视图呈现命令（导航窗格开关 / 大纲与页面缩略图切换）：不改源码、不产生语法补丁，只回送按钮态。
+    const applyViewCommand = (command: TypeStoryRibbonCommand): boolean => {
+      if (command.kind === 'toggleNavigationPane') {
+        const next = !navigationPaneVisibleRef.current
+        navigationPaneVisibleRef.current = next
+        setNavigationPaneVisible(next)
+        publish()
+        return true
+      }
+      if (command.kind === 'setNavigationPaneView') {
+        if (command.value !== 'outline' && command.value !== 'thumbnails') return true
+        outlineViewRef.current = command.value
+        outlineSidebarView.setView(command.value)
+        publish()
+        return true
+      }
+      return false
     }
 
     const applyPureSyntax = async (command: TypeStoryRibbonCommand): Promise<boolean> => {
@@ -256,6 +299,7 @@ export function useTypeStoryRibbon({
     }
 
     const dispose = typestoryRibbon.onApply((command) => {
+      if (applyViewCommand(command)) return
       if (command.kind === 'increaseIndent' || command.kind === 'decreaseIndent') {
         const state = editorStateRef.current
         const selection = currentSelection(state, editorSourceRuntimeRef.current.repository)
@@ -303,16 +347,34 @@ export function useTypeStoryRibbon({
     documentSourceCommandsRef
   ])
 
+  // 导航窗格可见性 / 视图偏好变化时回送按钮态（按钮 aria-pressed 由 state 回显）。
+  useEffect(() => {
+    if (!typestoryRibbon) return
+    const state = editorStateRef.current
+    const selection = currentSelection(state, editorSourceRuntimeRef.current.repository)
+    typestoryRibbon.publishState(decorate(inspectTypstTextContext({
+      source: selection?.source ?? '',
+      startOffset: selection?.startOffset ?? 0,
+      endOffset: selection?.endOffset ?? 0,
+      revision: state.workspace.sourceRevision
+    })))
+  }, [typestoryRibbon, navigationPaneVisible, outlineSidebarView.view, editorStateRef, editorSourceRuntimeRef])
+
   // 选区或源码变化时反查 Typst 语法，回送按钮态。
   useEffect(() => {
     if (!typestoryRibbon) return
     const repository = editorSourceRuntimeRef.current.repository
     const selection = currentSelection(editorState, repository)
-    typestoryRibbon.publishState(withFonts(inspectTypstTextContext({
+    typestoryRibbon.publishState(decorate(inspectTypstTextContext({
       source: selection?.source ?? '',
       startOffset: selection?.startOffset ?? 0,
       endOffset: selection?.endOffset ?? 0,
       revision: editorState.workspace.sourceRevision
     })))
   }, [typestoryRibbon, editorState, editorSourceRuntimeRef])
+
+  return {
+    visible: navigationPaneVisible,
+    view: outlineSidebarView.view
+  }
 }

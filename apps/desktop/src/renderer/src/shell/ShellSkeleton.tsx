@@ -15,6 +15,7 @@ import { RibbonHomeControls } from './RibbonHomeControls'
 import { RibbonStructuredControls, hasStructuredControls } from './RibbonStructuredControls'
 import { BackstageProperties, useTypkBackstage } from './BackstageControls'
 import { RibbonPageControls } from './RibbonPageControls'
+import { RibbonViewControls } from './RibbonViewControls'
 
 interface RibbonTab {
   id: string
@@ -218,7 +219,9 @@ export function ShellSkeleton({
         >
           {active.groups.map((group) => {
             const pageControls = active.id === 'layout' && (group === '页面设置' || group === '段落布局')
-            const functional = active.id === 'home' || pageControls || hasStructuredControls(active.id, group)
+            // v0.1.5 阶段一：视图 → 显示 落地导航窗格与大纲 / 页面缩略图控件（不新增选项卡）。
+            const viewControls = active.id === 'view' && group === '显示'
+            const functional = active.id === 'home' || pageControls || viewControls || hasStructuredControls(active.id, group)
             return (
               <section
                 key={group}
@@ -231,6 +234,8 @@ export function ShellSkeleton({
                   <RibbonHomeControls group={group} />
                 ) : pageControls ? (
                   <RibbonPageControls group={group} />
+                ) : viewControls ? (
+                  <RibbonViewControls group={group} />
                 ) : functional ? (
                   <RibbonStructuredControls tab={active.id} group={group} />
                 ) : (

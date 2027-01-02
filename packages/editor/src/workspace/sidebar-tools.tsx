@@ -113,7 +113,8 @@ export function WorkspaceSidebarTools({
   gitOpenRequestId = 0,
   slides,
   outlineView,
-  onOutlineViewChange
+  onOutlineViewChange,
+  initialTool
 }: {
   tooling: WorkspaceSidebarTooling
   workspaceRootPath?: string
@@ -122,6 +123,8 @@ export function WorkspaceSidebarTools({
   slides?: SlidesSidebarModel
   outlineView?: OutlineSidebarView
   onOutlineViewChange?: (view: OutlineSidebarView) => void
+  /** 默认展开的工具（v0.1.5 导航窗格以大纲为默认视图；未传时沿用底座行为）。 */
+  initialTool?: SidebarTool | null
 }): JSX.Element {
   const { t } = useI18n()
   const editorHost = useEditorHost()
@@ -134,7 +137,7 @@ export function WorkspaceSidebarTools({
   const resolvedOutlineView = outlineView ??
     (slidesEnabled ? 'thumbnails' : 'outline')
   const [activeTool, setActiveTool] = useState<SidebarTool | null>(
-    slidesEnabled ? 'outline' : null
+    initialTool !== undefined ? initialTool : (slidesEnabled ? 'outline' : null)
   )
   const references = useReferenceSidebarView()
   const activeView = activeTool === 'bibliography' ? references.view : activeTool

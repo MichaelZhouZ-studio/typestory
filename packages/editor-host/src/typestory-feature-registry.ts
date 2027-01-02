@@ -21,6 +21,10 @@ export type TypeStoryFeatureId =
   | 'appearance-theme'
   | 'single-instance'
   | 'presentation-refinement'
+  | 'navigation-pane-outline'
+  | 'page-thumbnails'
+  | 'standard-keyboard-shortcuts'
+  | 'rich-diagnostic-notice'
   | 'ai-assistant'
   | 'split-source-surface'
   | 'workspace-sidebar'
@@ -57,7 +61,12 @@ export const TYPESTORY_FEATURE_WHITELIST: readonly TypeStoryFeatureId[] = [
   'backstage-v013-slots',
   'appearance-theme',
   'single-instance',
-  'presentation-refinement'
+  'presentation-refinement',
+  // v0.1.5 阶段一：底座既有能力由「隔离 · 未启用」经白名单批准启用（不新写等价实现）。
+  'navigation-pane-outline',
+  'page-thumbnails',
+  'standard-keyboard-shortcuts',
+  'rich-diagnostic-notice'
 ]
 
 const WHITELIST_SET: ReadonlySet<string> = new Set(TYPESTORY_FEATURE_WHITELIST)
@@ -144,6 +153,34 @@ export const TYPESTORY_FEATURE_ATOMS: readonly FeatureAtom[] = [
     mountPoints: ['main-ribbon', 'backstage'],
     status: 'enabled', rationale: '③：只改呈现 token，不改排版与命令通路',
     owner: 'v0.1.4', prerequisites: '—', dependencies: 'appearance-theme', removalImpact: '呈现回退到调试态'
+  },
+  {
+    id: 'navigation-pane-outline', label: '导航窗格 · 大纲（视图 → 显示 → 导航窗格）',
+    source: 'packages/editor/src/workspace/sidebar-tools.tsx:1; packages/editor/src/app/app-surface.tsx:1; apps/desktop/src/renderer/src/shell/RibbonViewControls.tsx:1',
+    mountPoints: ['main-ribbon:view', 'app-surface:ts-nav-pane', 'ribbon:viewCommands', 'workspace:outlineViewPreference'],
+    status: 'enabled', rationale: '①②③④：大纲取自底座 session.requestSyncedDocumentSymbols + normalizeDocumentOutline（不新写解析）；Word「视图 → 显示 → 导航窗格」范式；只读呈现不改源码，兼容语法唯一真源与单文件；基础编辑必需',
+    owner: 'v0.1.5', prerequisites: '隔离登记 → 白名单批准（本轮完成）', dependencies: 'document-editing-core', removalImpact: '失去导航窗格（大纲），不影响编辑与保存'
+  },
+  {
+    id: 'page-thumbnails', label: '导航窗格 · 页面缩略图（同位置切换）',
+    source: 'packages/editor/src/workspace/sidebar-tools.tsx:1; packages/editor/src/document/slides-sidebar.tsx:1; packages/editor/src/workspace/outline-view-preference.ts:1',
+    mountPoints: ['main-ribbon:view', 'app-surface:ts-nav-pane', 'workspace:slidesWorkspace'],
+    status: 'enabled', rationale: '①②③：缩略图复用底座 SlidesSidebar + slidesWorkspace（不新写缩略图实现）；Word 导航窗格同位置大纲 / 缩略图切换；只读预览不改源码、不破单文件',
+    owner: 'v0.1.5', prerequisites: '隔离登记 → 白名单批准（本轮完成）', dependencies: 'navigation-pane-outline', removalImpact: '缩略图视图不可用，大纲不受影响'
+  },
+  {
+    id: 'standard-keyboard-shortcuts', label: '标准键盘快捷键（全局命令绑定，不新增按钮）',
+    source: 'packages/editor/src/app/use-standard-shortcuts.ts:1; packages/editor/src/document/keyboard-shortcuts.ts:1; packages/editor/src/document/keyboard-controller.ts:1',
+    mountPoints: ['editor:window-keydown', 'shortcut:ctrl+s', 'shortcut:ctrl+f', 'shortcut:ctrl+b/ctrl+i/ctrl+u', 'shortcut:ctrl+z/ctrl+y'],
+    status: 'enabled', rationale: '①②③④：复用既有 .typk 保存、查找面板、TypeStoryRibbonCommand 与 editorCommands；Word 标准键位；不新建命令通路；基础编辑必需',
+    owner: 'v0.1.5', prerequisites: '隔离登记 → 白名单批准（本轮完成）', dependencies: 'document-editing-core', removalImpact: '快捷键失效，Ribbon 按钮仍可用'
+  },
+  {
+    id: 'rich-diagnostic-notice', label: '富错误诊断（中文位置 + 类别 + 解释 + 建议）',
+    source: 'packages/editor/src/app/compile-diagnostic.ts:1; packages/editor/src/app/editor-availability-notices.tsx:1',
+    mountPoints: ['app-surface:compile-notice', 'editor:compile-status'],
+    status: 'enabled', rationale: '①③④：只把编译错误文本翻译成可读中文（纯函数），保留上一帧与可继续输入；不改编译通路、不引入第二模型',
+    owner: 'v0.1.5', prerequisites: '隔离登记 → 白名单批准（本轮完成）', dependencies: 'typst-compile-preview', removalImpact: '退回原始英文错误串'
   },
   {
     id: 'ai-assistant', label: 'AI 对话侧栏 / 魔法星入口',

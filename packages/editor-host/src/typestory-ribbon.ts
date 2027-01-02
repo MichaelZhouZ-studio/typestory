@@ -98,12 +98,22 @@ export const TYPESTORY_PAGE_COMMANDS = [
 ] as const
 export type TypeStoryPageCommand = (typeof TYPESTORY_PAGE_COMMANDS)[number]
 
+/**
+ * 视图呈现命令（v0.1.5 阶段一）：「视图 → 显示 → 导航窗格」开关与大纲 / 页面缩略图切换。
+ * 只改呈现状态（导航窗格可见性与视图偏好），不改动 Typst 源码，也不产生语法补丁。
+ */
+export const TYPESTORY_VIEW_COMMANDS = ['toggleNavigationPane', 'setNavigationPaneView'] as const
+export type TypeStoryViewCommand = (typeof TYPESTORY_VIEW_COMMANDS)[number]
+export const NAVIGATION_PANE_VIEWS = ['outline', 'thumbnails'] as const
+export type TypeStoryNavigationPaneView = (typeof NAVIGATION_PANE_VIEWS)[number]
+
 export type TypeStoryRibbonCommandKind =
   | TypeStoryAstCommand
   | TypeStorySyntaxCommand
   | TypeStoryDispatchCommand
   | TypeStoryStructuredCommand
   | TypeStoryPageCommand
+  | TypeStoryViewCommand
 
 export interface TypeStoryRibbonCommand {
   kind: TypeStoryRibbonCommandKind
@@ -140,6 +150,10 @@ export interface TypeStoryRibbonState {
   pageLayout: string
   /** 前导区 `#set document(title: ...)`。 */
   documentTitle: string
+  /** 导航窗格是否展开（v0.1.5 阶段一，视图 → 显示 → 导航窗格）。 */
+  navigationPaneVisible?: boolean
+  /** 导航窗格当前视图：大纲 outline / 页面缩略图 thumbnails。 */
+  navigationPaneView?: 'outline' | 'thumbnails'
 }
 
 export interface TypeStoryRibbonApi {
@@ -175,7 +189,8 @@ const ALL_KINDS: readonly string[] = [
   ...TYPESTORY_SYNTAX_COMMANDS,
   ...TYPESTORY_DISPATCH_COMMANDS,
   ...TYPESTORY_STRUCTURED_COMMANDS,
-  ...TYPESTORY_PAGE_COMMANDS
+  ...TYPESTORY_PAGE_COMMANDS,
+  ...TYPESTORY_VIEW_COMMANDS
 ]
 
 const VALUE_REQUIRED: ReadonlySet<TypeStoryRibbonCommandKind> = new Set([
@@ -195,7 +210,8 @@ const VALUE_REQUIRED: ReadonlySet<TypeStoryRibbonCommandKind> = new Set([
   'setPageMargin',
   'setPageLayout',
   'setDocumentTitle',
-  'insertInclude'
+  'insertInclude',
+  'setNavigationPaneView'
 ])
 
 export const PAGE_MARGINS = ['14pt', '24pt', '36pt'] as const
@@ -212,7 +228,8 @@ const VALUE_ALLOWLISTS: Partial<Record<TypeStoryRibbonCommandKind, readonly stri
   setImageWidth: IMAGE_WIDTHS,
   insertMath: MATH_MODES,
   setPageMargin: PAGE_MARGINS,
-  setPageLayout: PAGE_LAYOUTS
+  setPageLayout: PAGE_LAYOUTS,
+  setNavigationPaneView: NAVIGATION_PANE_VIEWS
 }
 
 /** 表格尺寸 `RxC`（行 1–20，列 1–10），纯语法约束，不含语义模型。 */
