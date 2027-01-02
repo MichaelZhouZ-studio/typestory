@@ -329,15 +329,21 @@ check('v0.1.2 shell relocation: native menu cleared, workspace sidebar not rende
   }
   if (!shell.includes('aria-disabled="true"')) throw new Error('Backstage slots are not non-interactive placeholders')
   const slotBlock = shell.slice(shell.indexOf('className="tsBackstageSlots"'), shell.indexOf('</section>', shell.indexOf('className="tsBackstageSlots"')))
-  // v0.1.3 只点亮 data-owner="v0.1.3" 的位置；其余位置不得出现可交互控件。
-  const unownedBlock = slotBlock.replace(/<(?:button|label|div)[^>]*data-owner="v0\.1\.3"[^>]*>[\s\S]*?<\/(?:button|label|div)>/g, '')
+  // v0.1.3 只点亮 data-owner="v0.1.3" 的位置；v0.1.5 阶段二加点亮导出槽位（导出体验收口）。
+  // 其余位置不得出现可交互控件。
+  const unownedBlock = slotBlock
+    .replace(/<(?:button|label|div)[^>]*data-owner="v0\.1\.3"[^>]*>[\s\S]*?<\/(?:button|label|div)>/g, '')
+    .replace(/<(?:button|label|div)[^>]*data-owner="v0\.1\.5"[^>]*>[\s\S]*?<\/(?:button|label|div)>/g, '')
   if (!slotBlock || /<button|<select|<input/.test(unownedBlock)) {
     throw new Error('Backstage slot container renders interactive buttons on unowned slots')
   }
   if ((slotBlock.match(/data-owner="v0\.1\.3"/g) ?? []).length < 3) {
     throw new Error('v0.1.3-owned Backstage slots are not lit')
   }
-  return 'Menu null + sidebar removed + 4 backstage pages; only v0.1.3-owned slots interactive'
+  if (!/data-owner="v0\.1\.5"/.test(slotBlock)) {
+    throw new Error('v0.1.5 export slot is not lit')
+  }
+  return 'Menu null + sidebar removed + 4 backstage pages; v0.1.3-owned slots + v0.1.5 export slot interactive'
 })
 
 check('v0.1.4 word-feature-coverage: explicit intersection and cannot-implement list with reasons', () => {

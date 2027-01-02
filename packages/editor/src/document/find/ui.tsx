@@ -2,6 +2,7 @@ import { useEffect, useRef, type JSX, type KeyboardEvent } from 'react'
 import IconLetterCase from '@tabler/icons-react/dist/esm/icons/IconLetterCase.mjs'
 import IconChevronDown from '@tabler/icons-react/dist/esm/icons/IconChevronDown.mjs'
 import IconChevronUp from '@tabler/icons-react/dist/esm/icons/IconChevronUp.mjs'
+import IconArrowsDownUp from '@tabler/icons-react/dist/esm/icons/IconArrowsDownUp.mjs'
 import IconX from '@tabler/icons-react/dist/esm/icons/IconX.mjs'
 
 import { useI18n } from '../../app/locale'
@@ -43,8 +44,20 @@ export function DocumentFindPanel({
   return (
     <div className="documentFindLayer">
       <div className="documentFindPanel" role="search">
+        <button
+          type="button"
+          data-testid="ts-find-toggle-replace"
+          data-active={controller.replaceOpen || undefined}
+          aria-expanded={controller.replaceOpen}
+          aria-label={t('find.expandReplace')}
+          title={t('find.expandReplace')}
+          onClick={controller.toggleReplace}
+        >
+          <IconArrowsDownUp size={16} stroke={1.8} />
+        </button>
         <input
           ref={inputRef}
+          data-testid="ts-find-input"
           value={controller.query}
           aria-label={t('find.placeholder')}
           placeholder={t('find.placeholder')}
@@ -91,6 +104,48 @@ export function DocumentFindPanel({
           <IconX size={16} stroke={1.8} />
         </button>
       </div>
+      {controller.replaceOpen ? (
+        <div className="documentFindPanel documentFindReplaceRow" role="search">
+          <input
+            data-testid="ts-find-replace-input"
+            value={controller.replacement}
+            aria-label={t('find.replacePlaceholder')}
+            placeholder={t('find.replacePlaceholder')}
+            spellCheck={false}
+            onChange={(event) => controller.setReplacement(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.preventDefault()
+                controller.close()
+              } else if (event.key === 'Enter') {
+                event.preventDefault()
+                controller.replaceOne()
+              }
+            }}
+          />
+          <button
+            type="button"
+            data-testid="ts-find-replace-one"
+            disabled={controller.resultCount === 0 || !controller.replacement}
+            aria-label={t('find.replace')}
+            title={t('find.replace')}
+            onClick={controller.replaceOne}
+          >
+            {t('find.replace')}
+          </button>
+          <button
+            type="button"
+            data-testid="ts-find-replace-all"
+            disabled={controller.matchCount === 0 || !controller.replacement}
+            aria-label={t('find.replaceAll')}
+            title={t('find.replaceAll')}
+            onClick={controller.replaceAll}
+          >
+            {t('find.replaceAll')}
+          </button>
+          <span className="documentFindCount">{controller.replacement ? t('find.replaceHint', { count: controller.matchCount }) : ''}</span>
+        </div>
+      ) : null}
     </div>
   )
 }

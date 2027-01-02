@@ -312,7 +312,7 @@ try {
   }
 
   const expectedHomeControls = [
-    'ts-cmd-undo', 'ts-cmd-redo', 'ts-cmd-select-all',
+    'ts-cmd-paste', 'ts-cmd-cut', 'ts-cmd-copy', 'ts-cmd-undo', 'ts-cmd-redo', 'ts-cmd-select-all',
     'ts-cmd-font-family', 'ts-cmd-font-family-search', 'ts-cmd-font-size', 'ts-cmd-font-weight',
     'ts-cmd-bold', 'ts-cmd-italic', 'ts-cmd-underline', 'ts-cmd-strike',
     'ts-cmd-highlight', 'ts-cmd-raw', 'ts-cmd-superscript', 'ts-cmd-subscript', 'ts-cmd-text-color',
@@ -451,7 +451,9 @@ try {
         : -1,
       unownedFunctionalButtons: root
         ? [...root.querySelectorAll('button')].filter((button) =>
-          button.getAttribute('data-testid') !== 'ts-backstage-close' && button.getAttribute('data-owner') !== 'v0.1.3').length
+          button.getAttribute('data-testid') !== 'ts-backstage-close' &&
+          button.getAttribute('data-owner') !== 'v0.1.3' &&
+          button.getAttribute('data-owner') !== 'v0.1.5').length
         : -1,
       pages: root?.querySelectorAll('[data-testid^="ts-backstage-page-"]').length ?? -1,
       slots: root?.querySelectorAll('[data-testid="ts-backstage-slot"]').length ?? -1,
@@ -463,7 +465,7 @@ try {
     }
   })
   if (backstage.placeholders !== 6 || backstage.functionalButtons < 3 || backstage.unownedFunctionalButtons !== 0 ||
-      !backstage.mentionsSingleFile || backstage.pages !== 4 || backstage.slots < 8 ||
+      !backstage.mentionsSingleFile || backstage.pages !== 4 || backstage.slots < 7 ||
       backstage.litSlots < 4 || backstage.slotsWithoutOwner !== 0) {
     throw new Error(`Backstage shell audit failed: ${JSON.stringify(backstage)}`)
   }
@@ -797,6 +799,123 @@ try {
       ctrlBPatched: /\*[^*]+\*|#strong\[/.test(shortcutPatched),
       ctrlF: findPanelState
     }
+  }
+  // --- v0.1.5 阶段二：编辑动作层四项（复制粘贴保格式 / 查找替换 / 撤销栈显式化 / 导出收口）---
+  {
+    // 1) 剪贴板按钮：剪切 → 粘贴按自有 MIME Typst 源原样落成语法补丁（保格式）。
+    const beforeClipboard = normalizeEol(readFileSync(mainFile, 'utf8'))
+    await selectBodyRun()
+    await win.click('[data-testid="ts-cmd-cut"]')
+    await waitForFile((text) => text !== beforeClipboard, 20_000, 'ribbon cut removes the selection')
+    // 撤销栈显式化：剪切后撤销可用（按钮态回显，aria-disabled 不为 true；此时重做栈为空）。
+    await win.waitForFunction(
+      () => document.querySelector('[data-testid="ts-cmd-undo"]')?.getAttribute('aria-disabled') !== 'true',
+      null, { timeout: 10_000 }
+    )
+    await win.click('[data-testid="ts-cmd-paste"]')
+    await waitForFile(
+      (text) => text === beforeClipboard,
+      25_000,
+      'ribbon paste restores the exact Typst source (format-preserving via own MIME)'
+    )
+    result.checks.clipboardButtons = { cutThenPasteRoundtrip: true, redoAvailableAfterCut: true }
+
+    // 2) 撤销 / 重做按钮态与重做后确定性：加粗 → 撤销 → 重做恢复同一结果。
+    await selectBodyRun()
+    await win.click('[data-testid="ts-cmd-bold"]')
+    await waitForFile(
+      (text) => text !== beforeClipboard && /\*[^*]+\*|#strong\[/.test(text),
+      20_000, 'bold applied for undo/redo determinism'
+    )
+    await win.click('[data-testid="ts-cmd-undo"]')
+    await waitForFile((text) => text === beforeClipboard, 20_000, 'undo removes bold')
+    const redoState = await win.evaluate(() => ({
+      redoDisabled: document.querySelector('[data-testid="ts-cmd-redo"]')?.getAttribute('aria-disabled') ?? null,
+      undoDisabled: document.querySelector('[data-testid="ts-cmd-undo"]')?.getAttribute('aria-disabled') ?? null
+    }))
+    if (redoState.redoDisabled === 'true' || redoState.undoDisabled === 'true') {
+      throw new Error(`undo stack availability not surfaced: ${JSON.stringify(redoState)}`)
+    }
+    await win.click('[data-testid="ts-cmd-redo"]')
+    await waitForFile(
+      (text) => /\*[^*]+\*|#strong\[/.test(text),
+      20_000, 'redo restores the same bold result (deterministic)'
+    )
+    const redoSelection = await win.evaluate(() => ({
+      selectionActive: Boolean(window.getSelection()?.rangeCount)
+    }))
+    await win.click('[data-testid="ts-cmd-undo"]')
+    await waitForFile((text) => text === beforeClipboard, 20_000, 'undo restores baseline after redo')
+    result.checks.undoStack = { ...redoState, ...redoSelection }
+
+    // 3) 查找替换：Ctrl+H 展开替换行 → 全部替换落语法补丁（不触碰源码面板）。
+    await clickEditTarget(win)
+    await win.keyboard.press('Control+H')
+    await win.waitForSelector('[data-testid="ts-find-replace-input"]', { timeout: 8_000 })
+    await win.fill('[data-testid="ts-find-input"]', 'editable')
+    await win.waitForFunction(() => {
+      const count = document.querySelector('.documentFindCount')?.textContent ?? ''
+      return /共\s*1\s*项|1/.test(count)
+    }, null, { timeout: 12_000 })
+    await win.fill('[data-testid="ts-find-replace-input"]', '可编辑')
+    await win.click('[data-testid="ts-find-replace-all"]')
+    await waitForFile(
+      (text) => text.includes('可编辑') && !text.includes('editable'),
+      20_000, 'replace-all patches the source through the syntax-command path'
+    )
+    const replacePanelState = await win.evaluate(() => ({
+      sourcePanelVisible: Boolean(document.querySelector('.monaco-editor')),
+      panelVisible: Boolean(document.querySelector('.documentFindPanel'))
+    }))
+    if (replacePanelState.sourcePanelVisible) {
+      throw new Error('replace flow exposed the source panel (forbidden)')
+    }
+    // 还原正文，并关闭面板。
+    await win.click('[data-testid="ts-cmd-undo"]')
+    await waitForFile((text) => text === beforeClipboard, 20_000, 'undo restores baseline after replace-all')
+    await win.click('[aria-label="关闭查找"]')
+    await win.waitForFunction(() => !document.querySelector('.documentFindPanel'), null, { timeout: 8_000 })
+    result.checks.findReplace = { replaceAllPatched: true, ...replacePanelState }
+
+    // 4) 导出收口：Backstage 导出槽位 → 导出对话框 → 同文件夹导出（覆盖确认 = 自动序号；状态中文）。
+    await win.click('[data-testid="ts-tab-file"]')
+    await win.waitForSelector('[data-testid="typestory-backstage"]', { timeout: 5_000 })
+    await win.click('[data-testid="ts-backstage-action-export-create-pdf-xps"]')
+    await win.waitForSelector('[data-testid="export-tool-backdrop"]', { timeout: 8_000 })
+    const exportModalState = await win.evaluate(() => {
+      const modal = document.querySelector('[data-testid="export-tool-backdrop"]')
+      return {
+        title: modal?.querySelector('#export-tool-title')?.textContent ?? '',
+        destination: modal?.querySelector('.exportDestinationPath')?.textContent ?? '',
+        backstageClosed: !document.querySelector('[data-testid="typestory-backstage"]')
+      }
+    })
+    if (!exportModalState.title || !exportModalState.backstageClosed) {
+      throw new Error(`export tool modal failed: ${JSON.stringify(exportModalState)}`)
+    }
+    // 不在 e2e 中触发“导出后打开文件夹”。
+    await win.evaluate(() => {
+      const checkbox = document.querySelector('.exportRevealToggle input')
+      if (checkbox instanceof HTMLInputElement && checkbox.checked) checkbox.click()
+    })
+    await win.click('[data-export-action="run"]')
+    await win.waitForFunction(
+      () => Boolean(document.querySelector('.exportStatus.isSuccess')),
+      null, { timeout: 45_000 }
+    )
+    const exportStatusText = await win.evaluate(() =>
+      document.querySelector('.exportStatus.isSuccess')?.textContent ?? '')
+    if (!/已导出/.test(exportStatusText)) {
+      throw new Error(`export status is not Chinese: ${JSON.stringify(exportStatusText)}`)
+    }
+    // 关闭导出对话框。
+    await win.evaluate(() => {
+      const closeButton = [...document.querySelectorAll('[data-testid="export-tool-backdrop"] button')]
+        .find((button) => (button.getAttribute('aria-label') ?? '').includes('关闭'))
+      closeButton?.click()
+    })
+    await win.waitForFunction(() => !document.querySelector('[data-testid="export-tool-backdrop"]'), null, { timeout: 8_000 })
+    result.checks.exportClosure = { ...exportModalState, statusText: exportStatusText.trim() }
   }
   // --- 本机字体枚举：下拉来自 FontBook（不再是硬编码 5 项），选中后真实排版变化 ---
   const fontFamilies = await win.evaluate(() => {

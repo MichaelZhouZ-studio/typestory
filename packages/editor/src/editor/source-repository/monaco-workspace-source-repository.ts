@@ -23,6 +23,7 @@ import {
 import { createWorkspaceSourceLanguageId } from './source-language'
 import { applyExternalWorkspaceEdit } from './external-workspace-edit'
 import { createWorkspaceResourceLifecycle } from './workspace-resources'
+import { getMonacoUndoRedoService } from './monaco-private'
 import type {
   Disposable,
   WorkspaceSourceChange,
@@ -596,6 +597,32 @@ export class MonacoWorkspaceSourceRepository {
 
   async redo(filePath: string): Promise<MonacoWorkspaceUndoRedoResult> {
     return this.#runUndoRedo('redo', filePath)
+  }
+
+  /**
+   * 撤销栈显式化（v0.1.5 阶段二）：按文件查询撤销 / 重做可用性。
+   * 与 #runUndoRedo 同一资源判定：存在模型（或保留的历史模型）时查 Monaco
+   * undo-redo service 的 canUndo/canRedo；文件已删除但有历史时按资源历史判定。
+   */
+  canUndo(filePath: string): boolean {
+    return this.#canRunHistory(filePath, 'undo')
+  }
+
+  canRedo(filePath: string): boolean {
+    return this.#canRunHistory(filePath, 'redo')
+  }
+
+  #canRunHistory(filePath: string, direction: 'undo' | 'redo'): boolean {
+    const undoRedoService = getMonacoUndoRedoService()
+    const file = this.#repository.getSnapshot().files.get(filePath)
+    const retained = file ? null : this.#repository.getRetainedHistoryModel(filePath)
+    const resourceUri = this.#resourceUri(filePath)
+    if (!file && !retained) {
+      return this.#undoAdapter.hasResourceHistory(resourceUri) &&
+        (direction === 'undo' ? undoRedoService.canUndo(resourceUri) : undoRedoService.canRedo(resourceUri))
+    }
+    const model = retained ? requireMonacoTextModel(retained) : this.getModel(filePath)
+    return direction === 'undo' ? undoRedoService.canUndo(model.uri) : undoRedoService.canRedo(model.uri)
   }
 
   dispose(): void {

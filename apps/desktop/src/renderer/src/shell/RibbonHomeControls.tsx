@@ -44,11 +44,14 @@ interface ToolButtonSpec {
   label: string
   icon: LucideName
   command?: TypeStoryRibbonCommand
-  dispatch?: 'undo' | 'redo' | 'selectAll'
+  dispatch?: 'undo' | 'redo' | 'selectAll' | 'paste' | 'cut' | 'copy'
   activeKey?: string
 }
 
 const CLIPBOARD_BUTTONS: ToolButtonSpec[] = [
+  { id: 'paste', label: '粘贴', icon: 'clipboard-paste', dispatch: 'paste' },
+  { id: 'cut', label: '剪切', icon: 'scissors', dispatch: 'cut' },
+  { id: 'copy', label: '复制', icon: 'copy', dispatch: 'copy' },
   { id: 'undo', label: '撤销', icon: 'undo-2', dispatch: 'undo' },
   { id: 'redo', label: '重做', icon: 'redo-2', dispatch: 'redo' },
   { id: 'select-all', label: '全选', icon: 'check', dispatch: 'selectAll' }
@@ -105,10 +108,12 @@ function execute(command: TypeStoryRibbonCommand): void {
 
 function ToolButton({
   spec,
-  active
+  active,
+  disabled = false
 }: {
   spec: ToolButtonSpec
   active: boolean
+  disabled?: boolean
 }): ReactElement {
   return (
     <button
@@ -119,8 +124,13 @@ function ToolButton({
       title={spec.label}
       aria-label={spec.label}
       aria-pressed={spec.activeKey ? active : undefined}
+      aria-disabled={disabled || undefined}
       onClick={() => {
         if (spec.command) execute(spec.command)
+        // 粘贴 / 剪切 / 复制走 Ribbon 唯一命令通路（编辑面侧落底座剪贴板控制器原子）。
+        else if (spec.dispatch === 'paste') execute({ kind: 'pasteClipboard' })
+        else if (spec.dispatch === 'cut') execute({ kind: 'cutSelection' })
+        else if (spec.dispatch === 'copy') execute({ kind: 'copySelection' })
         else if (spec.dispatch === 'undo') window.tylina?.editorCommands?.dispatchUndo()
         else if (spec.dispatch === 'redo') window.tylina?.editorCommands?.dispatchRedo()
         else if (spec.dispatch === 'selectAll') window.tylina?.editorCommands?.dispatchSelectAll()
@@ -187,7 +197,15 @@ export function RibbonHomeControls({ group }: { group: string }): ReactElement |
     return (
       <div className="tsRibbonRow" data-testid="ts-group-controls-剪贴板">
         {CLIPBOARD_BUTTONS.map((spec) => (
-          <ToolButton key={spec.id} spec={spec} active={false} />
+          <ToolButton
+            key={spec.id}
+            spec={spec}
+            active={false}
+            disabled={
+              (spec.dispatch === 'undo' && state.canUndo === false) ||
+              (spec.dispatch === 'redo' && state.canRedo === false)
+            }
+          />
         ))}
       </div>
     )

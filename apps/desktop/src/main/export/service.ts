@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, extname, join } from 'node:path'
 import { createOutputBaseName, createPageFileStem, normalizeExportExtension as normalizeExtension } from '@tylina/editor-host/export-filenames'
@@ -179,7 +180,7 @@ async function writeExportResponse({
       defaultDirectory
     )
     const names = new Set<string>()
-    const files = request.response.items.map((item) => {
+    const files = await Promise.all(request.response.items.map(async (item) => {
       const data = decodeExportData(item.data)
       const stem = createPageFileStem({
         template: request.pageNumberTemplate,
@@ -191,8 +192,11 @@ async function writeExportResponse({
       const key = createWorkspacePathKey(path)
       if (names.has(key)) throw new Error('Page filenames must be unique. Include {p} in the filename template.')
       names.add(key)
-      return { path, data }
-    })
+      // 覆盖确认收口（v0.1.5 阶段二）：快速导出（无目标路径）不静默覆盖既有文件，
+      // 自动追加序号；显式目标路径的覆盖确认由系统保存对话框负责（人工验收项）。
+      const finalPath = request.destination ? path : await resolveNonClobberPath(path)
+      return { path: finalPath, data }
+    }))
     await mkdir(outputDirectory, { recursive: true })
     for (const { path, data } of files) await writeFile(path, data)
     return files.map(({ path }) => path)
@@ -204,9 +208,28 @@ async function writeExportResponse({
     outputBaseName,
     extension
   })
-  await mkdir(dirname(outputPath), { recursive: true })
-  await writeFile(outputPath, decodeSingleExportData(request))
-  return [outputPath]
+  const finalOutputPath = request.destination
+    ? outputPath
+    : await resolveNonClobberPath(outputPath)
+  await mkdir(dirname(finalOutputPath), { recursive: true })
+  await writeFile(finalOutputPath, decodeSingleExportData(request))
+  return [finalOutputPath]
+}
+
+/**
+ * 快速导出的文件覆盖确认（v0.1.5 阶段二）：目标已存在时自动追加序号
+ * （`name-1.ext`、`name-2.ext` …），绝不静默覆盖既有导出结果。
+ */
+async function resolveNonClobberPath(path: string): Promise<string> {
+  if (!existsSync(path)) return path
+  const directory = dirname(path)
+  const extension = extname(path)
+  const stem = path.slice(0, path.length - extension.length)
+  for (let index = 1; index < 1000; index += 1) {
+    const candidate = join(directory, `${stem}-${index}${extension}`)
+    if (!existsSync(candidate)) return candidate
+  }
+  throw new Error(`Export target is busy and no free numbered name was found: ${path}`)
 }
 
 function resolveDefaultOutputDirectory({

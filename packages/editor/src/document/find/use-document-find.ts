@@ -3,6 +3,7 @@ import type {
   RenderedSelectionBox,
   TylinaApi
 } from '@tylina/editor-host/document-intelligence'
+import type { SourceCommandPlan } from '@tylina/document-intelligence'
 import type { ApplicationMenuApi } from '@tylina/editor-host/application-menu'
 import {
   createDocumentInteractableFilePaths,
@@ -40,7 +41,33 @@ export interface DocumentFindController {
   toggleMatchCase(): void
   next(): void
   previous(): void
+  /** 替换行可见性（Ctrl+H 直接展开；面板内可切换）。 */
+  replaceOpen: boolean
+  replacement: string
+  matchCount: number
+  openReplace(): void
+  toggleReplace(): void
+  setReplacement(value: string): void
+  replaceOne(): void
+  replaceAll(): void
 }
+
+/**
+ * 替换的唯一落点：由宿主注入（App.tsx），经
+ * `validateDocumentSourceCommandCandidate → applySourceCommandPlanPreservingSelection`
+ * 同一条语法补丁通路执行，替换结果走既有增量重编译。
+ */
+export interface DocumentFindReplaceRequest {
+  filePath: string
+  plan: SourceCommandPlan
+  /** 被替换原文（按查找的大小写语义截取，用于陈旧偏移防护）。 */
+  expectedText: string
+  matchCase: boolean
+}
+
+export type DocumentFindReplaceApplier = (
+  request: DocumentFindReplaceRequest
+) => Promise<boolean> | boolean
 
 type DocumentFindProvider = Pick<
   TylinaApi['documentIntelligence'],
@@ -54,7 +81,8 @@ export function useDocumentFind({
   sourceEditingActive,
   sourceLensActive,
   showSourceFind,
-  moveSourceFind
+  moveSourceFind,
+  applyReplace
 }: {
   applicationMenu: ApplicationMenuApi | undefined
   provider: DocumentFindProvider | undefined
@@ -63,6 +91,7 @@ export function useDocumentFind({
   sourceLensActive: boolean
   showSourceFind(): boolean
   moveSourceFind(direction: 'next' | 'previous'): boolean
+  applyReplace?: DocumentFindReplaceApplier
 }): DocumentFindController {
   const [isOpen, setIsOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -71,17 +100,27 @@ export function useDocumentFind({
   const [resolvedMatches, setResolvedMatches] = useState<ResolvedDocumentFindMatch[]>([])
   const [activeIndex, setActiveIndex] = useState(0)
   const [focusRequestId, setFocusRequestId] = useState(0)
+  const [replaceOpen, setReplaceOpen] = useState(false)
+  const [replacement, setReplacement] = useState('')
   const generationRef = useRef(0)
   const sourceEditingActiveRef = useRef(sourceEditingActive)
   const showSourceFindRef = useRef(showSourceFind)
   const moveSourceFindRef = useRef(moveSourceFind)
+  const applyReplaceRef = useRef(applyReplace)
   sourceEditingActiveRef.current = sourceEditingActive
   showSourceFindRef.current = showSourceFind
   moveSourceFindRef.current = moveSourceFind
+  applyReplaceRef.current = applyReplace
 
   const open = useCallback((): void => {
     if (sourceEditingActiveRef.current && showSourceFindRef.current()) return
     setIsOpen(true)
+    setFocusRequestId((value) => value + 1)
+  }, [])
+  const openReplace = useCallback((): void => {
+    if (sourceEditingActiveRef.current && showSourceFindRef.current()) return
+    setIsOpen(true)
+    setReplaceOpen(true)
     setFocusRequestId((value) => value + 1)
   }, [])
   const close = useCallback((): void => setIsOpen(false), [])
@@ -168,6 +207,65 @@ export function useDocumentFind({
       active: index === activeIndex
     }))), [activeIndex, resolvedMatches])
 
+  const replaceOne = useCallback((): void => {
+    const active = resolvedMatches[activeIndex]
+    const apply = applyReplaceRef.current
+    if (!active || !apply || !replacement) return
+    const { match } = active
+    const source = state.workspace.files[match.filePath]?.contents ?? ''
+    const expectedText = source.slice(match.startOffset, match.endOffset)
+    const plan: SourceCommandPlan = {
+      edits: [{
+        startOffset: match.startOffset,
+        endOffset: match.endOffset,
+        replacement
+      }],
+      selectionStartOffset: match.startOffset + replacement.length,
+      selectionEndOffset: match.startOffset + replacement.length
+    }
+    void Promise.resolve(apply({
+      filePath: match.filePath,
+      plan,
+      expectedText,
+      matchCase
+    }))
+  }, [activeIndex, matchCase, replacement, resolvedMatches, state.workspace])
+
+  const replaceAll = useCallback((): void => {
+    const apply = applyReplaceRef.current
+    if (!apply || !replacement || matches.length === 0) return
+    // 按文件分组（.typk 常态为单文件）；组内一次 plan 全部落成语法补丁。
+    const byFile = new Map<string, DocumentFindMatch[]>()
+    for (const match of matches) {
+      const group = byFile.get(match.filePath)
+      if (group) group.push(match)
+      else byFile.set(match.filePath, [match])
+    }
+    void (async () => {
+      for (const [filePath, fileMatches] of byFile) {
+        const source = state.workspace.files[filePath]?.contents ?? ''
+        const edits = fileMatches.map((match) => ({
+          startOffset: match.startOffset,
+          endOffset: match.endOffset,
+          replacement
+        })).sort((left, right) => left.startOffset - right.startOffset)
+        const last = edits[edits.length - 1]
+        const plan: SourceCommandPlan = {
+          edits,
+          selectionStartOffset: last.startOffset + replacement.length,
+          selectionEndOffset: last.startOffset + replacement.length
+        }
+        const applied = await Promise.resolve(apply({
+          filePath,
+          plan,
+          expectedText: source.slice(fileMatches[0].startOffset, fileMatches[0].endOffset),
+          matchCase
+        }))
+        if (!applied) break
+      }
+    })()
+  }, [matchCase, matches, replacement, state.workspace])
+
   return {
     isOpen,
     query,
@@ -182,7 +280,15 @@ export function useDocumentFind({
     setQuery,
     toggleMatchCase: () => setMatchCase((value) => !value),
     next,
-    previous
+    previous,
+    replaceOpen,
+    replacement,
+    matchCount: matches.length,
+    openReplace,
+    toggleReplace: () => setReplaceOpen((value) => !value),
+    setReplacement,
+    replaceOne,
+    replaceAll
   }
 }
 

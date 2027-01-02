@@ -26,14 +26,17 @@ function isInsideEditorSurface(target: EventTarget | null): boolean {
 
 export function useStandardShortcuts({
   openFind,
+  openReplace,
   saveWorkspace
 }: {
   openFind(): void
+  /** Ctrl+H：打开编辑面查找替换面板（替换行展开，Word 范式）。 */
+  openReplace(): void
   /** 无打开的单文件时的回落：既有工作区保存通路。 */
   saveWorkspace(): unknown
 }): void {
-  const handlersRef = useRef({ openFind, saveWorkspace })
-  handlersRef.current = { openFind, saveWorkspace }
+  const handlersRef = useRef({ openFind, openReplace, saveWorkspace })
+  handlersRef.current = { openFind, openReplace, saveWorkspace }
 
   const save = (): unknown => {
     // .typk 单文件原子写回优先（v0.1.3 保存原子），无打开的单文件时回落工作区保存。
@@ -59,6 +62,12 @@ export function useStandardShortcuts({
       if (key === 'f' && !event.shiftKey) {
         event.preventDefault()
         handlersRef.current.openFind()
+        return
+      }
+      // Ctrl+H：查找替换（替换行展开，同一编辑面面板，不使用源码面板）。
+      if (key === 'h' && !event.shiftKey) {
+        event.preventDefault()
+        handlersRef.current.openReplace()
         return
       }
       // b/i/u 与撤销/重做：编辑面自己已接管（内联样式快捷键与编辑历史），

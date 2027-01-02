@@ -98,7 +98,7 @@ for (const group of ['剪贴板', '字体', '段落', '样式']) {
   assert(html.includes(`data-testid="ts-group-controls-${group}"`), `group controls ${group} missing`)
 }
 const expectedControls = [
-  'ts-cmd-undo', 'ts-cmd-redo', 'ts-cmd-select-all',
+  'ts-cmd-paste', 'ts-cmd-cut', 'ts-cmd-copy', 'ts-cmd-undo', 'ts-cmd-redo', 'ts-cmd-select-all',
   'ts-cmd-font-family', 'ts-cmd-font-family-search', 'ts-cmd-font-size', 'ts-cmd-font-weight',
   'ts-cmd-bold', 'ts-cmd-italic', 'ts-cmd-underline', 'ts-cmd-strike',
   'ts-cmd-highlight', 'ts-cmd-raw', 'ts-cmd-superscript', 'ts-cmd-subscript', 'ts-cmd-text-color',

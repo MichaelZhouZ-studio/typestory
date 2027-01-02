@@ -44,6 +44,7 @@ export function useExportController({
 }): {
   isExportToolOpen: boolean
   quickExportNotice: QuickExportNoticeState
+  openExportTool(): void
   closeExportTool(): void
   chooseDestination(settings: ExportSettings): Promise<ExportDestination | null>
   previewExport(settings: ExportSettings, signal?: AbortSignal): Promise<ExportPreview>
@@ -86,14 +87,14 @@ export function useExportController({
     }
     const disposeQuickPdf = api.onQuickPdf(() => {
       if (!canExportRef.current || !session) {
-        showNotice({ kind: 'error', message: 'Choose a main Typst file before exporting' })
+        showNotice({ kind: 'error', message: '请先选择一个主 Typst 文件再导出' })
         return
       }
       void runQuickPdf({ api, session, workspace: getWorkspaceRef.current(), showNotice })
     })
     const disposeQuickPptx = api.onQuickPptx?.(() => {
       if (!quickPptxAvailableRef.current || !session || !exportIntelligence) {
-        showNotice({ kind: 'error', message: 'Open a landscape Typst document before exporting PPTX' })
+        showNotice({ kind: 'error', message: '导出演示文稿前请先打开横向排版的 Typst 文档' })
         return
       }
       void runQuickPptx({
@@ -106,7 +107,7 @@ export function useExportController({
     }) ?? (() => undefined)
     const disposeShowTool = api.onShowTool(() => {
       if (!canExportRef.current || !session) {
-        showNotice({ kind: 'error', message: 'Choose a main Typst file before exporting' })
+        showNotice({ kind: 'error', message: '请先选择一个主 Typst 文件再导出' })
         return
       }
       setIsExportToolOpen(true)
@@ -130,6 +131,9 @@ export function useExportController({
   return {
     isExportToolOpen,
     quickExportNotice,
+    openExportTool() {
+      setIsExportToolOpen(true)
+    },
     closeExportTool() {
       setIsExportToolOpen(false)
     },
@@ -330,7 +334,7 @@ async function runQuickPdf({
   workspace: WorkspaceState
   showNotice: (notice: Exclude<QuickExportNoticeState, null>) => void
 }): Promise<void> {
-  showNotice({ kind: 'running', message: 'Exporting PDF' })
+  showNotice({ kind: 'running', message: '正在导出 PDF' })
   try {
     await executeExport({
       api,
@@ -340,11 +344,11 @@ async function runQuickPdf({
       destination: null,
       reveal: true
     })
-    showNotice({ kind: 'success', message: 'PDF exported' })
+    showNotice({ kind: 'success', message: 'PDF 已导出' })
   } catch (error) {
     showNotice({
       kind: 'error',
-      message: error instanceof Error ? error.message : 'PDF export failed'
+      message: error instanceof Error ? `PDF 导出失败：${error.message}` : 'PDF 导出失败'
     })
   }
 }
@@ -362,7 +366,7 @@ async function runQuickPptx({
   documentIntelligence: PresentationModelCompiler
   showNotice: (notice: Exclude<QuickExportNoticeState, null>) => void
 }): Promise<void> {
-  showNotice({ kind: 'running', message: 'Exporting PPTX' })
+  showNotice({ kind: 'running', message: '正在导出演示文稿' })
   try {
     await executeExport({
       api,
@@ -373,11 +377,11 @@ async function runQuickPptx({
       reveal: true,
       documentIntelligence
     })
-    showNotice({ kind: 'success', message: 'PPTX exported' })
+    showNotice({ kind: 'success', message: '演示文稿已导出' })
   } catch (error) {
     showNotice({
       kind: 'error',
-      message: error instanceof Error ? error.message : 'PPTX export failed'
+      message: error instanceof Error ? `演示文稿导出失败：${error.message}` : '演示文稿导出失败'
     })
   }
 }
@@ -395,7 +399,7 @@ function requireExportDependencies({
     throw new Error('Tinymist export is unavailable')
   }
   if (!canExport) {
-    throw new Error('Choose a main Typst file before exporting')
+    throw new Error('请先选择一个主 Typst 文件再导出')
   }
   return { api, session }
 }

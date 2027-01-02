@@ -86,7 +86,14 @@ export const TABLE_COLUMN_TRACKS = ['equal', 'first-wide', 'last-wide'] as const
 export const IMAGE_WIDTHS = ['25%', '50%', '75%', '100%'] as const
 export const MATH_MODES = ['inline', 'block'] as const
 /** 由编辑面按当前上下文分派的缩进命令（列表内走 AST 列表缩进，正文走行缩进）。 */
-export const TYPESTORY_DISPATCH_COMMANDS = ['increaseIndent', 'decreaseIndent'] as const
+export const TYPESTORY_DISPATCH_COMMANDS = [
+  'increaseIndent',
+  'decreaseIndent',
+  'copySelection',
+  'cutSelection',
+  'pasteClipboard',
+  'openExportTool'
+] as const
 export type TypeStoryDispatchCommand = (typeof TYPESTORY_DISPATCH_COMMANDS)[number]
 
 /** 页面级纯函数语法命令（v0.1.3 阶段二，全部落 `#set page/document` 与 `#include`）。 */
@@ -154,6 +161,9 @@ export interface TypeStoryRibbonState {
   navigationPaneVisible?: boolean
   /** 导航窗格当前视图：大纲 outline / 页面缩略图 thumbnails。 */
   navigationPaneView?: 'outline' | 'thumbnails'
+  /** 撤销栈显式化（v0.1.5 阶段二）：当前文档可撤销 / 可重做（Monaco undo-redo service 反查）。 */
+  canUndo?: boolean
+  canRedo?: boolean
 }
 
 export interface TypeStoryRibbonApi {

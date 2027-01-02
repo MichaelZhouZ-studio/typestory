@@ -45,6 +45,9 @@ import sigma from '../assets/icons/lucide/sigma.svg?raw'
 import listTree from '../assets/icons/lucide/list-tree.svg?raw'
 import bookText from '../assets/icons/lucide/book-text.svg?raw'
 import quote from '../assets/icons/lucide/quote.svg?raw'
+import copy from '../assets/icons/lucide/copy.svg?raw'
+import scissors from '../assets/icons/lucide/scissors.svg?raw'
+import clipboardPaste from '../assets/icons/lucide/clipboard-paste.svg?raw'
 
 export const LUCIDE_SVGS = {
   bold, check, 'chevron-down': chevronDown, highlighter, indent,
@@ -55,7 +58,8 @@ export const LUCIDE_SVGS = {
   'align-left': alignLeft, 'align-center': alignCenter,
   'align-right': alignRight, 'align-justify': alignJustify,
   'heading-1': heading1, 'heading-2': heading2, 'heading-3': heading3,
-  baseline, table, image, link, sigma, 'list-tree': listTree, 'book-text': bookText, quote
+  baseline, table, image, link, sigma, 'list-tree': listTree, 'book-text': bookText, quote,
+  copy, scissors, 'clipboard-paste': clipboardPaste
 } as const
 
 export type LucideName = keyof typeof LUCIDE_SVGS

@@ -40,6 +40,8 @@ import { TemplateGalleryModal } from './templates/gallery/ui'
 import { ExportToolModal } from './export/tool-ui'
 import { useExportController } from './export/use-export-controller'
 import { projectWorkspaceSourceSnapshot } from './editor/source-repository/editor-state-projection'
+import { validateDocumentSourceCommandCandidate } from './editor/source-repository/document-source-candidate'
+import type { SourceCommandPlan } from '@tylina/document-intelligence'
 import { QuickExportNotice } from './export/quick-notice'
 import { SymbolPalettePopover } from './symbols/ui'
 import { useSymbolPaletteController } from './symbols/use-symbol-palette-controller'
@@ -334,6 +336,48 @@ export function useAppViewModel({ initialEditorState, editorSourceRuntime }: { i
     hasCanonicalSelection: Boolean(sourceSelection),
     hasPendingDocumentCommand: documentCommands.pending
   }) && !externalEditTransition.active && !sourceLensOwnsDocumentInput
+  // v0.1.5 阶段二：查找替换的唯一落点——替换结果按语法补丁经
+  // validateDocumentSourceCommandCandidate → applySourceCommandPlanPreservingSelection
+  // 应用到当前文档上下文，随既有增量重编译刷新；陈旧偏移（源码已变化）直接拒绝。
+  const applyDocumentFindReplace = useCallback(async (request: {
+    filePath: string
+    plan: SourceCommandPlan
+    expectedText: string
+    matchCase: boolean
+  }): Promise<boolean> => {
+    const documentCommands = documentSourceCommandsRef.current
+    if (!documentIntelligence || !documentCommands) return false
+    const repository = editorSourceRuntimeRef.current.repository
+    const snapshot = repository.getSnapshot()
+    const source = snapshot.files.get(request.filePath)?.text.getText()
+    if (source === undefined) return false
+    const sliced = source.slice(
+      request.plan.edits[0]?.startOffset ?? 0,
+      request.plan.edits[0]?.endOffset ?? 0
+    )
+    const matched = request.matchCase
+      ? sliced === request.expectedText
+      : sliced.toLocaleLowerCase() === request.expectedText.toLocaleLowerCase()
+    if (!request.expectedText || !matched) return false
+    const candidate = await validateDocumentSourceCommandCandidate({
+      provider: documentIntelligence,
+      workspace: projectWorkspaceSourceSnapshot(editorStateRef.current, snapshot).workspace,
+      filePath: request.filePath,
+      expectedSource: source,
+      plan: request.plan
+    }).catch(() => null)
+    const validatedSnapshot = repository.getSnapshot()
+    if (!candidate || validatedSnapshot.files.get(request.filePath)?.text.getText() !== source) {
+      return false
+    }
+    const result = documentCommands.applySourceCommandPlanPreservingSelection({
+      expectedSource: source,
+      plan: request.plan,
+      historyGroup: 'finish'
+    })
+    return result?.status === 'applied'
+  }, [documentIntelligence, documentSourceCommandsRef, editorSourceRuntimeRef])
+
   const documentFind = useDocumentFind({
     applicationMenu,
     provider: documentIntelligence,
@@ -342,7 +386,8 @@ export function useAppViewModel({ initialEditorState, editorSourceRuntime }: { i
       editorState.activeEditingSurface === 'source' || Boolean(sourceLensDraft),
     sourceLensActive: Boolean(sourceLensDraft),
     showSourceFind: showFindInActiveMonacoEditor,
-    moveSourceFind: moveFindInActiveMonacoEditor
+    moveSourceFind: moveFindInActiveMonacoEditor,
+    applyReplace: applyDocumentFindReplace
   })
   const {
     contentPasteSession, contentPasteSessionRef, updateContentPasteSession,
@@ -793,12 +838,16 @@ export function useAppViewModel({ initialEditorState, editorSourceRuntime }: { i
     documentSourceCommandsRef,
     languageServiceSession: sourceEditorLanguageServiceSession,
     sourceEditorDocument: sourcePaneState.document ?? undefined,
-    outlineSidebarView
+    outlineSidebarView,
+    clipboard: clipboardController,
+    contentImport: contentImportApi,
+    openExportTool: () => exportController.openExportTool()
   })
   // v0.1.5 阶段一：Word 常用快捷键全局绑定（Ctrl+S / Ctrl+F / Ctrl+B·I·U / Ctrl+Z·Y 兜底），
   // 只复用既有 .typk 保存、查找面板与 Ribbon 命令通道，不新增按钮。
   useStandardShortcuts({
     openFind: () => documentFind.open(),
+    openReplace: () => documentFind.openReplace(),
     saveWorkspace: () => handleSaveWorkspace()
   })
   const documentInputHandlers = useDocumentInputHandlers({

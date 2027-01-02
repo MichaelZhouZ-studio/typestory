@@ -79,9 +79,9 @@ const BACKSTAGE_PAGES: BackstagePage[] = [
   {
     id: 'export',
     title: '导出',
-    lead: '导出位（PDF 能力自 v0.1.0 保留，按钮态待点亮）',
+    lead: '导出位（v0.1.5 阶段二点亮：对话框 / 进度 / 失败提示 / 覆盖确认收口）',
     slots: [
-      { id: 'create-pdf-xps', label: '创建 PDF/XPS 文档', owner: 'v0.1.2 可点亮 · v0.1.4 复核 XPS' },
+      { id: 'create-pdf-xps', label: '创建 PDF/XPS 文档', owner: 'v0.1.5（导出体验收口；XPS 仍在不能实现清单）' },
       { id: 'change-file-type', label: '更改文件类型', owner: 'v0.1.6' }
     ]
   },
@@ -324,6 +324,23 @@ export function ShellSkeleton({
                     <div className="tsBackstageSlots">
                       {page.slots.map((slot) => {
                         const key = `${page.id}:${slot.id}`
+                        if (key === 'export:create-pdf-xps') {
+                          // v0.1.5 阶段二点亮：打开既有导出对话框（走 Ribbon 唯一命令通路）。
+                          // Word 范式：Backstage 随之关闭，导出对话框浮于编辑面之上。
+                          return (
+                            <button key={key} type="button" className="tsBackstageSlot tsBackstageAction"
+                              data-testid={`ts-backstage-action-${page.id}-${slot.id}`}
+                              data-slot={key} data-owner="v0.1.5"
+                              onClick={() => {
+                                setBackstageOpen(false)
+                                setActiveTab('home')
+                                window.tylina?.typestoryRibbon?.execute({ kind: 'openExportTool' })
+                              }}>
+                              <span className="tsBackstageSlotLabel">{slot.label}</span>
+                              <em>打开导出对话框（PDF）</em>
+                            </button>
+                          )
+                        }
                         if (slot.owner === 'v0.1.3') {
                           const testId = `ts-backstage-action-${page.id}-${slot.id}`
                           if (key === 'info:properties') {

@@ -4,7 +4,8 @@
   top: 10px;
   display: flex;
   height: 0;
-  justify-content: flex-end;
+  flex-direction: column;
+  align-items: flex-end;
   pointer-events: none;
 }
 
@@ -67,6 +68,20 @@
 
 .documentFindPanel button:disabled {
   opacity: 0.3;
+}
+
+/* 替换行（v0.1.5 阶段二）：与查找面板同宽对齐，替换 / 全部替换为文字按钮。 */
+.documentFindReplaceRow {
+  margin-top: 4px;
+}
+
+.documentFindReplaceRow button {
+  width: auto;
+  height: 26px;
+  padding: 0 8px;
+  color: var(--tylina-text);
+  font-size: calc(12px * var(--tylina-ui-scale, 1));
+  white-space: nowrap;
 }
 
 .documentFindBox {

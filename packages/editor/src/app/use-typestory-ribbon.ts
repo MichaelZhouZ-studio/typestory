@@ -15,6 +15,8 @@ import {
   type TypeStoryRibbonCommand
 } from '@tylina/editor-host/typestory-ribbon'
 import type { InsertMarkupCommand } from '@tylina/editor-host/editor-commands'
+import type { ContentImportApi } from '@tylina/editor-host/content-import'
+import type { EditorPasteCommand } from '@tylina/editor-host/clipboard'
 import {
   inspectTypstTextContext,
   preparePureSyntaxCommand,
@@ -69,6 +71,16 @@ interface RibbonHookOptions {
     view: TypeStoryNavigationPaneView
     setView(view: TypeStoryNavigationPaneView): void
   }
+  /** 剪贴板控制器（底座既有原子，复制 / 剪切 / 粘贴按钮唯一落点，不另写第二套）。 */
+  clipboard?: {
+    paste(command: EditorPasteCommand): boolean
+    copyDocumentSelection(): boolean
+    cutDocumentSelection(): boolean
+  }
+  /** 主进程剪贴板读取（自有 MIME 的 Typst 源 / HTML / 纯文本，粘贴按钮用）。 */
+  contentImport?: ContentImportApi
+  /** 打开导出工具对话框（Backstage 导出槽位 → 既有 ExportToolModal，v0.1.5 阶段二点亮）。 */
+  openExportTool?: () => void
 }
 
 function currentSelection(
@@ -120,7 +132,10 @@ export function useTypeStoryRibbon({
   documentSourceCommandsRef,
   languageServiceSession,
   sourceEditorDocument,
-  outlineSidebarView
+  outlineSidebarView,
+  clipboard,
+  contentImport,
+  openExportTool
 }: RibbonHookOptions): TypeStoryNavigationPaneState {
   // 导航窗格展开状态：视图 → 显示 → 导航窗格（v0.1.5 阶段一）。视图偏好走底座 outlineSidebarView。
   const [navigationPaneVisible, setNavigationPaneVisible] = useState(false)
@@ -135,12 +150,27 @@ export function useTypeStoryRibbon({
   const withFonts = <T extends { fontFamilies?: string[] }>(state: T): T => (
     fontFamiliesRef.current.length > 0 ? { ...state, fontFamilies: fontFamiliesRef.current } : state
   )
-  // 按钮态 + 呈现态一起回送：字体族 + 导航窗格可见性 + 导航窗格视图（均由既有状态反查/回读）。
-  const decorate = <T extends { fontFamilies?: string[] }>(state: T): T => withFonts({
-    ...state,
-    navigationPaneVisible: navigationPaneVisibleRef.current,
-    navigationPaneView: outlineViewRef.current
-  })
+  // 按钮态 + 呈现态一起回送：字体族 + 导航窗格可见性/视图 + 撤销栈可用性
+  // （canUndo/canRedo 由仓库从 Monaco undo-redo service 反查，撤销栈显式化）。
+  const decorate = <T extends { fontFamilies?: string[] }>(state: T): T => {
+    const filePath = editorStateRef.current.workspace.mainFilePath
+    let canUndo: boolean | undefined
+    let canRedo: boolean | undefined
+    try {
+      const repository = editorSourceRuntimeRef.current.repository
+      canUndo = filePath ? repository.canUndo(filePath) : undefined
+      canRedo = filePath ? repository.canRedo(filePath) : undefined
+    } catch {
+      // Monaco 服务尚未就绪（冷启动极早期）：按钮回退为始终可用。
+    }
+    return withFonts({
+      ...state,
+      navigationPaneVisible: navigationPaneVisibleRef.current,
+      navigationPaneView: outlineViewRef.current,
+      canUndo,
+      canRedo
+    })
+  }
 
   const fontDocumentRef = useRef(sourceEditorDocument)
   fontDocumentRef.current = sourceEditorDocument
@@ -298,8 +328,42 @@ export function useTypeStoryRibbon({
       return applied
     }
 
+    // 剪贴板命令（v0.1.5 阶段二）：只调底座剪贴板控制器原子——
+    // 复制 / 剪切落系统剪贴板（自有 MIME 携带 Typst 源，外部应用拿到纯文本）；
+    // 粘贴读主进程全负载后走 smart 模式：自有源 = Typst 语法补丁，外部纯文本 = 转义文本。
+    const applyClipboardCommand = (command: TypeStoryRibbonCommand): boolean => {
+      if (!clipboard) return true
+      if (command.kind === 'copySelection') {
+        clipboard.copyDocumentSelection()
+        return true
+      }
+      if (command.kind === 'cutSelection') {
+        clipboard.cutDocumentSelection()
+        return true
+      }
+      if (command.kind === 'pasteClipboard') {
+        void (async () => {
+          try {
+            const payload = await contentImport?.readClipboard()
+            if (!payload || (!payload.plainText && !payload.html && !payload.typstSource)) return
+            clipboard.paste({ mode: 'smart', payload })
+          } catch {
+            // 剪贴板不可读时不动作；Ctrl+V 原生粘贴事件通路不受影响。
+          }
+        })()
+        return true
+      }
+      return false
+    }
+
     const dispose = typestoryRibbon.onApply((command) => {
       if (applyViewCommand(command)) return
+      if (applyClipboardCommand(command)) return
+      if (command.kind === 'openExportTool') {
+        // Backstage 导出槽位 → 既有导出对话框通路（对话框 / 进度 / 失败提示均在同一弹窗内）。
+        openExportTool?.()
+        return
+      }
       if (command.kind === 'increaseIndent' || command.kind === 'decreaseIndent') {
         const state = editorStateRef.current
         const selection = currentSelection(state, editorSourceRuntimeRef.current.repository)
@@ -344,7 +408,10 @@ export function useTypeStoryRibbon({
     documentIntelligence,
     editorStateRef,
     editorSourceRuntimeRef,
-    documentSourceCommandsRef
+    documentSourceCommandsRef,
+    clipboard,
+    contentImport,
+    openExportTool
   ])
 
   // 导航窗格可见性 / 视图偏好变化时回送按钮态（按钮 aria-pressed 由 state 回显）。
